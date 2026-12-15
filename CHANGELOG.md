@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v20 (15/12/2026)
+- Performances : la surcouche de densité/poudreuse de l'éditeur n'est plus compilée dans le shader du sol en jeu (une lecture de texture de moins par pixel) ; elle n'est ajoutée qu'à la première utilisation dans l'éditeur.
+
 ## v19 (15/12/2026)
 - Correctif : le pinceau de sol (onglet Sol) modifie maintenant la texture en temps réel pendant le trait (les textures du sol n'étaient pas rebranchées sur le matériau affiché).
 - Éditeur, onglet Sol : surcouche bleue de la poudreuse (case « Voir la poudreuse »), visible dans l'éditeur uniquement.

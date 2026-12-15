@@ -146,7 +146,7 @@ const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicM
 const stars=(()=>{const p=[];for(let i=0;i<500;i++){const u=Math.random()*Math.PI*2,v=Math.random()*0.95+0.05,r=Math.sqrt(1-v*v);p.push(Math.cos(u)*r*3600,v*3600,Math.sin(u)*r*3600);}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
   const s=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false,transparent:true,opacity:.9,depthWrite:false}));s.frustumCulled=false;s.renderOrder=-9;scene.add(s);return s;})();
-let mood="day",groundU=null;
+let mood="day",groundU=null,groundMat=null;
 /* skybox d'origine (Alpine) : cube.HX + textures par ambiance, chargees a la demande (models/sky_<ambiance>.js) */
 const skyBox={mesh:null,mats:{}};
 const skyWorld=()=>Lv&&(/^alpine/.test(Lv.id)?"alpine":/^village/.test(Lv.id)?"village":/^forest/.test(Lv.id)?"forest":null);
@@ -402,8 +402,7 @@ function buildWorld(L){
         uSpan:{value:new THREE.Vector2(W*C,H*C)},uHas:{value:GR?1:0},uSh:{value:new THREE.Vector4(1,0,0,0)}};
       if(GR){U.tSplat={value:lm(GR.splat)};U.tMask=U.tMask||{value:lm(GR.mask)};U.tMask.value.magFilter=THREE.NearestFilter;U.tShA={value:lm(GR.sh)};U.tShB={value:lm(GR.shc)};if(GR.pw)U.tPw={value:lm(GR.pw)};}
       if(L.pisteMap){U.tPiste={value:gdTex(L.pisteMap)};U.uPiste={value:1};}
-      U.tHeat={value:HEAT1()};U.uHeatK={value:0};U.uHeatCol={value:new THREE.Color(0x3ddc84)};
-      groundU=U;mat.extensions={derivatives:true};if(L.gd)useGD(L,U);else loadMats(GR,U.uSpan.value);
+      groundU=U;groundMat=mat;mat.customProgramCacheKey=()=>(U.tHeat?'h':'n')+(U.tPiste?'p':'n');mat.extensions={derivatives:true};if(L.gd)useGD(L,U);else loadMats(GR,U.uSpan.value);
       mat.onBeforeCompile=sh=>{
         Object.assign(sh.uniforms,U);
         sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aRock;varying float vRock;varying vec2 vTP;").replace("#include <begin_vertex>","#include <begin_vertex>\nvRock=aRock;vTP=position.xz;");
@@ -438,7 +437,7 @@ function buildWorld(L){
           gBump=uBump*bf*(hs*(wsn+ws+0.6*wi+0.5*wp)+hr*wr*1.2);`)
          .replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\n{vec3 vp=-vViewPosition,dpx=dFdx(vp),dpy=dFdy(vp);float hx=dFdx(gBump),hy=dFdy(gBump);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float det=dot(dpx,r1);normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2));}")
          .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );","outgoingLight*=mix(1.0,0.62,clamp(gShade,0.0,1.0));gl_FragColor = vec4( outgoingLight, diffuseColor.a );");
-        if(GR)sh.fragmentShader=(GR.pw?"#define POWDER\n":"")+"#define GROUND_MAP\n"+sh.fragmentShader;if(U.tPiste)sh.fragmentShader="#define PISTE\n"+sh.fragmentShader;sh.fragmentShader="#define HEAT\n"+sh.fragmentShader;};
+        if(GR)sh.fragmentShader=(GR.pw?"#define POWDER\n":"")+"#define GROUND_MAP\n"+sh.fragmentShader;if(U.tPiste)sh.fragmentShader="#define PISTE\n"+sh.fragmentShader;if(U.tHeat)sh.fragmentShader="#define HEAT\n"+sh.fragmentShader;};
       world.add(new THREE.Mesh(g,mat));
     }else world.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));
     TERR={g,pos,nrm,col,rk,NW,NH,cs,sm};
@@ -577,11 +576,12 @@ function gdTex(q,near){const t=new THREE.DataTexture(q.d,q.w,q.h,THREE.RGBAForma
 /* cartes de materiaux modifiees dans l'editeur (L.gd : splat RVB, mask, pw, tous en RGBA 8 bits a la meme resolution) : texturees et utilisees par la physique */
 function useGD(L,U){const g=L.gd,set=(k,t)=>{if(U[k])U[k].value=t;else U[k]={value:t};};set('tSplat',gdTex(g.splat));set('tMask',gdTex(g.mask,true));set('tPw',gdTex(g.pw));MATS={span:[W*C,H*C],sp:g.splat,mk:g.mask,pw:g.pw};}
 const HEAT1=()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;};
+const heatInit=()=>{if(!groundU||groundU.tHeat)return;groundU.tHeat={value:HEAT1()};groundU.uHeatK={value:0};groundU.uHeatCol={value:new THREE.Color(0x3ddc84)};groundMat.needsUpdate=true;};   // surcouche compilee dans le shader du sol seulement a la premiere utilisation dans l'editeur (un echantillonnage de texture en moins par pixel en jeu)
 const EDMAT={
-  heat(q,hex,k){if(!groundU)return;if(q){const t=gdTex(q);groundU.tHeat.value=t;}groundU.uHeatCol.value.setHex(hex);groundU.uHeatK.value=k;},
-  heatTouch(){if(groundU)groundU.tHeat.value.needsUpdate=true;},
-  heatPw(on){if(!groundU)return;if(on){groundU.tHeat.value=groundU.tPw.value;groundU.uHeatCol.value.setHex(0x5ad2ff);groundU.uHeatK.value=1.4;}else groundU.uHeatK.value=0;},
-  heatK(k){if(groundU)groundU.uHeatK.value=k;},
+  heat(q,hex,k){if(!groundU)return;heatInit();if(q){const t=gdTex(q);groundU.tHeat.value=t;}groundU.uHeatCol.value.setHex(hex);groundU.uHeatK.value=k;},
+  heatTouch(){if(groundU&&groundU.tHeat)groundU.tHeat.value.needsUpdate=true;},
+  heatPw(on){if(!groundU)return;heatInit();if(on){groundU.tHeat.value=groundU.tPw.value;groundU.uHeatCol.value.setHex(0x5ad2ff);groundU.uHeatK.value=1.4;}else groundU.uHeatK.value=0;},
+  heatK(k){if(groundU&&groundU.uHeatK)groundU.uHeatK.value=k;},
   get ready(){return !!groundU;},
   get hasGround(){return !!(Lv&&Lv.ground);},
   /* installe L.gd ; si le niveau n'avait pas de carte de sol, en cree une (vide = aspect inchange) puis reconstruit */
