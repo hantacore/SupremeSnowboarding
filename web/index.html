@@ -90,7 +90,7 @@ body.touch #mini{top:8px}
 <b>En l'air</b> (grabs, table d'origine) : <kbd>Droite</kbd> Mute | <kbd>Haut+Droite</kbd> Slob | <kbd>Haut</kbd> Nosegrab | <kbd>Haut+Gauche</kbd> Method | <kbd>Gauche</kbd> Melancholie | <kbd>Gauche+Bas</kbd> Stalefish | <kbd>Bas</kbd> Tailgrab | <kbd>Bas+Droite</kbd> Indy ; avec <kbd>Alt</kbd> (ou <kbd>E</kbd>/<kbd>F</kbd>/<kbd>G</kbd>) : Japan, Backside Shifty, Nosebone, Frontside Shifty, Lien, Roastbeef, Stiffy, Candle.<br>
 <b>Manette</b> : stick/croix = virage (haut pousse, bas freine) | <kbd>RT</kbd> changement force du sens de glisse | <kbd>LT</kbd>/<kbd>B</kbd> freiner | <kbd>A</kbd> saut (jauges) | <kbd>X</kbd>/<kbd>B</kbd>/<kbd>Y</kbd> = Alt des grabs | <kbd>Menu</kbd> recommencer | <kbd>Vue</kbd> niveau suivant | <kbd>LB</kbd>/<kbd>RB</kbd> ambiance | <kbd>Y</kbd> camera (au sol) | <kbd>L3</kbd>/<kbd>R3</kbd> personnage/planche<br>
 <u><kbd>R</kbd> recommencer - <kbd>T</kbd> demo auto - <kbd>C</kbd> camera - <kbd>N</kbd> niveau suivant - <kbd>V</kbd> personnage - <kbd>K</kbd> planche - <kbd>1</kbd>-<kbd>4</kbd> ambiance - <kbd>M</kbd> son - <kbd>L</kbd> neige - <kbd>P</kbd> ligne IA - <kbd>B</kbd> barrieres - <kbd>H</kbd> aide</u></div>
-<div id="topbar"><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
+<div id="topbar"><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
 <div id="tc"><div id="joy"><i></i></div><div class="tb" id="bj">SAUT</div><div class="tb" id="ba">GRAB<br>(Alt)</div><div class="tb" id="bf">FREIN</div><div class="tb" id="bs">SWITCH</div></div>
 <div class="hud" id="msg"></div>
 
@@ -112,6 +112,7 @@ body.touch #mini{top:8px}
 <script src="models/anims.js"></script>
 <script src="lib/sbio.js"></script>
 <script src="lib/sbpop.js"></script>
+<script src="lib/sbedit.js"></script>
 <script src="rider.js"></script>
 <script>
 (function(){
@@ -192,7 +193,8 @@ function height(x,z){
   return cr(a,b,d,e,tz)+micro(x,z);
 }
 function normal(x,z,o){const e=2,hx=(height(x+e,z)-height(x-e,z))/(2*e),hz=(height(x,z+e)-height(x,z-e))/(2*e);return o.set(-hx,1,-hz).normalize();}
-const addCircle=(x,z,r,cls)=>{const o={x,z,r,cls},k=Math.floor(x/CELL)+","+Math.floor(z/CELL);(grid.get(k)||grid.set(k,[]).get(k)).push(o);};
+let curOwn=null;const addCircle=(x,z,r,cls)=>{const o={x,z,r,cls},k=Math.floor(x/CELL)+","+Math.floor(z/CELL);(grid.get(k)||grid.set(k,[]).get(k)).push(o);if(curOwn)curOwn.push(o);return o;};
+const delCircle=o=>{const k=Math.floor(o.x/CELL)+","+Math.floor(o.z/CELL),l=grid.get(k);if(!l)return;const i=l.indexOf(o);if(i>=0)l.splice(i,1);};
 /* ---- collisions : tranche reelle du maillage a hauteur de surfeur ----
    Les cercles precalcules (build_models) etaient places a partir d'une hauteur fixe dans le repere du modele : sur un rocher incline
    ils glissaient de 1 a 2 m (collisions fantomes d'un cote, passage a travers de l'autre). Ici on prend la geometrie posee dans le monde
@@ -323,7 +325,7 @@ function buildPipe(L){
     P.push([pts[i][0],pts[i][1],nx,nz,lim[0],lim[1],lim[0]===lim[0]?hh(lim[0]):0,lim[1]===lim[1]?hh(lim[1]):0]);}   // + altitude des deux ledges
   PIPE=P;
 }
-let EDGEB=null;   // bord "bas de pente" (cote de l'arrivee) : reste plat, ferme par une barriere technique
+let EDOBJ=null;let EDGEB=null;   // bord "bas de pente" (cote de l'arrivee) : reste plat, ferme par une barriere technique
 function raiseEdges(L){ // les bords lateraux (et le haut de la pente) forment une crete au lieu d'une falaise : +55 m lisse sur la largeur wd ; pas du cote de l'arrivee
   const Wd=DEC.wd,WH=55,fp=L.path&&L.path.length?L.path[L.path.length-1]:[XMAX/2,ZMAX],dd=[fp[0],XMAX-fp[0],fp[1],ZMAX-fp[1]];
   let b=0;for(let i=1;i<4;i++)if(dd[i]<dd[b])b=i;EDGEB=["xmin","xmax","zmin","zmax"][b];
@@ -343,6 +345,7 @@ function addDrifts(L){ // congeres : bosses allongees (suivant les courbes de ni
 }
 function popEnv(L){const tn=new THREE.Vector3(),hr=M.hmax-M.hmin;return{XMAX,ZMAX,Rc:DEC.Rc,dPath,k:DECOR,models:SB.models||{},existing:L.objects,normalY:(x,z)=>{normal(x,z,tn);return tn.y;},hn:(x,z)=>(height(x,z)-M.hmin)/hr};}
 function scatterDecor(L){ // sapins + rochers : liste d'objets au meme format que L.objects, hors couloir de la piste
+  if(L.noGen)return[];   // decor deja fige en objets (editeur)
   if(L.pop&&SB.pop){if(DECOR<=0||/_(pipe|ramp)$/.test(L.id))return[];return SB.pop.generate(L,popEnv(L));}   // niveau a cartes de densite (level.json "pop")
   if(DECOR<=0||/_(pipe|ramp)$/.test(L.id))return[];const rnd=rng32(hashStr(L.id)^0x7ee5),w=DEC.world,out=[],MODELS=SB.models||{},g=w==="forest"?8:9;
   const ex=new Map(),kx=(x,z)=>Math.floor(x/10)+","+Math.floor(z/10);for(const o of L.objects){const k=kx(o[1],o[3]);(ex.get(k)||ex.set(k,[]).get(k)).push(o);}
@@ -434,7 +437,7 @@ function buildWorld(L){
   path=L.path;cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));ptotal=Math.max(1,cum[cum.length-1]);
   buildPipe(L);
   // objets : vrais modeles .hx (couleurs deduites des noms de materiaux, pas de textures) ; formes simples pour le reste
-  const O=L.objects.concat(scatterDecor(L)).filter(o=>!/^Banner_/.test(o[0])),SUBST={Tree_Fir_Cross:"Tree_Fir_1",Tree_Fir_Cross_2:"Tree_Fir_2"},MODELS=SB.models||{};
+  const GEN=scatterDecor(L);GEN.forEach(o=>{o._g=1;});L._gen=GEN;const O=L.objects.concat(GEN).filter(o=>!/^Banner_/.test(o[0])),SUBST={Tree_Fir_Cross:"Tree_Fir_1",Tree_Fir_Cross_2:"Tree_Fir_2"},MODELS=SB.models||{};
   // base posee sur le point le plus bas du terrain sous l'emprise du modele (grille 4x4 de l'emprise basse, tournee/echelonnee)
   function groundLow(m,x,z,s,r){const f=m.fp;if(!f)return height(x,z);const cr=Math.cos(r),sr=Math.sin(r);let lo=1e9;
     for(let i=0;i<=3;i++)for(let j=0;j<=3;j++){const px=(f[0]+(f[2]-f[0])*i/3)*s,pz=(f[1]+(f[3]-f[1])*j/3)*s;lo=Math.min(lo,height(x+cr*px+sr*pz,z-sr*px+cr*pz));}
@@ -446,25 +449,47 @@ function buildWorld(L){
     const cut=lo+0.22*(hi-lo),c=[];for(let i=0;i<n;i++)if(ys[i]<=cut)c.push(hs[i]-ys[i]);c.sort((a,b)=>a-b);return c[Math.floor(c.length*0.3)];}
   const tn=new THREE.Vector3(),qn=new THREE.Quaternion(),groups=new Map(),rest=[],FLOAT=new Set(["Airplane","Zeppelin","Helicopter"]);
   for(const o of O){const c=SUBST[o[0]]||o[0];if(MODELS[c]){(groups.get(c)||groups.set(c,[]).get(c)).push(o);}else rest.push(o);}
-  groups.forEach((list,cls)=>{
+  const OBJC=new Map();   // classe -> {im, items, geo, m, cap} : instances modifiables par l'editeur
+  function instY(o,cls,m,x,z,s,r,Q){const rk=/^(Rock_[0-9]|Boulder|Rock_Wall)/.test(cls),dy=o[6]||0;
+    if(Q)qq.set(Q[0],Q[1],Q[2],Q[3]);   // rotation complete d'origine (inclinaison comprise)
+    else{qq.setFromAxisAngle(Y,r);if(rk){normal(x,z,tn);qn.setFromUnitVectors(Y,tn);qq.premultiply(qn);}}   // sans inclinaison d'origine (decor) : base perpendiculaire a la pente
+    if(MELT&&o[8]!==undefined&&!FLOAT.has(cls))return height(x,z)-o[8]*s+dy;   // EXPERIENCE ?melt=1
+    if(FLOAT.has(cls)||cls.startsWith("Banner_"))return o[2]+dy;
+    if(Q||rk||cls.startsWith("Arch_"))return seat(m,x,z,s,qq)+dy;   // pose reelle du modele tourne : ses points les plus bas epousent le terrain
+    const g=groundLow(m,x,z,s,r);return g-(m.b[1]>0.2&&!cls.startsWith("Valo_Tolppa")?m.b[1]*s:0)+dy;}
+  function instSet(C,o,i,noCol){
+    const cls=C.cls,m=C.m,x=o[1],z=o[3],s=o[4]||1,r=o[5],Q=o[7],y=instY(o,cls,m,x,z,s,r,Q);
+    tp.set(x,y,z);ts.set(s,s,s);mtx.compose(tp,qq,ts);C.im.setMatrixAt(i,mtx);C.im.instanceMatrix.needsUpdate=true;o._i=i;
+    if(noCol)return;
+    if(o._c)o._c.forEach(delCircle);o._c=[];curOwn=o._c;
+    if(SLICE_OK(cls,m,s))sliceColliders(C.geo,x,y,z,s,qq,cls);
+    else for(const c of m.cc){tv.set(c[0],1,c[1]).multiplyScalar(s).applyQuaternion(qq);addCircle(x+tv.x,z+tv.z,c[2]*s*(/^Tree/.test(cls)?0.85:1),cls);}
+    curOwn=null;}
+  function makeClass(cls,cap){
     const m=MODELS[cls],geo=SB.propGeo(THREE,m);
     const mat=cls==="Varoitus_Aita"?new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false}):SB.propMat(THREE,m);
-    const im=new THREE.InstancedMesh(geo,mat,list.length);
-    list.forEach((o,i)=>{
-      const x=o[1],z=o[3],s=o[4]||1,r=o[5],dy=o[6]||0,Q=o[7],rk=/^(Rock_[0-9]|Boulder|Rock_Wall)/.test(cls);
-      if(Q)qq.set(Q[0],Q[1],Q[2],Q[3]);   // rotation complete d'origine (inclinaison comprise)
-      else{qq.setFromAxisAngle(Y,r);if(rk){normal(x,z,tn);qn.setFromUnitVectors(Y,tn);qq.premultiply(qn);}}   // sans inclinaison d'origine (decor) : base perpendiculaire a la pente
-      let y;
-      if(MELT&&o[8]!==undefined&&!FLOAT.has(cls))y=height(x,z)-o[8]*s+dy;   // EXPERIENCE ?melt=1 : melt_height comme position verticale (origine au sol moins melt_height), sans calage sur les points bas du modele
-      else if(FLOAT.has(cls)||cls.startsWith("Banner_"))y=o[2]+dy;
-      else if(Q||rk||cls.startsWith("Arch_"))y=seat(m,x,z,s,qq)+dy;   // pose reelle du modele tourne : ses points les plus bas epousent le terrain
-      else{const g=groundLow(m,x,z,s,r);y=g-(m.b[1]>0.2&&!cls.startsWith("Valo_Tolppa")?m.b[1]*s:0)+dy;}
-      tp.set(x,y,z);ts.set(s,s,s);mtx.compose(tp,qq,ts);im.setMatrixAt(i,mtx);
-      if(SLICE_OK(cls,m,s))sliceColliders(geo,x,y,z,s,qq,cls);
-      else for(const c of m.cc){tv.set(c[0],1,c[1]).multiplyScalar(s).applyQuaternion(qq);addCircle(x+tv.x,z+tv.z,c[2]*s*(/^Tree/.test(cls)?0.85:1),cls);}
-    });
-    im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;world.add(im);
+    const im=new THREE.InstancedMesh(geo,mat,cap);im.count=0;im.frustumCulled=false;world.add(im);
+    const C={cls,m,geo,mat,im,items:[],cap};im.userData.C=C;OBJC.set(cls,C);return C;}
+  function growClass(C){const cap=C.cap*2,im=new THREE.InstancedMesh(C.geo,C.mat,cap);im.frustumCulled=false;im.instanceMatrix.array.set(C.im.instanceMatrix.array);im.count=C.items.length;im.instanceMatrix.needsUpdate=true;
+    world.remove(C.im);C.im.dispose&&0;world.add(im);C.im=im;C.cap=cap;im.userData.C=C;}
+  groups.forEach((list,cls)=>{
+    const C=makeClass(cls,list.length+256);
+    list.forEach((o,i)=>{C.items.push(o);instSet(C,o,i);});
+    C.im.count=list.length;
   });
+  EDOBJ={
+    classOf:o=>SUBST[o[0]]||o[0],
+    has:cls=>!!MODELS[cls],
+    add(o){const cls=SUBST[o[0]]||o[0];if(!MODELS[cls])return false;let C=OBJC.get(cls)||makeClass(cls,256);if(C.items.length>=C.cap)growClass(C);
+      C.items.push(o);C.im.count=C.items.length;instSet(C,o,C.items.length-1);return true;},
+    remove(o){const C=OBJC.get(SUBST[o[0]]||o[0]);if(!C)return;const i=C.items.indexOf(o);if(i<0)return;if(o._c)o._c.forEach(delCircle);o._c=null;
+      const last=C.items.length-1;if(i!==last){C.im.getMatrixAt(last,mtx);C.im.setMatrixAt(i,mtx);const lo=C.items[last];C.items[i]=lo;lo._i=i;}
+      C.items.pop();C.im.count=C.items.length;C.im.instanceMatrix.needsUpdate=true;},
+    update(o,noCol){const C=OBJC.get(SUBST[o[0]]||o[0]);if(!C)return;const i=C.items.indexOf(o);if(i>=0)instSet(C,o,i,noCol);},
+    pick(ray){let best=null;OBJC.forEach(C=>{if(!C.items.length)return;const r=[];C.im.boundingSphere=null;C.im.boundingBox=null;C.im.updateWorldMatrix(true,false);C.im.raycast(ray,r);for(const h of r)if(h.instanceId!==undefined&&C.items[h.instanceId]&&(!best||h.distance<best.d))best={o:C.items[h.instanceId],d:h.distance,C};});return best;},
+    box(o){const C=OBJC.get(SUBST[o[0]]||o[0]);if(!C)return null;const i=C.items.indexOf(o);if(i<0)return null;C.im.getMatrixAt(i,mtx);const b=C.geo.boundingBox||(C.geo.computeBoundingBox(),C.geo.boundingBox);return{m:mtx.clone(),b:b.clone()};},
+    classes:()=>[...OBJC.keys()],
+    models:()=>Object.keys(MODELS)};
   const by=t=>rest.filter(o=>o[0]===t);
   for(const t in POLE){const l=by(t);if(!l.length)continue;const [h,r,c]=POLE[t];
     instanced(new THREE.CylinderGeometry(1,1,1,6).translate(0,.5,0),flat(c),l,(o,p,s,q)=>{const k=0.5+0.5*o[4];p.set(o[1],height(o[1],o[3]),o[3]);s.set(r*k,h*o[4],r*k);q.identity();});
@@ -1062,6 +1087,7 @@ function cycleMood(d){const ks=Object.keys(MOODNAME).filter(k=>Lv.light[k]),i=ks
 function toggleHelp(){$("help").style.display=$("help").style.display==="none"?"":"none";}
 function nextLevel(){const i=LIST.findIndex(l=>l[0]===Lv.id);loadLevel(LIST[(i+1)%LIST.length][0]);}
 addEventListener("keydown",e=>{
+  if(window.__edit&&window.__edit.on&&window.__edit.key(e))return;
   if(padCfg){if(e.code==="Escape")padCfgEnd(false);else if(e.code==="Backspace"){try{localStorage.removeItem("sb_padmap");}catch(_){}padLoad();padCfgEnd(false);}else if(e.code==="Enter"||e.code==="NumpadEnter"){padCfg.i++;if(padCfg.i>=PADACT.length)padCfgEnd(true);}e.preventDefault();return;}
   if(e.code==="KeyJ"&&!e.repeat){padCfgStart();return;}
   if(e.target&&e.target.tagName==="SELECT"&&!["Escape"].includes(e.code)&&e.code.startsWith("Arrow"))return;
@@ -1073,7 +1099,7 @@ addEventListener("keydown",e=>{
   else if(e.code==="KeyN"){nextLevel();$("lvl").blur();}else if(e.code==="KeyL"){snowSet(snowLvl+1);toast("Neige : "+["off","legere","normale","forte"][snowLvl],900);}else if(e.code==="KeyM"){AU.on=!AU.on;toast(AU.on?"Son active":"Son coupe",900);}
   else if(/^Digit[1-4]$/.test(e.code)){const k=Object.keys(MOODNAME)[+e.code.slice(5)-1];if(Lv.light[k])setMood(k);}
 });
-addEventListener("keyup",e=>{keys[e.code]=false;});
+addEventListener("keyup",e=>{if(window.__edit&&window.__edit.on&&window.__edit.keyup(e))return;keys[e.code]=false;});
 addEventListener("blur",()=>{for(const k in keys)keys[k]=false;});
 addEventListener("pointerdown",audioInit);
 addEventListener("gamepadconnected",e=>toast("Manette connectee",1200));
@@ -1116,7 +1142,7 @@ function loadLevel(id){
   loading=true;$("load").style.display="flex";$("load").textContent="Chargement du niveau...";
   SB.io.loadFolder(id).then(L=>{SB.levels[id]=L;setTimeout(go,30);}).catch(e=>{loading=false;fail("Niveau introuvable : levels/"+id+"/ ("+e.message+")");});
 }
-const TKO=[];window.__sb={popEnv,TKO,grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={popEnv,TKO,get ed(){return {THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
@@ -1127,7 +1153,7 @@ function frame(now){
   for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pAge[i]=Math.min(1,1-pLife[i]/pMax[i]);pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;pVel[i*3+1]-=24*dt;if(pLife[i]<=0||(pVel[i*3+1]<0&&pPos[i*3+1]<height(pPos[i*3],pPos[i*3+2])+0.02))pPos[i*3+1]=-9999,pLife[i]=0;}}
   pg.attributes.position.needsUpdate=true;pg.attributes.aAge.needsUpdate=true;pg.attributes.aVel.needsUpdate=true;PU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];
   if(!window.__hold){updateRider(dt);updateCamera(dt);}audioUpdate();hud();
-  updateLights(now/1000);camera.updateMatrixWorld();snowFrame(dt);renderer.render(scene,camera);requestAnimationFrame(frame);
+  if(window.__edit&&window.__edit.on)window.__edit.frame(dt);updateLights(now/1000);camera.updateMatrixWorld();snowFrame(dt);renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 setRider();
 let start="alpine_easy";try{const s=localStorage.getItem("sb_level");if(LIST.some(l=>l[0]===s))start=s;}catch(e){}

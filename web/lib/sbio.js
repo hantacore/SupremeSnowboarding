@@ -102,7 +102,7 @@ async function importZip(buf){
   const urlOf=n=>urls[n]||(urls[n]=URL.createObjectURL(new Blob([f[n]],{type:"image/png"})));
   return build(J,async n=>{if(!f[n])throw new Error(n+" absent du zip");return f[n];},urlOf);
 }
-const KEEP=["format","id","name","meta","objects","fences","checkpoints","start","path","rivals","aiTimes","light","lights"];
+const KEEP=["format","id","name","noGen","meta","objects","fences","checkpoints","start","path","rivals","aiTimes","light","lights"];
 async function exportZip(L){
   const files={},J={};for(const k of KEEP)if(L[k]!==undefined)J[k]=L[k];if(L.objBase)J.objects=L.objBase;J.format=2;
   files["height.png"]=await encodePNG(L.hq,L.meta.w,L.meta.h,16);
@@ -112,6 +112,10 @@ async function exportZip(L){
   if(L.ground){J.ground={cw:L.ground.cw,ch:L.ground.ch,files:{}};
     for(const k of GROUND_KEYS)if(L.ground[k]){const n=(L.ground.files&&L.ground.files[k])||k+".png";J.ground.files[k]=n;files[n]=await fetchBytes(L.ground[k]);}}
   files["level.json"]=new TextEncoder().encode(JSON.stringify(J));
+  // level.js : meme niveau pour le double-clic (file://), PNG en base64
+  const b64s=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s);},pf={};
+  for(const n in files)if(n.endsWith(".png"))pf[n]=b64s(files[n]);
+  files["level.js"]=new TextEncoder().encode("(window.SB=window.SB||{levels:{}}).pack=window.SB.pack||{};SB.pack["+JSON.stringify(J.id)+"]={json:"+JSON.stringify(J)+",files:"+JSON.stringify(pf)+"};");
   return zipWrite(files);
 }
 SB.io={crc32,decodePNG,encodePNG,zipRead,zipWrite,loadFolder,importZip,exportZip};
