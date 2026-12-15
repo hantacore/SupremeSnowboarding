@@ -2,7 +2,9 @@
 
 Portage en three.js du jeu de snowboard 3D Supreme Snowboarding (Housemarque, 1999, abandonné), réalisé à partir des données du jeu d'origine. Le but à terme est un moteur de snowboard semi « open world » réutilisable.
 
-Dépôt privé : il contient des données dérivées des fichiers du jeu. L'exécutable et les DLL d'origine n'y sont pas.
+**Jouer en ligne : https://hantacore.github.io/SupremeSnowboarding/** (déployé automatiquement depuis `web/` à chaque push sur `main`, voir `.github/workflows/pages.yml`).
+
+Le dépôt contient des données dérivées des fichiers du jeu (Housemarque, 1999, abandonné). L'exécutable et les DLL d'origine n'y sont pas.
 
 ## Jouer
 
