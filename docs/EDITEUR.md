@@ -8,9 +8,9 @@ Commandes
 - G : déplacer (l'objet suit le terrain sous le viseur ; clic pour poser, Échap pour annuler).
 - Molette : tourner l'objet sélectionné (Maj : changer sa taille). Entrée : dupliquer. Suppr : supprimer.
 - Ctrl+Z / Ctrl+Y : annuler / refaire. Ctrl+S : exporter. Tab : quitter l'éditeur.
-- Panneau de droite : ajouter un objet du catalogue (Maj+clic sur Poser = pose en série), figer le décor généré, exporter/importer, jouer ici.
+- Panneau de droite : ajouter un objet du catalogue (Maj+clic sur Poser = pose en série), exporter/importer, jouer ici.
 
-Décor généré : les arbres, buissons et rochers produits par les cartes de densité (ou les règles automatiques) sont régénérés à chaque chargement. Le bouton « Figer en objets modifiables » les convertit en objets du niveau (le niveau passe en noGen) pour pouvoir les déplacer un par un.
+Décor généré : les arbres, buissons et rochers produits par les cartes de densité (ou les règles automatiques) sont masqués dans l'éditeur et non sélectionnables ; leur placement reste entièrement délégué au système de cartes (ils réapparaissent en jeu, régénérés à partir des cartes). Seuls les objets posés à la main sont éditables.
 
 Sauvegarde
 - Brouillon automatique dans le navigateur (localStorage, clé sbdraft_<id>) toutes les ~8 s quand il y a des modifications ; proposé à la restauration en rouvrant l'éditeur ; avertissement avant de fermer la page si rien n'a été exporté.

@@ -33,15 +33,15 @@ function ui(){
 function f1(v){return (+v).toFixed(1);}
 function render(){
   if(!panel||!E.on)return;const L=A.L,gen=(L._gen||[]).length,o=sel;
-  let h=`<h3>Éditeur</h3><div class="k">${L.name||L.id} — ${L.objects.length} objets${gen?` + ${gen} générés`:""}${dirty?" — modifié":""}</div>`;
+  let h=`<h3>Éditeur</h3><div class="k">${L.name||L.id} — ${L.objects.length} objets${gen?` + ${gen} générés (masqués)`:""}${dirty?" — modifié":""}</div>`;
   h+=`<h4>Sélection</h4>`;
-  if(o)h+=`<div class="sel"><b>${o[0]}</b><br><span class="k">x ${f1(o[1])}  z ${f1(o[3])}  échelle ${(+o[4]||1).toFixed(2)}${o[7]?"":"  rot "+Math.round(((o[5]%(2*Math.PI))+2*Math.PI)%(2*Math.PI)*180/Math.PI)+"°"}</span>${o._g?`<br><span class="k">Décor généré : à figer pour le modifier</span>`:""}</div>
+  if(o)h+=`<div class="sel"><b>${o[0]}</b><br><span class="k">x ${f1(o[1])}  z ${f1(o[3])}  échelle ${(+o[4]||1).toFixed(2)}${o[7]?"":"  rot "+Math.round(((o[5]%(2*Math.PI))+2*Math.PI)%(2*Math.PI)*180/Math.PI)+"°"}</span></div>
    <div class="row"><button data-a="grab">Déplacer (G)</button><button data-a="dup">Dupliquer (↵)</button><button data-a="del" class="warn">Supprimer</button></div>
    <div class="row"><button data-a="rotm">⟲</button><button data-a="rotp">⟳</button><button data-a="sm">Taille −</button><button data-a="sp">Taille +</button></div>`;
   else h+=`<div class="k">Clic gauche sur un objet pour le sélectionner.</div>`;
   const names=A.obj.models().sort();
   h+=`<h4>Ajouter un objet</h4><select id="edcat">${names.map(n=>`<option${n===(E.cat||"Tree")?" selected":""}>${n}</option>`).join("")}</select><div class="row"><button data-a="add">Poser (clic pour placer, Maj = en série)</button></div>`;
-  if(gen)h+=`<h4>Décor généré</h4><div class="k">${gen} objets sont régénérés à chaque chargement (cartes de densité ou règles automatiques). Pour les modifier un par un :</div><div class="row"><button data-a="bake">Figer en objets modifiables</button></div>`;
+  if(gen)h+=`<h4>Décor généré</h4><div class="k">${gen} objets (arbres, buissons, rochers) sont gérés par les cartes de densité : masqués dans l'éditeur, visibles en jeu.</div>`;
   h+=`<h4>Fichier</h4><input type="text" id="edname" value="${(E.name||L.id).replace(/"/g,"")}" title="Identifiant du niveau (lettres, chiffres, _)"><div class="row"><button data-a="export">Exporter (.zip)</button><button data-a="import">Importer…</button></div><input type="file" id="edfile" accept=".zip" style="display:none">`;
   h+=`<div class="k">Brouillon enregistré automatiquement dans ce navigateur${lastSave?" (à "+new Date(lastSave).toLocaleTimeString()+")":""}.</div>`;
   if(draftInfo)h+=`<div class="sel">Brouillon trouvé (${new Date(draftInfo.t).toLocaleString()}, ${draftInfo.n} objets)<div class="row"><button data-a="restore">Restaurer</button><button data-a="dropdraft">Ignorer</button></div></div>`;
@@ -68,10 +68,10 @@ function enter(){
   E.on=true;window.__hold=true;document.body.classList.add("ed");panel.style.display="block";$("edx").style.display="block";
   const hp=$("help");if(hp){E._help=hp.style.display;hp.style.display="none";}
   if(!outline){outline=new TH.LineSegments(new TH.BufferGeometry().setAttribute("position",new TH.Float32BufferAttribute(new Float32Array(72),3)),new TH.LineBasicMaterial({color:0xffb02e,depthTest:false,transparent:true}));outline.frustumCulled=false;outline.renderOrder=50;}
-  A.scene.add(outline);resetLevelState();applyCam();
+  A.scene.add(outline);A.obj.setGenVisible(false);resetLevelState();applyCam();
 }
 function leave(){
-  if(look)endLook();E.on=false;window.__hold=false;document.body.classList.remove("ed");if(panel)panel.style.display="none";$("edx").style.display="none";bar("");
+  if(look)endLook();E.on=false;window.__hold=false;try{A.obj.setGenVisible(true);}catch(_){}document.body.classList.remove("ed");if(panel)panel.style.display="none";$("edx").style.display="none";bar("");
   if(outline)A.scene.remove(outline);const hp=$("help");if(hp&&E._help!==undefined)hp.style.display=E._help;grab=null;
 }
 function beginLook(){look=true;try{A.canvas.requestPointerLock();}catch(e){}}
@@ -101,11 +101,11 @@ function push(rec){const now=performance.now();
   rec.t=now;coal=rec;undo.push(rec);if(undo.length>300)undo.shift();redo=[];markDirty();}
 function listAdd(o){if(!A.L.objects.includes(o))A.L.objects.push(o);}
 function listDel(o){const i=A.L.objects.indexOf(o);if(i>=0)A.L.objects.splice(i,1);}
-function doDelete(o){if(!o)return;if(o._g){A.toast("Décor généré : « Figer » d'abord",1800);return;}const rec={type:"del",o,at:A.L.objects.indexOf(o),s:snap(o)};A.obj.remove(o);listDel(o);if(sel===o)sel=null;push(rec);render();}
-function modify(o,key,fn){if(o._g){A.toast("Décor généré : « Figer » d'abord",1800);return;}const before=snap(o);fn(o);A.obj.update(o);push({type:"mod",o,before,after:snap(o),key});render();}
+function doDelete(o){if(!o)return;if(o._g){return;}const rec={type:"del",o,at:A.L.objects.indexOf(o),s:snap(o)};A.obj.remove(o);listDel(o);if(sel===o)sel=null;push(rec);render();}
+function modify(o,key,fn){if(o._g){return;}const before=snap(o);fn(o);A.obj.update(o);push({type:"mod",o,before,after:snap(o),key});render();}
 function rotate(o,dr){modify(o,"rot",o=>{if(o[7]){const q=new TH.Quaternion(o[7][0],o[7][1],o[7][2],o[7][3]);q.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(0,1,0),dr));o[7]=[q.x,q.y,q.z,q.w];}else o[5]=(o[5]||0)+dr;});}
 function scale(o,f){modify(o,"sc",o=>{o[4]=Math.max(0.05,(o[4]||1)*f);});}
-function startGrab(o,isNew){if(!o)return;if(o._g){A.toast("Décor généré : « Figer » d'abord",1800);return;}grab={o,before:snap(o),isNew:!!isNew};select(o);bar("Cliquer pour poser — molette : tourner — Échap : annuler");}
+function startGrab(o,isNew){if(!o)return;if(o._g){return;}grab={o,before:snap(o),isNew:!!isNew};select(o);bar("Cliquer pour poser — molette : tourner — Échap : annuler");}
 function endGrab(ok){if(!grab)return;const g=grab;grab=null;
   if(ok){A.obj.update(g.o,false);if(g.isNew)push({type:"add",o:g.o,s:snap(g.o)});else push({type:"mod",o:g.o,before:g.before,after:snap(g.o),key:"mv"+performance.now()});
     if(g.isNew&&E.series){const n=g.o.slice(0,7);n[5]=Math.random()*6.283;const c=n;listAdd(c);A.obj.add(c);startGrab(c,true);return;}}
@@ -113,8 +113,7 @@ function endGrab(ok){if(!grab)return;const g=grab;grab=null;
   bar("");render();}
 function newObject(series){const name=E.cat||"Tree",o=[name,pos.x,0,pos.z,1,Math.random()*6.283,0];const h=terrainHit();if(h){o[1]=h.x;o[3]=h.z;}
   if(!A.obj.has(name)){A.toast("Modèle indisponible : "+name,1600);return;}listAdd(o);A.obj.add(o);E.series=!!series;startGrab(o,true);}
-function dupObj(){if(!sel)return;if(sel._g){A.toast("Décor généré : « Figer » d'abord",1800);return;}const o=sel.slice(0,Math.max(7,sel.length));if(o[7])o[7]=o[7].slice();listAdd(o);A.obj.add(o);E.series=false;startGrab(o,true);}
-function bake(){const L=A.L,g=L._gen||[];if(!g.length)return;for(const o of g){delete o._g;L.objects.push(o);}L._gen=[];L.noGen=true;markDirty();A.toast(g.length+" objets figés : ils sont maintenant modifiables",2400);render();}
+function dupObj(){if(!sel)return;if(sel._g){return;}const o=sel.slice(0,Math.max(7,sel.length));if(o[7])o[7]=o[7].slice();listAdd(o);A.obj.add(o);E.series=false;startGrab(o,true);}
 function applyRec(r,dir){ // dir : -1 annuler, +1 refaire
   const L=A.L;
   if(r.type==="mod"){setFrom(r.o,dir<0?r.before:r.after);A.obj.update(r.o);}
@@ -140,7 +139,7 @@ function act(a,t,ev){
   if(a==="grab")startGrab(sel);else if(a==="dup")dupObj();else if(a==="del")doDelete(sel);
   else if(a==="rotp"&&sel)rotate(sel,Math.PI/12);else if(a==="rotm"&&sel)rotate(sel,-Math.PI/12);
   else if(a==="sp"&&sel)scale(sel,1.1);else if(a==="sm"&&sel)scale(sel,1/1.1);
-  else if(a==="add")newObject(!!(ev&&ev.shiftKey));else if(a==="bake")bake();else if(a==="export")doExport();
+  else if(a==="add")newObject(!!(ev&&ev.shiftKey));else if(a==="export")doExport();
   else if(a==="import")$("edfile").click();else if(a==="restore")restore();else if(a==="dropdraft"){try{localStorage.removeItem(dkey());}catch(e){}draftInfo=null;render();}
   else if(a==="quit")leave();else if(a==="play"){const d=new TH.Vector3();A.camera.getWorldDirection(d);const sy=Math.atan2(d.x,d.z);let p={x:pos.x,z:pos.z};const h=terrainHit();if(h)p=h;leave();A.place(p.x,p.z,sy,0);A.camYawSet(sy);}
 }
