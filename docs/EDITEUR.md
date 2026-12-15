@@ -26,3 +26,10 @@ Onglet « Relief » du panneau. Un seul pinceau : rond, bords estompés (plein a
 - Clic gauche maintenu : peindre. Ctrl+Z / Ctrl+Y : annuler / refaire par trait.
 - Le relief modifié est conservé dans le brouillon automatique et dans l'export. La résolution d'édition est celle de la heightmap du niveau (cellule de 4 m sur la plupart des niveaux), le micro-relief et les murs de bord sont recalculés au chargement.
 - En quittant l'éditeur, le niveau est reconstruit pour que la piste, les anneaux et le décor généré suivent le nouveau relief.
+
+## Sol et matériaux (v17)
+Onglet « Sol » : mêmes taille et calque que le relief. Matériaux : Neige, Roche, Glace, Neige tassée, Poudreuse, Auto (pente), plus « Surcouche piste » et « Effacer piste ». Touches 1 à 8. La résolution d'édition est de 2 m par pixel ; sur un niveau sans carte de sol, une carte vide est créée (aspect inchangé) ; le niveau est alors reconstruit une fois.
+
+## Piste (v17)
+Onglet « Piste » : Tracé (clic = ajouter à la suite, Maj+clic = insérer, glisser = déplacer, Suppr), Checkpoints, Départ, Arrivée. Le tracé est conservé comme points de contrôle et lissé (spline, un point tous les 8 m environ). Le niveau est reconstruit en quittant l'onglet pour que les anneaux et la progression suivent. Les trajectoires des rivaux restent celles d'origine.
+La carte de piste (piste.png, 2 m par pixel) est générée depuis le tracé (largeur réglable, option « Piste auto ») ou peinte à la main ; elle ne modifie pas la physique.

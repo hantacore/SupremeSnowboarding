@@ -1,5 +1,5 @@
 /* sbpop.js : peuplement d'un niveau par cartes de densité (une image par famille d'objets).
-   Dans level.json :  "pop":{"seed":1,"layers":[{"name":"Sapins","map":"pop_sapins.png","cell":9,"p":0.3,"minDist":3.5,"minNy":0.62,"clear":null,"models":[["Tree",1,0.9,1.5],...]}]}
+   Dans level.json :  "pop":{"seed":1,"layers":[{"name":"Sapins","map":"densite_sapins.png","cell":9,"p":0.3,"minDist":3.5,"minNy":0.62,"clear":null,"models":[["Tree",1,0.9,1.5],...]}]}
    - map : image grise 8 bits plaquée sur toute la carte (pixel = une case de la heightmap, de 0 = rien à 255 = densité maximale).
      On peut la peindre dans n'importe quel logiciel d'image ; sans map, la densité est uniforme.
    - cell : pas de la grille de tirage en mètres ; p : probabilité de poser un objet par case quand la carte vaut 255 ;
@@ -43,7 +43,7 @@ function autoMaps(L,E){
   const mk=(name,cell,p,minDist,minNy,models,fn)=>{const d=new Uint8Array(W*H);
     for(let r=0;r<H;r++)for(let c=0;c<W;c++){const x=c*C,z=r*C,dd=E.dPath(x,z);if(dd<E.Rc){continue;}
       const ramp=cl((dd-E.Rc)/18,0,1),ny=E.normalY(x,z),hn=E.hn(x,z);d[r*W+c]=Math.round(255*cl(fn(ramp,ny,hn),0,1));}
-    return{name,map:"pop_"+name.toLowerCase()+".png",cell,p,minDist,minNy,clear:null,models,data:d,mw:W,mh:H};};
+    return{name,map:"densite_"+name.toLowerCase()+".png",cell,p,minDist,minNy,clear:null,models,data:d,mw:W,mh:H};};
   const pt=alp?0.3:(w==="forest"?0.42:0.34),pr=alp?0.12:0.07;
   return{seed:hash(L.id)&0x7fffffff,layers:[
     mk("Sapins",alp?9:8,pt,3.5,0.55,TR,(ramp,ny,hn)=>ramp*cl((ny-0.62)/0.2,0,1)*(alp?cl((0.55-hn)/0.25,0.05,1):1)),

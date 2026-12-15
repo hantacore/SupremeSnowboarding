@@ -12,14 +12,14 @@ Un niveau peut déclarer des couches de peuplement dans `level.json`, sous la cl
 ## Format
 ```
 "pop": {"seed": 123, "layers": [
-  {"name": "Sapins", "map": "pop_sapins.png", "cell": 9, "p": 0.3, "minDist": 3.5, "minNy": 0.55, "clear": null,
+  {"name": "Sapins", "map": "densite_sapins.png", "cell": 9, "p": 0.3, "minDist": 3.5, "minNy": 0.55, "clear": null,
    "models": [["Tree", 1, 0.9, 1.5], ["Tree_Old", 0.12, 0.9, 1.4]]}
 ]}
 ```
 `models` : liste `[nom du modèle, poids relatif, échelle min, échelle max]`. Sans `map`, la densité est uniforme.
 
 ## Niveau d'exemple
-`Test 2 (cartes de densité)` : terrain de Test 1 sans décor précuit, avec trois cartes de départ (`pop_sapins.png`, `pop_buissons.png`, `pop_rochers.png`) qui traduisent les règles automatiques du jeu (pente, altitude, distance à la piste). Pour tester : ouvrir une des images, effacer une zone en noir, rouvrir le jeu.
+`Test 2 (cartes de densité)` : terrain de Test 1 sans décor précuit, avec trois cartes de départ (`densite_sapins.png`, `pop_buissons.png`, `pop_rochers.png`) qui traduisent les règles automatiques du jeu (pente, altitude, distance à la piste). Pour tester : ouvrir une des images, effacer une zone en noir, rouvrir le jeu.
 
 ## Code
 - `web/lib/sbpop.js` : `SB.pop.generate(niveau, env)` (génération), `SB.pop.autoMaps(niveau, env)` (cartes de départ).

@@ -2,6 +2,13 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v17 (15/12/2026)
+- Éditeur, onglet « Sol » : pinceau de matériaux (neige, roche, glace, neige tassée, poudreuse, « Auto » = retour à la règle de pente) avec le même pinceau rond estompé et le même calque de visée ; les matériaux agissent aussi sur la physique du jeu. Peut créer la carte de sol d'un niveau qui n'en avait pas.
+- Éditeur, onglet « Piste » : tracé de la piste (points de contrôle lissés), checkpoints, point de départ et d'arrivée ; carte de piste (piste.png) générée depuis le tracé et affichée en surimpression légère sur les matériaux ; peut aussi se peindre avec le pinceau de l'onglet Sol.
+- Pinceau de relief : la force n'est plus linéaire (au maximum, le sol monte beaucoup plus vite).
+- Éditeur des objets : liste déroulante lisible (texte blanc sur fond sombre) et aperçu 3D tournant de l'objet choisi, boutons ◀ ▶ pour parcourir le catalogue.
+- **Noms de fichiers lisibles** pour toutes les cartes (voir docs/CARTES.md) ; les anciens noms restent lus à l'import.
+
 ## v16 (15/12/2026)
 - Éditeur de relief (onglet « Relief ») : pinceau rond à bords estompés, taille réglable (slider ou molette), force réglable, trois outils : lever, baisser, lisser (+ / − / L au clavier), calque de visée posé sur le sol (réutilisable pour le pinceau de matériaux), annulation / refaire par trait, brouillon automatique du relief, export du relief dans le zip (hmin/hmax élargis si besoin). À la sortie de l'éditeur, le niveau est reconstruit (piste, anneaux et décor généré suivent le nouveau relief).
 

@@ -401,12 +401,13 @@ function buildWorld(L){
       const mat=new THREE.MeshPhongMaterial({vertexColors:true,specular:0x000000,shininess:1}),U={uBump:{value:0.1*BUMP},tSnow:{value:lt(TX.ground_snow)},tRock:{value:lt(TX.ground_rock)},tIce:{value:lt(TX.ground_ice||TX.ground_snow)},tSnow1:{value:lt(TX.ground_snow01||TX.ground_snow)},tPowder:{value:lt(TX.ground_powder||TX.ground_snow)},
         uSpan:{value:new THREE.Vector2(W*C,H*C)},uHas:{value:GR?1:0},uSh:{value:new THREE.Vector4(1,0,0,0)}};
       if(GR){U.tSplat={value:lm(GR.splat)};U.tMask=U.tMask||{value:lm(GR.mask)};U.tMask.value.magFilter=THREE.NearestFilter;U.tShA={value:lm(GR.sh)};U.tShB={value:lm(GR.shc)};if(GR.pw)U.tPw={value:lm(GR.pw)};}
-      groundU=U;mat.extensions={derivatives:true};loadMats(GR,U.uSpan.value);
+      if(L.pisteMap){U.tPiste={value:gdTex(L.pisteMap)};U.uPiste={value:1};}
+      groundU=U;mat.extensions={derivatives:true};if(L.gd)useGD(L,U);else loadMats(GR,U.uSpan.value);
       mat.onBeforeCompile=sh=>{
         Object.assign(sh.uniforms,U);
         sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aRock;varying float vRock;varying vec2 vTP;").replace("#include <begin_vertex>","#include <begin_vertex>\nvRock=aRock;vTP=position.xz;");
         const gl=(GR?"uniform sampler2D tSplat;uniform sampler2D tMask;uniform sampler2D tShA;uniform sampler2D tShB;":"")+(GR&&GR.pw?"uniform sampler2D tPw;":"");
-        sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D tSnow;uniform sampler2D tRock;uniform sampler2D tIce;uniform sampler2D tSnow1;uniform sampler2D tPowder;uniform vec2 uSpan;uniform float uHas;uniform vec4 uSh;uniform float uBump;varying float vRock;varying vec2 vTP;float gShade=0.0;float gBump=0.0;const mat2 R37=mat2(0.8,0.6,-0.6,0.8);\n"+
+        sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\n#ifdef PISTE\nuniform sampler2D tPiste;uniform float uPiste;\n#endif\nuniform sampler2D tSnow;uniform sampler2D tRock;uniform sampler2D tIce;uniform sampler2D tSnow1;uniform sampler2D tPowder;uniform vec2 uSpan;uniform float uHas;uniform vec4 uSh;uniform float uBump;varying float vRock;varying vec2 vTP;float gShade=0.0;float gBump=0.0;const mat2 R37=mat2(0.8,0.6,-0.6,0.8);\n"+
           "vec3 tex2(sampler2D t,vec2 p,float s){vec3 a=texture2D(t,p*s).rgb,b=texture2D(t,R37*p*(s*0.37)+vec2(0.31,0.57)).rgb,m=texture2D(t,vec2(0.5),9.0).rgb+0.02;return a*b/m;}"+gl)
          .replace("#include <map_fragment>",`
           vec2 uvm=vTP/uSpan;
@@ -423,6 +424,9 @@ function buildWorld(L){
           #endif
           float wsn=max(0.0,1.0-wr-wi-ws-wp);
           diffuseColor.rgb*=(sn*1.08*wsn+rk*1.25*wr+ic*1.1*wi+s1*1.05*ws+pwc*1.1*wp);
+          #ifdef PISTE
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.9,0.96,1.08)+vec3(0.03),clamp(texture2D(tPiste,uvm).r*uPiste*0.5,0.0,0.9));   // surcouche de piste : eclaircie legere et froide
+          #endif
           // bump : hauteur tuilee (neige a 2 echelles, roche), estompee avec la distance
           float bd=length(vViewPosition),bf=1.0-smoothstep(25.0,120.0,bd);
           float hs=dot(texture2D(tSnow,vTP*0.9).rgb,vec3(0.333))*0.6+dot(texture2D(tSnow,R37*vTP*0.27).rgb,vec3(0.333))*0.4;
@@ -430,7 +434,7 @@ function buildWorld(L){
           gBump=uBump*bf*(hs*(wsn+ws+0.6*wi+0.5*wp)+hr*wr*1.2);`)
          .replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\n{vec3 vp=-vViewPosition,dpx=dFdx(vp),dpy=dFdy(vp);float hx=dFdx(gBump),hy=dFdy(gBump);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float det=dot(dpx,r1);normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2));}")
          .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );","outgoingLight*=mix(1.0,0.62,clamp(gShade,0.0,1.0));gl_FragColor = vec4( outgoingLight, diffuseColor.a );");
-        if(GR)sh.fragmentShader=(GR.pw?"#define POWDER\n":"")+"#define GROUND_MAP\n"+sh.fragmentShader;};
+        if(GR)sh.fragmentShader=(GR.pw?"#define POWDER\n":"")+"#define GROUND_MAP\n"+sh.fragmentShader;if(U.tPiste)sh.fragmentShader="#define PISTE\n"+sh.fragmentShader;};
       world.add(new THREE.Mesh(g,mat));
     }else world.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));
     TERR={g,pos,nrm,col,rk,NW,NH,cs,sm};
@@ -491,6 +495,7 @@ function buildWorld(L){
     pick(ray){let best=null;OBJC.forEach(C=>{if(!C.items.length)return;const r=[];C.im.boundingSphere=null;C.im.boundingBox=null;C.im.updateWorldMatrix(true,false);C.im.raycast(ray,r);for(const h of r)if(h.instanceId!==undefined&&C.items[h.instanceId]&&!C.items[h.instanceId]._g&&(!best||h.distance<best.d))best={o:C.items[h.instanceId],d:h.distance,C};});return best;},
     box(o){const C=OBJC.get(SUBST[o[0]]||o[0]);if(!C)return null;const i=C.items.indexOf(o);if(i<0)return null;C.im.getMatrixAt(i,mtx);const b=C.geo.boundingBox||(C.geo.computeBoundingBox(),C.geo.boundingBox);return{m:mtx.clone(),b:b.clone()};},
     setGenVisible(v){OBJC.forEach(C=>{C.items.forEach((o,i)=>{if(!o._g)return;if(v)instSet(C,o,i,true);else{mtx.makeScale(0,0,0);C.im.setMatrixAt(i,mtx);}});C.im.instanceMatrix.needsUpdate=true;});},
+    asset(cls){cls=SUBST[cls]||cls;if(!MODELS[cls])return null;const C=OBJC.get(cls)||makeClass(cls,256);return {geo:C.geo,mat:C.mat};},
     classes:()=>[...OBJC.keys()],
     models:()=>Object.keys(MODELS)};
   const by=t=>rest.filter(o=>o[0]===t);
@@ -560,6 +565,22 @@ const n=new THREE.Vector3(),hd=new THREE.Vector3(),lat=new THREE.Vector3(),f=new
 
 /* Materiaux du sol (Material_Configs d'origine) : Powder00 = friction 3, enfoncement 0,6 m, poussiere 0,8 ; Snow00 = friction 1 ; Ice00 = friction 0,3.
    La carte de peinture d'origine (splat + poudreuse + masque) est relue cote CPU pour appliquer ces proprietes sous le surfeur. */
+const BLACK1="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4XmNgAAAAAgAB3p6PvwAAAABJRU5ErkJggg==";
+function gdTex(q,near){const t=new THREE.DataTexture(q.d,q.w,q.h,THREE.RGBAFormat);t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=near?THREE.NearestFilter:THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;return t;}
+/* cartes de materiaux modifiees dans l'editeur (L.gd : splat RVB, mask, pw, tous en RGBA 8 bits a la meme resolution) : texturees et utilisees par la physique */
+function useGD(L,U){const g=L.gd;U.tSplat={value:gdTex(g.splat)};U.tMask={value:gdTex(g.mask,true)};U.tPw={value:gdTex(g.pw)};MATS={span:[W*C,H*C],sp:g.splat,mk:g.mask,pw:g.pw};}
+const EDMAT={
+  get ready(){return !!groundU;},
+  get hasGround(){return !!(Lv&&Lv.ground);},
+  /* installe L.gd ; si le niveau n'avait pas de carte de sol, en cree une (vide = aspect inchange) puis reconstruit */
+  install(gd){const L=Lv;L.gd=gd;
+    if(!L.ground||!groundU){L.ground={cw:gd.w,ch:gd.h,files:{},splat:BLACK1,mask:BLACK1,pw:BLACK1,sh:BLACK1,shc:BLACK1};return true;}   // true : reconstruction necessaire
+    useGD(L,groundU);return false;},
+  piste(pm){Lv.pisteMap=pm;if(!groundU)return false;if(groundU.tPiste){groundU.tPiste.value=gdTex(pm);return false;}return true;},   // true : reconstruction necessaire (le shader doit etre compile avec PISTE)
+  pisteTouch(){if(groundU&&groundU.tPiste)groundU.tPiste.value.needsUpdate=true;},
+  pisteK(k){if(groundU&&groundU.tPiste)groundU.uPiste.value=k;},
+  touch(){if(!groundU)return;groundU.tSplat.value.needsUpdate=groundU.tMask.value.needsUpdate=groundU.tPw.value.needsUpdate=true;}
+};
 let MATS=null;const MS={pw:0,ice:0,rk:0};
 function loadMats(GR,span){MATS=null;if(!GR||!GR.splat||!GR.mask)return;
   const M={span:[span.x,span.y]};let n=0;const need=GR.pw?3:2,done=()=>{if(++n===need)MATS=M;};
@@ -1167,7 +1188,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={popEnv,TKO,get ed(){return {ter:ETER,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={popEnv,TKO,get ed(){return {ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
