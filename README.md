@@ -6,14 +6,9 @@ Dépôt privé : il contient des données dérivées des fichiers du jeu. L'exé
 
 ## Jouer
 
-```
-cd web
-python3 -m http.server 8767
-```
+Double-clic sur `web/index.html`, dans Chrome, Edge ou Firefox récent. Aucun serveur, aucune installation : tout se charge depuis les fichiers du dossier (les niveaux sont lus dans `levels/<id>/level.js`).
 
-Puis ouvrir `http://localhost:8767/`. Le jeu s'ouvre aussi en double-clic sur `web/index.html` : en `file://` le navigateur interdit `fetch`, donc le jeu lit alors `levels/<id>/level.js` (le même niveau, PNG en base64), généré par `tools/pack_levels_js.py`.
-
-Options d'adresse : `?touch=1` (interface tactile, activée d'office sur mobile), `?sub=1|2|4` (finesse du maillage du terrain, 2 par défaut), `?micro=0|2` (micro-relief du terrain), `?decor=0|2` (densité du décor).
+Options à ajouter à l'adresse : `?touch=1` (interface tactile, activée d'office sur mobile), `?sub=1|2|4` (finesse du maillage du terrain, 2 par défaut), `?micro=0|2` (micro-relief du terrain), `?decor=0|2` (densité du décor).
 
 ### Commandes
 - Clavier : flèches ou Q/D pour tourner, haut/Z pour pousser (à l'arrêt : impulsion de départ à 30 km/h), bas/S pour se tasser, Maj pour freiner (bas + direction = dérapage freinant progressif), Espace pour sauter (maintenir puis relâcher).
@@ -39,9 +34,9 @@ Le détail de ce qui a été fait, version par version, est dans `docs/HISTORIQU
 - `tests/` : scripts Playwright de mise au point (physique, particules, collisions, sauts, ciel, captures). Ils attendent le jeu sur `http://localhost:8767`.
 - `docs/` : notes techniques.
 
-## Régénérer les données
+## Outillage de conversion (pas nécessaire pour jouer ni pour éditer)
 
-Les archives du jeu d'origine ne sont pas dans le dépôt (elles restent dans le projet Claude « Supreme Snowboarding »). Avec elles, les scripts de `tools/` refont `web/models/` et `web/levels/` : `build_models.py`, `build_textures.py`, `build_levels.py` puis `levels_to_folders.py`, `build_ground.py`, `build_sky_pack.py` (ciels haute définition à partir des faces fournies), `build_lights.py`, `build_anims.py`, etc. Exemple pour le niveau de l'auteur : `AMP=1.0 DET=45 python3 tools/build_test1.py <image> web/levels/alpine_test1.js 1700`.
+Les scripts Python de `tools/` ne servent qu'à convertir les fichiers du jeu d'origine (maillages `.hx`, animations `.skl`, cartes de matériaux, textures, heightmaps) en données pour `web/models/` et `web/levels/`. Ils ont déjà tourné : le dépôt contient leur résultat. Il n'y a rien à relancer pour jouer. Le futur éditeur travaillera uniquement dans le navigateur (modification, sauvegarde, export zip).
 
 ## Notes techniques
 
