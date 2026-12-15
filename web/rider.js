@@ -269,12 +269,29 @@ function make(THREE,key,boardKey){
   pose({});
   return {root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
 }
+/* Normales lissees : l'eclairage du jeu d'origine est interpole entre sommets (Gouraud) alors que la geometrie non indexee donnait une
+   normale par face (aspect facette). On moyenne les normales des faces qui partagent un meme sommet d'origine, sauf si l'angle entre
+   les deux faces depasse ~55 deg (aretes vives : toits, caisses, rochers anguleux). ?flat=1 dans l'adresse : ancien aspect facette. */
+function smoothNormals(g,idx,n,nvert){
+  const P=g.attributes.position.array,N=g.attributes.normal.array,fn=new Float32Array(n*3),lists=new Array(nvert);
+  for(let f=0;f<n;f++){const a=f*9,ux=P[a+3]-P[a],uy=P[a+4]-P[a+1],uz=P[a+5]-P[a+2],vx=P[a+6]-P[a],vy=P[a+7]-P[a+1],vz=P[a+8]-P[a+2];
+    // normale non normalisee = pondération par l'aire
+    fn[f*3]=uy*vz-uz*vy;fn[f*3+1]=uz*vx-ux*vz;fn[f*3+2]=ux*vy-uy*vx;
+    for(let k=0;k<3;k++){const v=idx[f*3+k];(lists[v]||(lists[v]=[])).push(f);}}
+  const cosT=Math.cos(55*Math.PI/180);
+  for(let f=0;f<n;f++){let lx=fn[f*3],ly=fn[f*3+1],lz=fn[f*3+2];const ll=Math.hypot(lx,ly,lz)||1;lx/=ll;ly/=ll;lz/=ll;
+    for(let k=0;k<3;k++){let sx=0,sy=0,sz=0;for(const h of lists[idx[f*3+k]]){const hx=fn[h*3],hy=fn[h*3+1],hz=fn[h*3+2],hl=Math.hypot(hx,hy,hz)||1;
+        if((hx*lx+hy*ly+hz*lz)/hl>=cosT){sx+=hx;sy+=hy;sz+=hz;}}
+      const l=Math.hypot(sx,sy,sz)||1;N[f*9+k*3]=sx/l;N[f*9+k*3+1]=sy/l;N[f*9+k*3+2]=sz/l;}}
+  g.attributes.normal.needsUpdate=true;
+}
 /* decor : classe -> geometrie (non indexee, couleurs par face) */
 function propGeo(THREE,m){
   if(m._g)return m._g;
   const p=dec(m.p,Int16Array),i=dec(m.i,Uint16Array),c=dec(m.c,Uint8Array),n=m.n,P=new Float32Array(n*9),C=new Float32Array(n*9);
   for(let f=0;f<n;f++){for(let k=0;k<3;k++){const v=i[f*3+k]*3;for(let a=0;a<3;a++){P[f*9+k*3+a]=p[v+a]/100;C[f*9+k*3+a]=c[f*3+a]/255;}}}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("color",new THREE.BufferAttribute(C,3));g.computeVertexNormals();
+  if(!SB.flatProps)smoothNormals(g,i,n,p.length/3);
   if(m.uv&&SB.ptex){ // textures d'origine : UV par coin de face, un groupe par materiau
     const u=dec(m.uv,Int16Array),U=new Float32Array(n*6);for(let k=0;k<n*6;k++)U[k]=u[k]/(m.us||2048);
     g.setAttribute("uv",new THREE.BufferAttribute(U,2));for(const [mi,st,cnt] of m.g)g.addGroup(st*3,cnt*3,mi);}
@@ -282,7 +299,7 @@ function propGeo(THREE,m){
 }
 /* materiaux d'un decor : tableau indexe par numero de materiau si textures, sinon un seul materiau a couleurs de sommets */
 function propMat(THREE,m,opt){
-  const flat=()=>new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0x000000});
+  const flat=()=>new THREE.MeshPhongMaterial({vertexColors:true,flatShading:!!SB.flatProps,shininess:0,specular:0x000000});
   if(!(m.uv&&SB.ptex))return flat();
   SB._pt=SB._pt||{};const nm=Math.max(...m.g.map(x=>x[0]))+1,out=[];
   for(let i=0;i<nm;i++){const k=m.tx&&m.tx[i],u=k&&(SB.ptex[k]||(k==="ground_textures/snow00"&&SB.tex&&SB.tex.ground_snow));   // les arches utilisent la texture de neige du sol (ground_snow)

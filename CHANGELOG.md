@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v25 (15/12/2026)
+- Modèles de décor (arbres, rochers, bâtiments...) : normales lissées (éclairage interpolé entre sommets, comme le jeu d'origine) au lieu d'un aspect facetté. Les arêtes vives (angle > 55°) restent marquées. Ajouter `?flat=1` à l'adresse pour retrouver l'ancien aspect.
+
 ## v24 (15/12/2026)
 - Les arches (Arch_Rock, Arch_Snow) utilisent la texture de neige du sol (ground_snow) à la place de la texture manquante snow00.
 - Déploiement GitHub Pages : attente de 20 s avant le déploiement et une 2e tentative automatique (échecs intermittents « Found 0 artifact(s) »).
