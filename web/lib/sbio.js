@@ -111,7 +111,7 @@ async function exportZip(L){
   files[NAMES.height]=await encodePNG(L.hq,L.meta.w,L.meta.h,16);
   if(L.snow){J.snow={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,ice:NAMES.ice,pw:NAMES.snowpw};
     files[NAMES.ice]=await encodePNG(L.snow.ice,L.snow.w,L.snow.h,8);files[NAMES.snowpw]=await encodePNG(L.snow.pw,L.snow.w,L.snow.h,8);}
-  if(L.pop){J.pop={seed:L.pop.seed,layers:[]};for(const l of L.pop.layers){const o={};for(const k in l)if(k!=="data"&&k!=="mw"&&k!=="mh"&&k!=="data0"&&k!=="hd")o[k]=l[k];J.pop.layers.push(o);if(l.data&&l.map)files[l.map]=await encodePNG(l.data,l.mw,l.mh,8);}}
+  if(L.pop){J.pop={v:L.pop.v,seed:L.pop.seed,layers:[]};for(const l of L.pop.layers){const o={};for(const k in l)if(k!=="data"&&k!=="mw"&&k!=="mh"&&k!=="data0"&&k!=="hd")o[k]=l[k];J.pop.layers.push(o);if(l.data&&l.map)files[l.map]=await encodePNG(l.data,l.mw,l.mh,8);}}
   if(L.ground){J.ground={cw:L.ground.cw,ch:L.ground.ch,files:{}};
     const gd=L.gd;if(gd){J.ground.cw=gd.w;J.ground.ch=gd.h;}
     for(const k of GROUND_KEYS)if(L.ground[k]||(gd&&gd[k])){const n=NAMES[k];J.ground.files[k]=n;

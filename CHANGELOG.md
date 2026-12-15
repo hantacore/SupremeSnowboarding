@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v23 (15/12/2026)
+- Cartes de densité version 2 : la valeur maximale d'une carte (255, « 100 % » dans l'éditeur) donne désormais DEUX fois la densité standard (127 = 50 % = densité standard). Les anciennes cartes sont converties automatiquement (même résultat qu'avant). Pour une forêt très dense, peindre à 100 % ; sur Test 2, mesuré : 1,9x plus d'arbres.
+- Tailles : arbres et buissons varient de 0,7x à 1,3x la taille standard (cartes et règles automatiques). Les rochers gardent leurs tailles.
+- Le champ « v » est enregistré dans level.json (pop).
+
 ## v22 (15/12/2026)
 - Éditeur, onglet Décor : prévisualisation en temps réel plus fluide. La régénération est différentielle (seuls les objets qui apparaissent ou disparaissent sont touchés, au lieu de tout reconstruire) et sa cadence s'adapte à la machine.
 - Pinceau de densité plus réactif (force doublée, pas minimal pour atteindre vraiment la valeur visée).

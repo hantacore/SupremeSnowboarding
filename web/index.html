@@ -352,7 +352,8 @@ function scatterDecor(L){ // sapins + rochers : liste d'objets au meme format qu
   const ex=new Map(),kx=(x,z)=>Math.floor(x/10)+","+Math.floor(z/10);for(const o of L.objects){const k=kx(o[1],o[3]);(ex.get(k)||ex.set(k,[]).get(k)).push(o);}
   const near=(x,z,r)=>{const cx=Math.floor(x/10),cz=Math.floor(z/10);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=ex.get((cx+a)+","+(cz+b));if(l)for(const o of l)if((o[1]-x)**2+(o[3]-z)**2<r*r)return true;}return false;};
   const TR=w==="alpine"?[["Tree",1,.9,1.5],["Tree_Old",.12,.9,1.4],["Tree_Alpine02",.25,.8,1.3],["Tree_Snow_P1",.25,.8,1.3],["Tree_Snow_P3",.25,.8,1.2],["Tree_Snow_B1",.2,.8,1.3]]:[["Tree_Fir_1",1,.9,1.7],["Tree_Fir_2",.8,.7,1.15],["Tree_Stump_2",.04,.9,1.3],["Tree_Snow_P1",.5,.8,1.4],["Tree_Snow_P2",.35,.7,1.2],["Tree_Snow_P3",.5,.8,1.3],["Tree_Snow_B1",.45,.8,1.4],["Tree_Snow_B2",.3,.8,1.5],["Tree_Snow_B3",.35,.7,1.2]];
-  const BU=[["Bush_Snow_1",1,.8,1.5],["Bush_Snow_2",1,.8,1.5],["Bush_Bare_1",.6,.8,1.4]],sumB=BU.reduce((a,t)=>a+t[1],0);
+  TR.forEach(t=>{t[2]=.7;t[3]=1.3;});   // taille des arbres : 0,7x a 1,3x la taille standard
+  const BU=[["Bush_Snow_1",1,.7,1.3],["Bush_Snow_2",1,.7,1.3],["Bush_Bare_1",.6,.7,1.3]],sumB=BU.reduce((a,t)=>a+t[1],0);
   const RK=[["Rock_1",1,.9,2.4],["Rock_3",.9,.9,2.6],["Boulder_1",.5,.8,2.2],["Rock_Wall_1",.25,.7,1.5]];
   const sumT=TR.reduce((a,t)=>a+t[1],0),sumR=RK.reduce((a,t)=>a+t[1],0),pick=(T,sum)=>{let q=rnd()*sum;for(const t of T){q-=t[1];if(q<=0)return t;}return T[0];};
   const hr=M.hmax-M.hmin,tn=new THREE.Vector3();

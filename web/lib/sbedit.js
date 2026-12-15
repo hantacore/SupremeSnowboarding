@@ -9,7 +9,7 @@ const E=window.__edit={on:false};
 const $=id=>document.getElementById(id);
 let A=null,TH=null,curL=null,sel=null,grab=null,look=false,yaw=0,pitch=0,speed=40,dirty=false,lastSave=0,undo=[],redo=[],coal=null;
 const K={},pos={x:0,y:0,z:0},ray=null;
-let mode="obj",TB={tool:"up",size:24,force:3,mforce:5,mat:"neige"},TR={tool:"path",sel:null,drag:null,width:14,auto:true,g:null,edited:false,tex:null},trkDirty=false,popDirty=false,showPw=true,DN={layer:0,tool:"paint",val:80,decor:true,map:true},stroke=null,ov=null,GD=null,GD0=null;
+let mode="obj",TB={tool:"up",size:24,force:3,mforce:5,mat:"neige"},TR={tool:"path",sel:null,drag:null,width:14,auto:true,g:null,edited:false,tex:null},trkDirty=false,popDirty=false,showPw=true,DN={layer:0,tool:"paint",val:100,decor:true,map:true},stroke=null,ov=null,GD=null,GD0=null;
 let raycaster=null,outline=null,panel=null,mouse={x:0,y:0},locked=false,exported=true,draftInfo=null;
 
 /* ---------- interface ---------- */
@@ -47,6 +47,7 @@ function render(){
       <div>Force <span class="v" id="edfov">${(+TB.mforce).toFixed(1)}</span></div><input type="range" id="edfo" min="0.5" max="20" step="0.1" value="${TB.mforce}">
       <div>Densité visée <span class="v" id="eddv">${DN.val} %</span></div><input type="range" id="edde" min="5" max="100" step="5" value="${DN.val}">
       <div class="row"><label style="cursor:pointer"><input type="checkbox" id="eddec" ${DN.decor?"checked":""}> Voir le décor généré</label></div><div class="row"><label style="cursor:pointer"><input type="checkbox" id="eddmap" ${DN.map?"checked":""}> Voir la carte de densité</label></div>
+      <div class="k">100 % = densité maximale, soit deux fois la densité standard ; 50 % = densité standard. Taille des arbres et buissons : 0,7x à 1,3x.</div>
       <div class="k">${(A.L._gen||[]).length} objets générés au total. Le décor se met à jour pendant que vous peignez ; l'arrangement exact est fixé par la carte et le niveau (même carte = même décor). Les objets posés à la main sont respectés. Le niveau est reconstruit en quittant l'éditeur.</div>`;}
   } else if(mode==="trk"){const c=ctrlOf(),n=c.length;let len=0;for(let i=1;i<n;i++)len+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);
     h+=`<h4>Piste</h4><div class="row tabs"><button data-a="k_path" class="${TR.tool==="path"?"on":""}">Tracé</button><button data-a="k_cp" class="${TR.tool==="cp"?"on":""}">Checkpoints</button></div>

@@ -40,3 +40,6 @@ Onglet « Décor » : choisir une famille (sapins, buissons, rochers), puis pein
 ## Orientation des objets (v19)
 Un objet sélectionné peut tourner autour de Y (⟲ ⟳), X et Z (boutons « Axe X », « Axe Z », pas de 15°). Par défaut les rochers suivent la pente du sol (case « Ignorer la pente » pour les garder droits) ; arbres et buissons restent verticaux (case « Suivre la pente » pour les incliner). Ces réglages sont stockés dans le champ 10 de l'objet : [inclinaison X, inclinaison Z, option de pente].
 Dans l'onglet Sol, « Voir la poudreuse » affiche la carte de poudreuse en surimpression (éditeur seulement).
+
+## Densité maximale (v23)
+Dans l'onglet Décor, 100 % = deux fois la densité standard (50 % = standard). Arbres et buissons : 0,7x à 1,3x. Format : pop.v = 2 dans level.json.
