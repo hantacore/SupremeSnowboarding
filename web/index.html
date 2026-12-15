@@ -110,6 +110,7 @@ body.touch #mini{top:8px}
 <script src="models/override.js"></script>
 <script src="models/sky.js"></script>
 <script src="models/anims.js"></script>
+<script src="lib/sbio.js"></script>
 <script src="rider.js"></script>
 <script>
 (function(){
@@ -365,9 +366,8 @@ function buildWorld(L){
   disposeWorld();grid.clear();world=new THREE.Group();scene.add(world);
   // terrain
   M=L.meta;W=M.w;H=M.h;C=M.cell;XMAX=(W-1)*C;ZMAX=(H-1)*C;
-  const bin=atob(L.terrain),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-  const hq=new Uint16Array(u8.buffer),hs=(M.hmax-M.hmin)/65535;hv=new Float32Array(W*H);for(let i=0;i<hv.length;i++)hv[i]=M.hmin+hq[i]*hs;
-  SNOWF=null;if(L.snow){const dec=b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};SNOWF={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,ice:dec(L.snow.ice),pw:dec(L.snow.pw)};}
+  const hq=L.hq,hs=(M.hmax-M.hmin)/65535;hv=new Float32Array(W*H);for(let i=0;i<hv.length;i++)hv[i]=M.hmin+hq[i]*hs;
+  SNOWF=null;if(L.snow){const dec=b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};SNOWF={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,ice:L.snow.ice,pw:L.snow.pw};}
   prepDecor(L);raiseEdges(L);if(DECOR>0)addDrifts(L);
   {
     const NW=(W-1)*SUBQ+1,NH=(H-1)*SUBQ+1,cs=C/SUBQ,NV=NW*NH;
@@ -1111,7 +1111,7 @@ function loadLevel(id){
   };
   if(SB.levels[id]){go();return;}
   loading=true;$("load").style.display="flex";$("load").textContent="Chargement du niveau...";
-  const s=document.createElement("script");s.src="levels/"+id+".js";s.onload=()=>setTimeout(go,30);s.onerror=()=>{loading=false;fail("Niveau introuvable : levels/"+id+".js");};document.head.appendChild(s);
+  SB.io.loadFolder(id).then(L=>{SB.levels[id]=L;setTimeout(go,30);}).catch(e=>{loading=false;fail("Niveau introuvable : levels/"+id+"/ ("+e.message+")");});
 }
 const TKO=[];window.__sb={TKO,grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};

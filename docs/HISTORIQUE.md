@@ -35,3 +35,9 @@ Dernier état publié : artefact « Supreme Snowboarding - proto web v14 ». Les
 - Mode éditeur en vue FPS : déplacer, tourner, supprimer des objets, sculpter la heightmap, peindre les matériaux. Prérequis : niveaux en fichiers JSON, heightmap en PNG 16 bits, sauvegarde par export/import (une page publiée ne peut pas écrire dans les fichiers).
 - Carte de densité par famille d'objets (sapins, rochers, souches) pour peupler automatiquement une piste.
 - Monde ouvert : tuiles de terrain (par exemple 512×512 cellules) avec niveaux de détail, recentrage du monde sur le joueur au-delà de 10 à 20 km, objets chargés par tuile.
+
+## Niveaux en dossiers (étape 1 de l'éditeur et du monde ouvert)
+- Un niveau n'est plus un `.js` avec des données en base64 mais un dossier `web/levels/<id>/` : `level.json` (méta, objets, barrières, checkpoints, départ, trajectoire, rivaux, lumières, ambiances), `height.png` (gris 16 bits : hauteur = hmin + v × (hmax − hmin) / 65535, sans perte), `splat/mask/pw/sh/shc.png` (carte de matériaux et ombres précuites) et, pour Test 1, `ice.png` / `snowpw.png` (qualité de neige, gris 8 bits). Les 18 niveaux sont convertis, pour 5 Mo au lieu de 12 Mo. Vérifié : hauteurs, objets, neige et textures strictement identiques aux anciens `.js`.
+- `web/lib/sbio.js` (`SB.io`) : lecture et écriture PNG 8/16 bits, zip minimal, `loadFolder(id)`, `exportZip(niveau)` et `importZip(octets)`. Il utilise `DecompressionStream`/`CompressionStream` (Chrome 80+, Firefox 113+, Safari 16.4+) et demande un serveur http (plus de double-clic sur `index.html` : `fetch` est refusé en `file://`).
+- `tools/levels_to_folders.py <dossier_js> <dossier_sortie>` convertit les `.js` produits par les anciens générateurs (`build_levels.py`, `build_test1.py`) vers ce format.
+- Tests : `tests/t61.py` (chargement + physique sur plusieurs niveaux), `t63.py`, `t64.py` (aller-retour PNG, zip, export/import).

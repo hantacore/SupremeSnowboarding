@@ -11,7 +11,7 @@ cd web
 python3 -m http.server 8767
 ```
 
-Puis ouvrir `http://localhost:8767/`. Le jeu tourne aussi en double-clic sur `web/index.html` (tout est embarqué en data-URI), mais un petit serveur local est plus fiable, surtout sous Firefox.
+Puis ouvrir `http://localhost:8767/`. Un serveur est nécessaire : les niveaux sont chargés par `fetch`, ce qui ne marche pas en double-clic sur `index.html`.
 
 Options d'adresse : `?touch=1` (interface tactile, activée d'office sur mobile), `?sub=1|2|4` (finesse du maillage du terrain, 2 par défaut), `?micro=0|2` (micro-relief du terrain), `?decor=0|2` (densité du décor).
 
@@ -34,14 +34,14 @@ Le détail de ce qui a été fait, version par version, est dans `docs/HISTORIQU
 
 ## Organisation du dépôt
 
-- `web/` : le jeu. `index.html` (moteur, physique, rendu), `rider.js` (personnage et planche), `lib/three.min.js`, `models/` (props, personnages, textures, animations, ciels) et `levels/` (un fichier par niveau). Environ 53 Mo, le gros étant les ciels HD.
+- `web/` : le jeu. `index.html` (moteur, physique, rendu), `rider.js` (personnage et planche), `lib/three.min.js`, `lib/sbio.js` (lecture/écriture des niveaux), `models/` (props, personnages, textures, animations, ciels) et `levels/<id>/` (un dossier par niveau : `level.json` + PNG). Environ 53 Mo, le gros étant les ciels HD.
 - `tools/` : scripts qui produisent `web/models/` et `web/levels/` à partir des fichiers d'origine (Python, plus `export_fbx.mjs`). `hxlib.py` lit les maillages `.hx`, `sklib.py` les squelettes et animations, `matmap.py` les cartes de matériaux.
 - `tests/` : scripts Playwright de mise au point (physique, particules, collisions, sauts, ciel, captures). Ils attendent le jeu sur `http://localhost:8767`.
 - `docs/` : notes techniques.
 
 ## Régénérer les données
 
-Les archives du jeu d'origine ne sont pas dans le dépôt (elles restent dans le projet Claude « Supreme Snowboarding »). Avec elles, les scripts de `tools/` refont `web/models/` et `web/levels/` : `build_models.py`, `build_textures.py`, `build_levels.py`, `build_ground.py`, `build_sky_pack.py` (ciels haute définition à partir des faces fournies), `build_lights.py`, `build_anims.py`, etc. Exemple pour le niveau de l'auteur : `AMP=1.0 DET=45 python3 tools/build_test1.py <image> web/levels/alpine_test1.js 1700`.
+Les archives du jeu d'origine ne sont pas dans le dépôt (elles restent dans le projet Claude « Supreme Snowboarding »). Avec elles, les scripts de `tools/` refont `web/models/` et `web/levels/` : `build_models.py`, `build_textures.py`, `build_levels.py` puis `levels_to_folders.py`, `build_ground.py`, `build_sky_pack.py` (ciels haute définition à partir des faces fournies), `build_lights.py`, `build_anims.py`, etc. Exemple pour le niveau de l'auteur : `AMP=1.0 DET=45 python3 tools/build_test1.py <image> web/levels/alpine_test1.js 1700`.
 
 ## Notes techniques
 
@@ -56,8 +56,8 @@ Repères utiles : l'axe vertical du jeu d'origine est inversé (proto Y = −y d
 
 ## Suite envisagée
 
-1. Extraction des niveaux et objets en JSON, avec un découpage en tuiles.
+1. ~~Niveaux en JSON + PNG~~ (fait) ; découpage en tuiles à venir.
 2. Carte de densité par famille d'objets (sapins, rochers) pour peupler un terrain.
-3. Mode éditeur en vue FPS : déplacer, tourner, supprimer des objets, sculpter la heightmap, peindre les matériaux, avec export/import.
+3. Mode éditeur en vue FPS, ordinateur seulement : déplacer, tourner, supprimer des objets, sculpter la heightmap, peindre les matériaux ; export/import en zip et sauvegarde automatique régulière dans le navigateur.
 4. Heightmaps beaucoup plus grandes (tuiles, niveaux de détail, recentrage du monde) pour l'open world.
 5. Sons d'origine, désassemblage de la loi de commande, menu.
