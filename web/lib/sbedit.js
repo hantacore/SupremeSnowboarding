@@ -35,9 +35,10 @@ function render(){
   if(!panel||!E.on)return;const L=A.L,gen=(L._gen||[]).length,o=sel;
   let h=`<h3>Éditeur</h3><div class="k">${L.name||L.id} — ${L.objects.length} objets${gen?` + ${gen} générés (masqués)`:""}${dirty?" — modifié":""}</div>`;
   h+=`<h4>Sélection</h4>`;
-  if(o)h+=`<div class="sel"><b>${o[0]}</b><br><span class="k">x ${f1(o[1])}  z ${f1(o[3])}  échelle ${(+o[4]||1).toFixed(2)}${o[7]?"":"  rot "+Math.round(((o[5]%(2*Math.PI))+2*Math.PI)%(2*Math.PI)*180/Math.PI)+"°"}</span></div>
+  if(o)h+=`<div class="sel"><b>${o[0]}</b><br><span class="k">x ${f1(o[1])}  z ${f1(o[3])}  altitude ${(o[6]>=0?"+":"")+f1(o[6]||0)} m  échelle ${(+o[4]||1).toFixed(2)}${o[7]?"":"  rot "+Math.round(((o[5]%(2*Math.PI))+2*Math.PI)%(2*Math.PI)*180/Math.PI)+"°"}</span></div>
    <div class="row"><button data-a="grab">Déplacer (G)</button><button data-a="dup">Dupliquer (↵)</button><button data-a="del" class="warn">Supprimer</button></div>
-   <div class="row"><button data-a="rotm">⟲</button><button data-a="rotp">⟳</button><button data-a="sm">Taille −</button><button data-a="sp">Taille +</button></div>`;
+   <div class="row"><button data-a="rotm">⟲</button><button data-a="rotp">⟳</button><button data-a="sm">Taille −</button><button data-a="sp">Taille +</button></div>
+   <div class="row"><button data-a="up">▲ Monter (R)</button><button data-a="dn">▼ Descendre (F)</button><button data-a="alt0">Au sol</button></div>`;
   else h+=`<div class="k">Clic gauche sur un objet pour le sélectionner.</div>`;
   const names=A.obj.models().sort();
   h+=`<h4>Ajouter un objet</h4><select id="edcat">${names.map(n=>`<option${n===(E.cat||"Tree")?" selected":""}>${n}</option>`).join("")}</select><div class="row"><button data-a="add">Poser (clic pour placer, Maj = en série)</button></div>`;
@@ -46,7 +47,7 @@ function render(){
   h+=`<div class="k">Brouillon enregistré automatiquement dans ce navigateur${lastSave?" (à "+new Date(lastSave).toLocaleTimeString()+")":""}.</div>`;
   if(draftInfo)h+=`<div class="sel">Brouillon trouvé (${new Date(draftInfo.t).toLocaleString()}, ${draftInfo.n} objets)<div class="row"><button data-a="restore">Restaurer</button><button data-a="dropdraft">Ignorer</button></div></div>`;
   h+=`<h4>Jouer</h4><div class="row"><button data-a="play">Jouer ici</button><button data-a="quit">Quitter (Tab)</button></div>`;
-  h+=`<h4>Aide</h4><div class="k">Clic droit maintenu : regarder. ZQSD : voler. Espace / C : monter / descendre. Maj : vite. Molette : tourner l'objet (Maj : taille). Suppr : supprimer. Ctrl+Z / Ctrl+Y : annuler / refaire. Ctrl+S : exporter.</div>`;
+  h+=`<h4>Aide</h4><div class="k">Clic droit maintenu : regarder. ZQSD : voler. Espace / C : monter / descendre. Maj : vite. Molette : tourner l'objet (Maj : taille). R / F ou PgUp / PgDn : monter / descendre l'objet (Maj : par 2 m). Suppr : supprimer. Ctrl+Z / Ctrl+Y : annuler / refaire. Ctrl+S : exporter.</div>`;
   const keepCat=$("edcat")&&$("edcat").value;panel.innerHTML=h;if(keepCat&&$("edcat"))$("edcat").value=keepCat;
   if($("edcat"))$("edcat").onchange=e=>{E.cat=e.target.value;};if($("edname"))$("edname").oninput=e=>{E.name=e.target.value;};
 }
@@ -104,6 +105,8 @@ function listDel(o){const i=A.L.objects.indexOf(o);if(i>=0)A.L.objects.splice(i,
 function doDelete(o){if(!o)return;if(o._g){return;}const rec={type:"del",o,at:A.L.objects.indexOf(o),s:snap(o)};A.obj.remove(o);listDel(o);if(sel===o)sel=null;push(rec);render();}
 function modify(o,key,fn){if(o._g){return;}const before=snap(o);fn(o);A.obj.update(o);push({type:"mod",o,before,after:snap(o),key});render();}
 function rotate(o,dr){modify(o,"rot",o=>{if(o[7]){const q=new TH.Quaternion(o[7][0],o[7][1],o[7][2],o[7][3]);q.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(0,1,0),dr));o[7]=[q.x,q.y,q.z,q.w];}else o[5]=(o[5]||0)+dr;});}
+const STEP=ev=>ev&&ev.shiftKey?2:0.25;
+function lift(o,d,abs){modify(o,"alt",o=>{o[6]=abs?0:Math.round(((o[6]||0)+d)*100)/100;});}
 function scale(o,f){modify(o,"sc",o=>{o[4]=Math.max(0.05,(o[4]||1)*f);});}
 function startGrab(o,isNew){if(!o)return;if(o._g){return;}grab={o,before:snap(o),isNew:!!isNew};select(o);bar("Cliquer pour poser — molette : tourner — Échap : annuler");}
 function endGrab(ok){if(!grab)return;const g=grab;grab=null;
@@ -138,6 +141,7 @@ function restore(){const d=draftInfo;if(!d)return;const L=A.L;L.objects=d.object
 function act(a,t,ev){
   if(a==="grab")startGrab(sel);else if(a==="dup")dupObj();else if(a==="del")doDelete(sel);
   else if(a==="rotp"&&sel)rotate(sel,Math.PI/12);else if(a==="rotm"&&sel)rotate(sel,-Math.PI/12);
+  else if(a==="up"&&sel)lift(sel,STEP(ev));else if(a==="dn"&&sel)lift(sel,-STEP(ev));else if(a==="alt0"&&sel)lift(sel,0,true);
   else if(a==="sp"&&sel)scale(sel,1.1);else if(a==="sm"&&sel)scale(sel,1/1.1);
   else if(a==="add")newObject(!!(ev&&ev.shiftKey));else if(a==="export")doExport();
   else if(a==="import")$("edfile").click();else if(a==="restore")restore();else if(a==="dropdraft"){try{localStorage.removeItem(dkey());}catch(e){}draftInfo=null;render();}
@@ -156,6 +160,7 @@ E.key=function(e){
   if(e.altKey||/^F\d+$/.test(e.code))return false;
   K[e.code]=true;
   if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Backspace"].includes(e.code))e.preventDefault();
+  if((e.code==="KeyR"||e.code==="PageUp"||e.code==="KeyF"||e.code==="PageDown")&&sel){const up=e.code==="KeyR"||e.code==="PageUp";const d=(up?1:-1)*(e.shiftKey?2:0.25);if(grab){grab.o[6]=Math.round(((grab.o[6]||0)+d)*100)/100;A.obj.update(grab.o,true);}else lift(sel,d);return true;}
   if(e.repeat)return true;
   if(e.code==="Escape"){if(grab)endGrab(false);else if(sel)select(null);}
   else if(e.code==="KeyG")startGrab(sel);

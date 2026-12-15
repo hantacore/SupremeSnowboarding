@@ -47,5 +47,5 @@ Dernier état publié : artefact « Supreme Snowboarding - proto web v14 ». Les
 - `web/lib/sbpop.js` : génération déterministe (grille jitterée, règles de pente, distance à la piste, distance minimale entre objets), cartes de départ calculées à partir des règles automatiques existantes.
 - Nouveau niveau d'exemple « Test 2 (cartes de densité) ». Vérifié : génération identique d'un appel à l'autre, zone mise à zéro sans aucun sapin, fonctionnement en serveur et en double-clic.
 
-## Éditeur (livraison 1)
+## Éditeur (livraison 1) — voir aussi CHANGELOG.md
 Caméra libre, sélection/déplacement/rotation/échelle/ajout/suppression d'objets, annulation, brouillon automatique, export/import zip (avec level.js). Voir docs/EDITEUR.md. Le moteur expose les instances modifiables à l'exécution (EDOBJ) et l'API __sb.ed.

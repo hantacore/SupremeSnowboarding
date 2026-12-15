@@ -6,6 +6,7 @@ Commandes
 - Clic droit maintenu : regarder. ZQSD / WASD / flèches : voler. Espace ou E : monter. C : descendre. Maj : vitesse x4. Molette (sans sélection) : vitesse de vol.
 - Clic gauche : sélectionner un objet (contour orange).
 - G : déplacer (l'objet suit le terrain sous le viseur ; clic pour poser, Échap pour annuler).
+- R / F (ou PgUp / PgDn) : monter / descendre l'objet de 25 cm (Maj : 2 m), aussi pendant un déplacement ; bouton « Au sol » pour revenir au terrain. L'altitude est le décalage vertical (champ dy) par rapport au sol.
 - Molette : tourner l'objet sélectionné (Maj : changer sa taille). Entrée : dupliquer. Suppr : supprimer.
 - Ctrl+Z / Ctrl+Y : annuler / refaire. Ctrl+S : exporter. Tab : quitter l'éditeur.
 - Panneau de droite : ajouter un objet du catalogue (Maj+clic sur Poser = pose en série), exporter/importer, jouer ici.
