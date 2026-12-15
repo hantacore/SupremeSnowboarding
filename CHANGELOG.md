@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v21 (15/12/2026)
+- Correctif : arbres et buissons (dont le décor de remplissage) sont de nouveau verticaux, quelle que soit la pente. Seuls les rochers suivent le sol.
+- Éditeur : la case d'orientation s'appelle « Suivre la pente » pour les arbres et buissons (désactivée par défaut) et « Ignorer la pente » pour les rochers.
+
 ## v20 (15/12/2026)
 - Performances : la surcouche de densité/poudreuse de l'éditeur n'est plus compilée dans le shader du sol en jeu (une lecture de texture de moins par pixel) ; elle n'est ajoutée qu'à la première utilisation dans l'éditeur.
 

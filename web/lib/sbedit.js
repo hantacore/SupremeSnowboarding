@@ -73,7 +73,7 @@ function render(){
    <div class="row"><button data-a="grab">Déplacer (G)</button><button data-a="dup">Dupliquer (↵)</button><button data-a="del" class="warn">Supprimer</button></div>
    <div class="row"><button data-a="rotm">⟲</button><button data-a="rotp">⟳</button><button data-a="sm">Taille −</button><button data-a="sp">Taille +</button></div>
    <div class="row"><button data-a="rxm" title="incliner autour de l'axe X">Axe X ⟲</button><button data-a="rxp">Axe X ⟳</button><button data-a="rzm" title="incliner autour de l'axe Z">Axe Z ⟲</button><button data-a="rzp">Axe Z ⟳</button></div>
-   <div class="row"><label style="cursor:pointer"><input type="checkbox" id="edns" ${o[9]&&o[9][2]?"checked":""}> Ignorer la pente</label><button data-a="rflat">Remettre droit</button></div>
+   <div class="row"><label style="cursor:pointer"><input type="checkbox" id="edns" ${o[9]&&o[9][2]===(ROCKRE.test(o[0])?1:2)?"checked":""}> ${ROCKRE.test(o[0])?"Ignorer la pente":"Suivre la pente"}</label><button data-a="rflat">Remettre droit</button></div>
    <div class="row"><button data-a="up">▲ Monter (R)</button><button data-a="dn">▼ Descendre (F)</button><button data-a="alt0">Au sol</button></div>`;
   else h+=`<div class="k">Clic gauche sur un objet pour le sélectionner.</div>`;
   const names=A.obj.models().sort();
@@ -162,7 +162,8 @@ function doDelete(o){if(!o)return;if(o._g){return;}const rec={type:"del",o,at:A.
 function modify(o,key,fn){if(o._g){return;}const before=snap(o);fn(o);A.obj.update(o);push({type:"mod",o,before,after:snap(o),key});render();}
 function tiltObj(o,ax,d){modify(o,"tilt",o=>{if(o[7]){const q=new TH.Quaternion(o[7][0],o[7][1],o[7][2],o[7][3]);q.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(ax===0?1:0,0,ax===1?1:0),d));o[7]=[q.x,q.y,q.z,q.w];}else{const e=(o[9]||[0,0,0]).slice();e[ax]=(e[ax]||0)+d;o[9]=e;if(o[7]===undefined)o[7]=0;if(o[8]===undefined)o[8]=null;}});}
 function flatObj(o){modify(o,"tilt",o=>{if(o[9]){const e=o[9].slice();e[0]=e[1]=0;o[9]=e;}});}
-function noSlope(o,v){modify(o,"tilt",o=>{const e=(o[9]||[0,0,0]).slice();e[2]=v?1:0;o[9]=e;if(o[7]===undefined)o[7]=0;if(o[8]===undefined)o[8]=null;});}
+const ROCKRE=/^(Rock_[0-9]|Boulder|Rock_Wall)/;
+function noSlope(o,v){modify(o,"tilt",o=>{const e=(o[9]||[0,0,0]).slice();e[2]=v?(ROCKRE.test(o[0])?1:2):0;o[9]=e;if(o[7]===undefined)o[7]=0;if(o[8]===undefined)o[8]=null;});}
 function rotate(o,dr){modify(o,"rot",o=>{if(o[7]){const q=new TH.Quaternion(o[7][0],o[7][1],o[7][2],o[7][3]);q.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(0,1,0),dr));o[7]=[q.x,q.y,q.z,q.w];}else o[5]=(o[5]||0)+dr;});}
 const STEP=ev=>ev&&ev.shiftKey?2:0.25;
 function lift(o,d,abs){modify(o,"alt",o=>{o[6]=abs?0:Math.round(((o[6]||0)+d)*100)/100;});}
