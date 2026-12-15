@@ -492,9 +492,12 @@ function buildWorld(L){
     has:cls=>!!MODELS[cls],
     add(o,noCol){const cls=SUBST[o[0]]||o[0];if(!MODELS[cls])return false;let C=OBJC.get(cls)||makeClass(cls,256);if(C.items.length>=C.cap)growClass(C);
       C.items.push(o);C.im.count=C.items.length;instSet(C,o,C.items.length-1,noCol);return true;},
-    regen(){const L=Lv;OBJC.forEach(C=>{const keep=C.items.filter(o=>!o._g);if(keep.length===C.items.length)return;C.items=keep;C.im.count=keep.length;keep.forEach((o,i)=>{o._i=i;instSet(C,o,i,true);});C.im.instanceMatrix.needsUpdate=true;});
-      const gen=scatterDecor(L);gen.forEach(o=>{o._g=1;});L._gen=gen;let n=0;for(const o of gen){if(/^Banner_/.test(o[0]))continue;EDOBJ.add(o,true);n++;}OBJC.forEach(C=>{C.im.instanceMatrix.needsUpdate=true;});return n;},
-    remove(o){const C=OBJC.get(SUBST[o[0]]||o[0]);if(!C)return;const i=C.items.indexOf(o);if(i<0)return;if(o._c)o._c.forEach(delCircle);o._c=null;
+    regen(){const L=Lv,old=L._gen||[],key=o=>o[0]+"|"+o[1]+"|"+o[3],om=new Map();for(const o of old)om.set(key(o),o);   // mise a jour differentielle : seuls les objets apparus ou disparus sont touches
+      const gen=scatterDecor(L),out=[],seen=new Set();let n=0;
+      for(const g of gen){const k=key(g),e=om.get(k);if(e){out.push(e);seen.add(k);}else{g._g=1;out.push(g);if(!/^Banner_/.test(g[0])){EDOBJ.add(g,true);n++;}}}
+      for(const [k,o] of om)if(!seen.has(k)){EDOBJ.remove(o);n++;}
+      L._gen=out;return n;},
+    remove(o){const C=OBJC.get(SUBST[o[0]]||o[0]);if(!C)return;const i=C.items[o._i]===o?o._i:C.items.indexOf(o);if(i<0)return;if(o._c)o._c.forEach(delCircle);o._c=null;
       const last=C.items.length-1;if(i!==last){C.im.getMatrixAt(last,mtx);C.im.setMatrixAt(i,mtx);const lo=C.items[last];C.items[i]=lo;lo._i=i;}
       C.items.pop();C.im.count=C.items.length;C.im.instanceMatrix.needsUpdate=true;},
     update(o,noCol){const C=OBJC.get(SUBST[o[0]]||o[0]);if(!C)return;const i=C.items.indexOf(o);if(i>=0)instSet(C,o,i,noCol);},

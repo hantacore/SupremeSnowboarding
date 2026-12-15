@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v22 (15/12/2026)
+- Éditeur, onglet Décor : prévisualisation en temps réel plus fluide. La régénération est différentielle (seuls les objets qui apparaissent ou disparaissent sont touchés, au lieu de tout reconstruire) et sa cadence s'adapte à la machine.
+- Pinceau de densité plus réactif (force doublée, pas minimal pour atteindre vraiment la valeur visée).
+
 ## v21 (15/12/2026)
 - Correctif : arbres et buissons (dont le décor de remplissage) sont de nouveau verticaux, quelle que soit la pente. Seuls les rochers suivent le sol.
 - Éditeur : la case d'orientation s'appelle « Suivre la pente » pour les arbres et buissons (désactivée par défaut) et « Ignorer la pente » pour les rochers.

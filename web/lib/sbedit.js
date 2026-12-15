@@ -333,15 +333,16 @@ const DCOL={Sapins:0x3ddc84,Buissons:0xd6e84a,Rochers:0xc9a27a};const dcol=i=>{c
 function dlayer(){const P=A.L.pop;return P&&P.layers[Math.min(DN.layer,P.layers.length-1)];}
 function dprep(l){if(!l.data0)l.data0=l.data.slice();if(!l.hd){l.hd=new Uint8Array(l.mw*l.mh*4);for(let i=0;i<l.data.length;i++){l.hd[i*4]=l.hd[i*4+1]=l.hd[i*4+2]=l.data[i];l.hd[i*4+3]=255;}}}
 function heatShow(){const l=dlayer();if(!l){A.mat.heatK(0);return;}dprep(l);A.mat.heat({w:l.mw,h:l.mh,d:l.hd},dcol(DN.layer),DN.map?1:0);}
-function genShow(){A.obj.regen();A.obj.setGenVisible(DN.decor);}
+function genShow(full){const t0=performance.now();A.obj.regen();DN.gap=Math.max(0.1,3*(performance.now()-t0)/1000);if(full||!DN.decor)A.obj.setGenVisible(DN.decor);}
 function convPop(){const L=A.L;if(L.pop)return;L.pop=SB.pop.autoMaps(L,window.__sb.popEnv(L));L.popConv=true;for(const l of L.pop.layers)dprep(l);popDirty=true;markDirty();}
 let dtimer=0;
-function paintDens(dt){const h=terrainHit(),l=dlayer();if(!h||!stroke||!l)return;dprep(l);const T=A.ter,sx=T.W*T.C/(l.mw-1),sz=T.H*T.C/(l.mh-1),R=TB.size,rate=TB.mforce*0.6,gw=l.mw,gh=l.mh;
+function paintDens(dt){const h=terrainHit(),l=dlayer();if(!h||!stroke||!l)return;dprep(l);const T=A.ter,sx=T.W*T.C/(l.mw-1),sz=T.H*T.C/(l.mh-1),R=TB.size,rate=TB.mforce*1.2,gw=l.mw,gh=l.mh;
   const c0=Math.max(0,Math.floor((h.x-R)/sx)),c1=Math.min(gw-1,Math.ceil((h.x+R)/sx)),r0=Math.max(0,Math.floor((h.z-R)/sz)),r1=Math.min(gh-1,Math.ceil((h.z+R)/sz)),S=stroke.d,tgt=DN.tool==="paint"?Math.round(DN.val*2.55):0,tmp=[],smooth=DN.tool==="smooth";
   if(smooth)for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){let a=0,n=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=Math.max(0,Math.min(gh-1,r+dr)),cc=Math.max(0,Math.min(gw-1,c+dc)),wt=dr||dc?1:2;a+=l.data[rr*gw+cc]*wt;n+=wt;}tmp.push(a/n);}
-  let k=0;for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++,k++){const d=Math.hypot(c*sx-h.x,r*sz-h.z);if(d>=R)continue;const a=Math.min(1,rate*dt*FALL(d/R));if(a<=0)continue;const i=r*gw+c,b=l.data[i],t=smooth?tmp[k]:tgt,df=(t-b)*a;
+  let k=0;for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++,k++){const d=Math.hypot(c*sx-h.x,r*sz-h.z);if(d>=R)continue;const a=Math.min(1,rate*dt*FALL(d/R));if(a<=0)continue;const i=r*gw+c,b=l.data[i],t=smooth?tmp[k]:tgt;let df=(t-b)*a;
+    if(a>0.01&&Math.abs(df)<1)df=Math.sign(t-b)*Math.min(Math.abs(t-b),1);   // pas minimal : la densite atteint bien la valeur visee
     if(Math.abs(df)<0.5)continue;const nv=Math.max(0,Math.min(255,Math.round(b+df)));if(nv===b)continue;if(!S.has(i))S.set(i,b);l.data[i]=nv;l.hd[i*4]=l.hd[i*4+1]=l.hd[i*4+2]=nv;}
-  A.mat.heatTouch();stroke.t+=dt;if(stroke.t>0.4){stroke.t=0;genShow();}}
+  A.mat.heatTouch();stroke.t+=dt;if(stroke.t>(DN.gap||0.15)){stroke.t=0;genShow();}}
 function endStrokeDens(S){const l=dlayer();if(!l||!S.d.size){return;}const n=S.d.size,idx=new Int32Array(n),bf=new Uint8Array(n),af=new Uint8Array(n);let q=0;S.d.forEach((v,i)=>{idx[q]=i;bf[q]=v;af[q]=l.data[i];q++;});
   push({type:"dens",layer:DN.layer,idx,before:bf,after:af});popDirty=true;genShow();render();}
 function densDiff(){const P=A.L.pop;if(!P)return null;const out=[];let any=!!A.L.popConv;P.layers.forEach((l,li)=>{if(!l.data0)return;const idx=[],val=[];for(let i=0;i<l.data.length;i++)if(l.data[i]!==l.data0[i]){idx.push(i);val.push(l.data[i]);}if(idx.length){any=true;out.push({li,i:b64(new Int32Array(idx)),v:b64(new Uint8Array(val))});}});
@@ -386,14 +387,14 @@ function paint(dt){
   T.refresh(x0,z0,x1,z1);}
 function endStroke(){const S=stroke;stroke=null;if(S&&S.mat){endStrokeMat(S);return;}if(S&&S.dens){endStrokeDens(S);return;}if(!S||!S.before.size)return;const T=A.ter,n=S.before.size,idx=new Int32Array(n),bf=new Float32Array(n),af=new Float32Array(n);let k=0;
   S.before.forEach((v,i)=>{idx[k]=i;bf[k]=v;af[k]=T.hm[i];k++;});push({type:"ter",idx,before:bf,after:af});reseat(S.x0,S.z0,S.x1,S.z1);render();}
-function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){trkHide();TR.drag=null;if(trkDirty)rebuildNow();A.mat.pisteK(1);}if(mode==="mat")A.mat.heatK(0);if(mode==="dens"){A.mat.heatK(0);A.obj.setGenVisible(false);}mode=m;if(m==="dens"){select(null);if(A.L.pop){genShow();heatShow();}}if(m==="trk"){trkRefresh();A.mat.pisteK(1.8);select(null);}if(m==="ter"||m==="mat"){grab=null;bar("");select(null);}if(m!=="ter"&&m!=="mat")hideOverlay();render();
+function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){trkHide();TR.drag=null;if(trkDirty)rebuildNow();A.mat.pisteK(1);}if(mode==="mat")A.mat.heatK(0);if(mode==="dens"){A.mat.heatK(0);A.obj.setGenVisible(false);}mode=m;if(m==="dens"){select(null);if(A.L.pop){genShow(true);heatShow();}}if(m==="trk"){trkRefresh();A.mat.pisteK(1.8);select(null);}if(m==="ter"||m==="mat"){grab=null;bar("");select(null);}if(m!=="ter"&&m!=="mat")hideOverlay();render();
   if(m==="mat")matInit().then(ok=>{if(!ok&&mode==="mat")setMode("obj");else{if(ok&&mode==="mat")A.mat.heatPw(showPw);render();}});}
 
 /* ---------- actions du panneau ---------- */
 function act(a,t,ev){
   if(a==="cprev"||a==="cnext"){const n=A.obj.models().sort(),i=Math.max(0,n.indexOf(E.cat||"Tree"))+(a==="cnext"?1:-1);E.cat=n[(i+n.length)%n.length];if($("edcat"))$("edcat").value=E.cat;prevCls=null;return;}
   if(a==="m_obj")setMode("obj");else if(a==="m_ter")setMode("ter");else if(a==="m_mat")setMode("mat");else if(a==="m_trk")setMode("trk");else if(a.startsWith("mt_")){TB.mat=a.slice(3);if(a==="mt_piste"||a==="mt_piste0")ensurePiste();render();}
-  else if(a==="m_dens")setMode("dens");else if(a==="d_conv"){convPop();genShow();heatShow();render();}else if(a.startsWith("dl_")){DN.layer=+a.slice(3);heatShow();render();}else if(a.startsWith("dt_")){DN.tool=a.slice(3);render();}
+  else if(a==="m_dens")setMode("dens");else if(a==="d_conv"){convPop();genShow(true);heatShow();render();}else if(a.startsWith("dl_")){DN.layer=+a.slice(3);heatShow();render();}else if(a.startsWith("dt_")){DN.tool=a.slice(3);render();}
   else if(a.startsWith("k_")){const k=a.slice(2);if(k==="gen"){genPiste();A.toast("Piste régénérée",1200);}else if(k==="clr"){clrPiste();}else{TR.tool=k;TR.sel=null;trkRefresh();render();}}else if(a==="t_up"||a==="t_dn"||a==="t_sm"){TB.tool=a.slice(2);render();}
   else if(a==="grab")startGrab(sel);else if(a==="dup")dupObj();else if(a==="del")doDelete(sel);
   else if(a==="rxm"&&sel)tiltObj(sel,0,-Math.PI/12);else if(a==="rxp"&&sel)tiltObj(sel,0,Math.PI/12);else if(a==="rzm"&&sel)tiltObj(sel,1,-Math.PI/12);else if(a==="rzp"&&sel)tiltObj(sel,1,Math.PI/12);else if(a==="rflat"&&sel)flatObj(sel);
