@@ -79,10 +79,21 @@ async function build(J,read,urlOf){
   if(L.ground){const g={cw:L.ground.cw,ch:L.ground.ch,files:L.ground.files};for(const k of GROUND_KEYS)if(g.files[k])g[k]=urlOf(g.files[k]);L.ground=g;}
   return L;
 }
+const b64=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};
+/* En file:// (double-clic), fetch() est interdit : on lit levels/<id>/level.js (JSON + PNG en base64, généré par pack_levels_js.py) */
+function loadPack(id,base){
+  return new Promise((ok,ko)=>{
+    const done=()=>{const P=SB.pack&&SB.pack[id];if(!P)return ko(new Error("level.js sans données"));
+      ok(build(P.json,async n=>b64(P.files[n]),n=>"data:image/png;base64,"+P.files[n]));};
+    if(SB.pack&&SB.pack[id])return done();
+    const s=document.createElement("script");s.src=base+"level.js";s.onload=done;s.onerror=()=>ko(new Error(base+"level.js introuvable (lancer pack_levels_js.py)"));document.head.appendChild(s);});
+}
 async function loadFolder(id,base){
   base=(base||"levels/")+id+"/";
-  const J=await (await fetch(base+"level.json")).json();
-  return build(J,n=>fetchBytes(base+n),n=>base+n);
+  if(location.protocol!=="file:"){
+    try{const r=await fetch(base+"level.json");if(r.ok){const J=await r.json();return build(J,n=>fetchBytes(base+n),n=>base+n);}}catch(e){}
+  }
+  return loadPack(id,base);
 }
 async function importZip(buf){
   const f=await zipRead(buf);if(!f["level.json"])throw new Error("level.json absent du zip");

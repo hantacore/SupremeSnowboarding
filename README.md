@@ -11,7 +11,7 @@ cd web
 python3 -m http.server 8767
 ```
 
-Puis ouvrir `http://localhost:8767/`. Un serveur est nécessaire : les niveaux sont chargés par `fetch`, ce qui ne marche pas en double-clic sur `index.html`.
+Puis ouvrir `http://localhost:8767/`. Le jeu s'ouvre aussi en double-clic sur `web/index.html` : en `file://` le navigateur interdit `fetch`, donc le jeu lit alors `levels/<id>/level.js` (le même niveau, PNG en base64), généré par `tools/pack_levels_js.py`.
 
 Options d'adresse : `?touch=1` (interface tactile, activée d'office sur mobile), `?sub=1|2|4` (finesse du maillage du terrain, 2 par défaut), `?micro=0|2` (micro-relief du terrain), `?decor=0|2` (densité du décor).
 
@@ -34,7 +34,7 @@ Le détail de ce qui a été fait, version par version, est dans `docs/HISTORIQU
 
 ## Organisation du dépôt
 
-- `web/` : le jeu. `index.html` (moteur, physique, rendu), `rider.js` (personnage et planche), `lib/three.min.js`, `lib/sbio.js` (lecture/écriture des niveaux), `models/` (props, personnages, textures, animations, ciels) et `levels/<id>/` (un dossier par niveau : `level.json` + PNG). Environ 53 Mo, le gros étant les ciels HD.
+- `web/` : le jeu. `index.html` (moteur, physique, rendu), `rider.js` (personnage et planche), `lib/three.min.js`, `lib/sbio.js` (lecture/écriture des niveaux), `models/` (props, personnages, textures, animations, ciels) et `levels/<id>/` (un dossier par niveau : `level.json` + PNG, plus `level.js` pour le double-clic). Environ 53 Mo, le gros étant les ciels HD.
 - `tools/` : scripts qui produisent `web/models/` et `web/levels/` à partir des fichiers d'origine (Python, plus `export_fbx.mjs`). `hxlib.py` lit les maillages `.hx`, `sklib.py` les squelettes et animations, `matmap.py` les cartes de matériaux.
 - `tests/` : scripts Playwright de mise au point (physique, particules, collisions, sauts, ciel, captures). Ils attendent le jeu sur `http://localhost:8767`.
 - `docs/` : notes techniques.
