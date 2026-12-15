@@ -49,3 +49,7 @@ Dernier état publié : artefact « Supreme Snowboarding - proto web v14 ». Les
 
 ## Éditeur (livraison 1) — voir aussi CHANGELOG.md
 Caméra libre, sélection/déplacement/rotation/échelle/ajout/suppression d'objets, annulation, brouillon automatique, export/import zip (avec level.js). Voir docs/EDITEUR.md. Le moteur expose les instances modifiables à l'exécution (EDOBJ) et l'API __sb.ed.
+
+## Versions
+La version affichée sur la page (titre et bandeau) vient de la première entrée de CHANGELOG.md. Pour publier une version : ajouter « ## vN (jj/mm/aaaa) » en tête du CHANGELOG puis commiter ; le hook tools/hooks/pre-commit régénère web/lib/version.js. Après un clone : `git config core.hooksPath tools/hooks` (une fois), ou `node tools/stamp_version.mjs`.
+
