@@ -76,6 +76,7 @@ async function build(J,read,urlOf){
   if(h.depth!==16||h.w!==M.w||h.h!==M.h)throw new Error("height.png : dimensions ou profondeur inattendues");
   L.hq=h.data;
   if(L.snow){const a=await decodePNG(await read(L.snow.ice)),b=await decodePNG(await read(L.snow.pw));L.snow={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,files:{ice:L.snow.ice,pw:L.snow.pw},ice:a.data,pw:b.data};}
+  if(L.pop&&L.pop.layers)for(const l of L.pop.layers)if(l.map){const m=await decodePNG(await read(l.map));if(m.depth!==8)throw new Error(l.map+" : gris 8 bits attendu");l.data=m.data;l.mw=m.w;l.mh=m.h;}
   if(L.ground){const g={cw:L.ground.cw,ch:L.ground.ch,files:L.ground.files};for(const k of GROUND_KEYS)if(g.files[k])g[k]=urlOf(g.files[k]);L.ground=g;}
   return L;
 }
@@ -103,10 +104,11 @@ async function importZip(buf){
 }
 const KEEP=["format","id","name","meta","objects","fences","checkpoints","start","path","rivals","aiTimes","light","lights"];
 async function exportZip(L){
-  const files={},J={};for(const k of KEEP)if(L[k]!==undefined)J[k]=L[k];J.format=2;
+  const files={},J={};for(const k of KEEP)if(L[k]!==undefined)J[k]=L[k];if(L.objBase)J.objects=L.objBase;J.format=2;
   files["height.png"]=await encodePNG(L.hq,L.meta.w,L.meta.h,16);
   if(L.snow){J.snow={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,ice:"ice.png",pw:"snowpw.png"};
     files["ice.png"]=await encodePNG(L.snow.ice,L.snow.w,L.snow.h,8);files["snowpw.png"]=await encodePNG(L.snow.pw,L.snow.w,L.snow.h,8);}
+  if(L.pop){J.pop={seed:L.pop.seed,layers:[]};for(const l of L.pop.layers){const o={};for(const k in l)if(k!=="data"&&k!=="mw"&&k!=="mh")o[k]=l[k];J.pop.layers.push(o);if(l.data&&l.map)files[l.map]=await encodePNG(l.data,l.mw,l.mh,8);}}
   if(L.ground){J.ground={cw:L.ground.cw,ch:L.ground.ch,files:{}};
     for(const k of GROUND_KEYS)if(L.ground[k]){const n=(L.ground.files&&L.ground.files[k])||k+".png";J.ground.files[k]=n;files[n]=await fetchBytes(L.ground[k]);}}
   files["level.json"]=new TextEncoder().encode(JSON.stringify(J));

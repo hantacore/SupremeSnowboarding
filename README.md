@@ -45,6 +45,7 @@ Les scripts Python de `tools/` ne servent qu'à convertir les fichiers du jeu d'
 - `docs/proto_notes.md`, `proto_notes_v7.md` : formats de niveau, carte de matériaux, textures, contrôles.
 - `docs/analyse_lumieres_checkpoints.md` : lumières de nuit, checkpoints, bannières.
 - `docs/anim_mapping.md` : état du mapping des 109 animations.
+- `docs/CARTES_DENSITE.md` : peupler un terrain avec des images en niveaux de gris.
 - `docs/HISTORIQUE.md` : journal des changements récents (physique, particules, collisions, terrain, ciels…).
 
 Repères utiles : l'axe vertical du jeu d'origine est inversé (proto Y = −y du jeu) ; les maillages sont en cm avec Z vertical et se convertissent en `(x, z, y) × 0,01` ; une heightmap est `int32 w, int32 h, w×h float32` avec 4 m par cellule.
@@ -52,7 +53,7 @@ Repères utiles : l'axe vertical du jeu d'origine est inversé (proto Y = −y d
 ## Suite envisagée
 
 1. ~~Niveaux en JSON + PNG~~ (fait) ; découpage en tuiles à venir.
-2. Carte de densité par famille d'objets (sapins, rochers) pour peupler un terrain.
+2. ~~Carte de densité par famille d'objets~~ (fait, voir `docs/CARTES_DENSITE.md`).
 3. Mode éditeur en vue FPS, ordinateur seulement : déplacer, tourner, supprimer des objets, sculpter la heightmap, peindre les matériaux ; export/import en zip et sauvegarde automatique régulière dans le navigateur.
 4. Heightmaps beaucoup plus grandes (tuiles, niveaux de détail, recentrage du monde) pour l'open world.
 5. Sons d'origine, désassemblage de la loi de commande, menu.

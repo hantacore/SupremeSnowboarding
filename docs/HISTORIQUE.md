@@ -41,3 +41,8 @@ Dernier état publié : artefact « Supreme Snowboarding - proto web v14 ». Les
 - `web/lib/sbio.js` (`SB.io`) : lecture et écriture PNG 8/16 bits, zip minimal, `loadFolder(id)`, `exportZip(niveau)` et `importZip(octets)`. Il utilise `DecompressionStream`/`CompressionStream` (Chrome 80+, Firefox 113+, Safari 16.4+) et lit les dossiers par `fetch` en http. En `file://` (double-clic), `fetch` est refusé : il se replie sur `levels/<id>/level.js` (JSON + PNG en base64) généré par `tools/pack_levels_js.py` ; les dossiers restent la source de vérité, à régénérer après toute modification.
 - `tools/levels_to_folders.py <dossier_js> <dossier_sortie>` convertit les `.js` produits par les anciens générateurs (`build_levels.py`, `build_test1.py`) vers ce format.
 - Tests : `tests/t61.py` (chargement + physique sur plusieurs niveaux), `t63.py`, `t64.py` (aller-retour PNG, zip, export/import).
+
+## Cartes de densité (étape 2)
+- Les niveaux peuvent déclarer `pop` dans `level.json` : des couches d'objets (sapins, buissons, rochers…) pilotées par des PNG gris que l'on peint dans n'importe quel logiciel d'image. Voir `docs/CARTES_DENSITE.md`.
+- `web/lib/sbpop.js` : génération déterministe (grille jitterée, règles de pente, distance à la piste, distance minimale entre objets), cartes de départ calculées à partir des règles automatiques existantes.
+- Nouveau niveau d'exemple « Test 2 (cartes de densité) ». Vérifié : génération identique d'un appel à l'autre, zone mise à zéro sans aucun sapin, fonctionnement en serveur et en double-clic.

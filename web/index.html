@@ -111,6 +111,7 @@ body.touch #mini{top:8px}
 <script src="models/sky.js"></script>
 <script src="models/anims.js"></script>
 <script src="lib/sbio.js"></script>
+<script src="lib/sbpop.js"></script>
 <script src="rider.js"></script>
 <script>
 (function(){
@@ -120,7 +121,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const fail=m=>{const l=$("load");l.style.display="flex";l.textContent=m;};
 if(!window.THREE){fail("Impossible de charger lib/three.min.js.");return;}
 const SB=window.SB=window.SB||{levels:{}};
-const LIST=[["alpine_test1","Test 1"],["alpine_easy","Alpine - Facile"],["alpine_medium","Alpine - Moyen"],["alpine_hard","Alpine - Difficile"],["village_easy","Village - Facile"],["village_medium","Village - Moyen"],["village_hard","Village - Difficile"],["forest_easy","Forest - Facile"],["forest_medium","Forest - Moyen"],["forest_hard","Forest - Difficile"],["practice","Entrainement (sans IA)"],["alpine_ramp","Alpine - Tremplin"],["alpine_pipe","Alpine - Half-pipe"],["village_ramp","Village - Tremplin"],["village_pipe","Village - Half-pipe"],["forest_ramp","Forest - Tremplin"],["forest_pipe","Forest - Half-pipe"],["special_easy","Special - Descente"]];
+const LIST=[["alpine_test1","Test 1"],["alpine_test2","Test 2 (cartes de densité)"],["alpine_easy","Alpine - Facile"],["alpine_medium","Alpine - Moyen"],["alpine_hard","Alpine - Difficile"],["village_easy","Village - Facile"],["village_medium","Village - Moyen"],["village_hard","Village - Difficile"],["forest_easy","Forest - Facile"],["forest_medium","Forest - Moyen"],["forest_hard","Forest - Difficile"],["practice","Entrainement (sans IA)"],["alpine_ramp","Alpine - Tremplin"],["alpine_pipe","Alpine - Half-pipe"],["village_ramp","Village - Tremplin"],["village_pipe","Village - Half-pipe"],["forest_ramp","Forest - Tremplin"],["forest_pipe","Forest - Half-pipe"],["special_easy","Special - Descente"]];
 LIST.forEach(([id,n])=>{const o=document.createElement("option");o.value=id;o.textContent=n;$("lvl").appendChild(o);});
 
 /* ================= rendu persistant ================= */
@@ -340,7 +341,9 @@ function addDrifts(L){ // congeres : bosses allongees (suivant les courbes de ni
     for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const dx=c*C-x,dz=r*C-z,p=dx*cy+dz*sy,q=-dx*sy+dz*cy,g=Math.exp(-(p*p/(2*s2*s2)+q*q/(2*s1*s1)));if(g>0.01)hv[r*W+c]+=a*g;}
   }
 }
+function popEnv(L){const tn=new THREE.Vector3(),hr=M.hmax-M.hmin;return{XMAX,ZMAX,Rc:DEC.Rc,dPath,k:DECOR,models:SB.models||{},existing:L.objects,normalY:(x,z)=>{normal(x,z,tn);return tn.y;},hn:(x,z)=>(height(x,z)-M.hmin)/hr};}
 function scatterDecor(L){ // sapins + rochers : liste d'objets au meme format que L.objects, hors couloir de la piste
+  if(L.pop&&SB.pop){if(DECOR<=0||/_(pipe|ramp)$/.test(L.id))return[];return SB.pop.generate(L,popEnv(L));}   // niveau a cartes de densite (level.json "pop")
   if(DECOR<=0||/_(pipe|ramp)$/.test(L.id))return[];const rnd=rng32(hashStr(L.id)^0x7ee5),w=DEC.world,out=[],MODELS=SB.models||{},g=w==="forest"?8:9;
   const ex=new Map(),kx=(x,z)=>Math.floor(x/10)+","+Math.floor(z/10);for(const o of L.objects){const k=kx(o[1],o[3]);(ex.get(k)||ex.set(k,[]).get(k)).push(o);}
   const near=(x,z,r)=>{const cx=Math.floor(x/10),cz=Math.floor(z/10);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=ex.get((cx+a)+","+(cz+b));if(l)for(const o of l)if((o[1]-x)**2+(o[3]-z)**2<r*r)return true;}return false;};
@@ -1113,7 +1116,7 @@ function loadLevel(id){
   loading=true;$("load").style.display="flex";$("load").textContent="Chargement du niveau...";
   SB.io.loadFolder(id).then(L=>{SB.levels[id]=L;setTimeout(go,30);}).catch(e=>{loading=false;fail("Niveau introuvable : levels/"+id+"/ ("+e.message+")");});
 }
-const TKO=[];window.__sb={TKO,grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={popEnv,TKO,grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
