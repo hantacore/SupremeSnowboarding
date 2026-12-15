@@ -18,3 +18,11 @@ Sauvegarde
 - Export : zip du dossier de niveau (level.json, PNG, et level.js pour le mode double-clic). Import : même zip.
 
 À venir : pinceaux de relief, peinture des matériaux, pinceau de densité, puis tuiles/LOD (monde ouvert).
+
+## Relief (v16)
+Onglet « Relief » du panneau. Un seul pinceau : rond, bords estompés (plein au centre, nul au bord), dont la zone s'affiche en surimpression sur le sol.
+- Outils : Lever, Baisser, Lisser. Touches : + lever, − baisser, L lisser.
+- Taille (2 à 120 m) et Force (m/s au centre) par sliders ; molette = taille, Maj + molette = force.
+- Clic gauche maintenu : peindre. Ctrl+Z / Ctrl+Y : annuler / refaire par trait.
+- Le relief modifié est conservé dans le brouillon automatique et dans l'export. La résolution d'édition est celle de la heightmap du niveau (cellule de 4 m sur la plupart des niveaux), le micro-relief et les murs de bord sont recalculés au chargement.
+- En quittant l'éditeur, le niveau est reconstruit pour que la piste, les anneaux et le décor généré suivent le nouveau relief.
