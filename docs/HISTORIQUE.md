@@ -1,0 +1,37 @@
+# Historique des travaux (proto web v14)
+
+Dernier état publié : artefact « Supreme Snowboarding - proto web v14 ». Les versions v3 à v13 sont décrites dans `README_proto_v6.txt` et dans les notes du projet Claude.
+
+## Entrées et interface
+- Manette : cartographie configurable pour les manettes non standard (Firefox), assistant ouvert par la touche J.
+- Version mobile : barre du haut (afficher/masquer les panneaux, recommencer, caméra), joystick virtuel en bas à gauche, boutons SAUT / GRAB / FREIN / SWITCH en bas à droite. Active sur écran tactile ou `?touch=1`.
+
+## Niveau « Test 1 » (`tools/build_test1.py`)
+- Généré depuis des heightmaps fournies par l'auteur : grille 256×608 à 4 m, pente d'environ 33°, piste étroite (9 ± 3 m), chaos sur le tracé, décor dense aléatoire sans bloquer le passage, qualités de neige variables (glace, poudreuse), rivaux, checkpoints et lumière copiés d'Alpine Facile.
+- Commande type : `AMP=1.0 DET=45 python3 build_test1.py <image> levels/alpine_test1.js 1700`.
+
+## Rendu
+- Neige qui tombe en volume (touche L : arrêt, légère, normale, forte), teintée par l'ambiance.
+- Ciels HD pour Alpine Day (faces 4096 px), Forest Day (4096 px) et Village Day (2048 px, JPEG qualité 92, netteté et grain légers).
+- Éclairage de Village de jour corrigé (plus de saturation).
+- Particules de la planche : système à ombrage personnalisé, taille croissante et opacité décroissante avec l'âge, formes irrégulières, bords très flous, étirement selon la vitesse, teinte suivant l'ambiance (table `PMOOD`). Émises depuis le bord de la planche avec une vitesse liée à la vitesse du joueur et à la force du virage. Quantité fonction de la vitesse et de la neige (peu sur glace, maximum en poudreuse).
+- Trace dans la poudreuse : largeur divisée par 4.
+- Terrain : interpolation bicubique (Catmull-Rom) de la hauteur, maillage découpé ×2, normales lissées, micro-relief de quelques centimètres (`?sub=`, `?micro=`).
+
+## Physique et jeu
+- Caméra sans inertie, qui suit la direction de la vitesse.
+- Virage « bas + direction » avec dérapage, freinage progressif tant qu'on maintient les deux (jusqu'à l'arrêt).
+- Contact avec le sol : le décollage involontaire tient compte de la trajectoire des 0,12 s suivantes (seuil `TKM` = 0,5 m) ; il ne déclenche plus de grab ni de figure. Les restes de grabs d'un saut précédent sont vidés.
+- Sauts : orientation en vol traitée comme un corps rigide (vrille autour de la normale du décollage + salto autour de l'axe latéral, composés en une seule rotation), préparation de réception sous 2,8 m (amortissement et redressement).
+- Départ à l'arrêt : « haut » donne une impulsion de +30 km/h (constante `PUSH_KICK`), répétable toutes les 0,8 s.
+- Switch : la planche pivote avec le surfeur (sens de rotation inversé par rapport à la première version).
+
+## Collisions
+- Anciennement : cercles précalculés dans le repère du modèle, décalés de 1 à 2 m sur les rochers inclinés (collisions dans le vide, passage à travers la roche).
+- Maintenant : au chargement, coupe de la géométrie réelle posée dans le monde entre 0,35 m et 2 m au-dessus du terrain, regroupée en cellules de 0,8 m (fonction `sliceColliders`). Objets de moins de 0,9 m (à l'échelle) non solides. Arbres : cercle de tronc réduit à 85 %.
+- Outil de débogage : `__sb.showCol(true)` dessine les zones de contact.
+
+## Idées étudiées, non réalisées
+- Mode éditeur en vue FPS : déplacer, tourner, supprimer des objets, sculpter la heightmap, peindre les matériaux. Prérequis : niveaux en fichiers JSON, heightmap en PNG 16 bits, sauvegarde par export/import (une page publiée ne peut pas écrire dans les fichiers).
+- Carte de densité par famille d'objets (sapins, rochers, souches) pour peupler automatiquement une piste.
+- Monde ouvert : tuiles de terrain (par exemple 512×512 cellules) avec niveaux de détail, recentrage du monde sur le joueur au-delà de 10 à 20 km, objets chargés par tuile.

@@ -1,0 +1,9 @@
+# données dérivées des fichiers du jeu d'origine (régénérables avec tools/) et fichiers de travail
+web/models/
+web/levels/*
+!web/levels/alpine_test1.js
+*.zip
+*.png
+__pycache__/
+index_*backup*.html
+node_modules/

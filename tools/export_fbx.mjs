@@ -1,0 +1,12 @@
+import * as THREE from 'three';
+import {FBXLoader} from 'three/examples/jsm/loaders/FBXLoader.js';
+import fs from 'fs';
+globalThis.self=globalThis;globalThis.document={createElementNS:()=>({style:{},addEventListener(){},set src(v){}}),createElement:()=>({style:{}})};globalThis.window=globalThis;
+const [,, f, out]=process.argv;
+const buf=fs.readFileSync(f);const obj=new FBXLoader().parse(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength),'');
+obj.updateMatrixWorld(true);const res=[];
+obj.traverse(o=>{if(!o.isMesh)return;const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);
+  const P=Array.from(g.attributes.position.array),U=g.attributes.uv?Array.from(g.attributes.uv.array):null,I=g.index?Array.from(g.index.array):null;
+  const mats=(Array.isArray(o.material)?o.material:[o.material]).map(m=>m.name);
+  res.push({name:o.name,mats,P,U,I,groups:g.groups.map(x=>[x.start,x.count,x.materialIndex])});});
+fs.writeFileSync(out,JSON.stringify(res));console.log(res.map(r=>{const bb=[1e9,1e9,1e9,-1e9,-1e9,-1e9];for(let i=0;i<r.P.length;i+=3)for(let a=0;a<3;a++){bb[a]=Math.min(bb[a],r.P[i+a]);bb[a+3]=Math.max(bb[a+3],r.P[i+a]);}return r.name+' '+bb.map(x=>+x.toFixed(1)).join(',')+' mats='+r.mats+' groups='+JSON.stringify(r.groups)}).join('\n'));

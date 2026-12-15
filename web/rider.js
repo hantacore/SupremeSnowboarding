@@ -1,0 +1,296 @@
+/* Rider : personnage .hx decode (maillage + influences .skn) pose par un rig simplifie de 12 os.
+   Coordonnees modele : metres, Y vertical, le personnage regarde vers -Z, la planche est le long de X. */
+(function(){
+"use strict";
+const SB=window.SB=window.SB||{levels:{}};
+const dec=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer);};
+const PAL={
+  mike:{veste:0xff8a1f,pantalon:0x1d2b52,bottes:0x222222,gants:0x333333,peau:0xe8bd96},
+  akiko:{veste:0xe84a8a,pantalon:0xf0f0f0,bottes:0x222222,gants:0x333333,peau:0xf0d0b0},
+  karl:{veste:0xd23b2e,pantalon:0x2b2b33,bottes:0x222222,gants:0x333333,peau:0xe8bd96},
+  keith:{veste:0x2faa4a,pantalon:0x3a3f4a,bottes:0x222222,gants:0x333333,peau:0xd9a87e},
+  ulrika:{veste:0x7a4ee0,pantalon:0x20233a,bottes:0x222222,gants:0x333333,peau:0xf0d0b0},
+  vincent:{veste:0x2a9dd8,pantalon:0xdadada,bottes:0x222222,gants:0x333333,peau:0xc99572}};
+const PARENT=[-1,0,0,2,0,4,-1,6,7,-1,9,10]; // thighs : fils du bassin (pseudo-noeud)
+function make(THREE,key,boardKey){
+  const C=SB.chars&&SB.chars[key];if(!C)return null;
+  const V=dec(C.p,Int16Array),BI=dec(C.bi,Uint8Array),BW=dec(C.bw,Uint8Array);
+  const nv=C.nv,nf=C.nf,pal=PAL[key]||PAL.mike,J=C.rig.map(n=>C.joints[n]);
+  for(const [a,b] of [[2,4],[3,5],[6,9],[7,10],[8,11]]){ // os absent : symetrique de l'os oppose
+    if(!J[a]&&J[b])J[a]=[2*J[0][0]-J[b][0],J[b][1],J[b][2]];if(!J[b]&&J[a])J[b]=[2*J[0][0]-J[a][0],J[a][1],J[a][2]];}
+  // faces triees par materiau (un groupe par role) + UV, pour les textures
+  const I0=dec(C.i,Uint16Array),FM0=dec(C.fm,Uint8Array),UV0=C.uv?dec(C.uv,Int16Array):null,ord=[...Array(nf).keys()].sort((x,y)=>FM0[x]-FM0[y]||x-y);
+  const I=new Uint16Array(nf*3),FM=new Uint8Array(nf),UV=new Float32Array(nf*6),groups=[];
+  ord.forEach((o,f)=>{I.set(I0.subarray(o*3,o*3+3),f*3);FM[f]=FM0[o];if(UV0)for(let k=0;k<6;k++)UV[f*6+k]=UV0[o*6+k]/4096;
+    if(!groups.length||groups[groups.length-1].m!==FM[f])groups.push({m:FM[f],s:f,n:0});groups[groups.length-1].n++;});
+  const rest=new Float32Array(nv*3);for(let i=0;i<nv*3;i++)rest[i]=V[i]/100;
+  const pos=new Float32Array(nf*9),col=new Float32Array(nf*9);
+  for(let f=0;f<nf;f++){const c=new THREE.Color(pal[C.roles[FM[f]]]||0xcccccc);for(let k=0;k<3;k++){col[f*9+k*3]=c.r;col[f*9+k*3+1]=c.g;col[f*9+k*3+2]=c.b;}}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("normal",new THREE.BufferAttribute(new Float32Array(nf*9),3));g.setAttribute("color",new THREE.BufferAttribute(col,3));
+  const TX=SB.tex||{},hasTex=!!(UV0&&TX[key+"_veste"]),mats=[];
+  if(hasTex){g.setAttribute("uv",new THREE.BufferAttribute(UV,2));
+    const ld=(role)=>{const u=TX[key+"_"+role];if(!u)return null;SB._tc=SB._tc||{};if(SB._tc[u])return SB._tc[u];const t=new THREE.TextureLoader().load(u);t.anisotropy=4;return SB._tc[u]=t;};
+    const ids=[...new Set(groups.map(x=>x.m))];
+    for(const gr of groups){const role=C.roles[gr.m],map=ld(role);mats.push(map?new THREE.MeshPhongMaterial({map,shininess:6,specular:0x111111,flatShading:false}):new THREE.MeshPhongMaterial({vertexColors:true,shininess:5,specular:0x111111}));g.addGroup(gr.s*3,gr.n*3,mats.length-1);}}
+  const mesh=new THREE.Mesh(g,hasTex?mats:new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:5,specular:0x111111}));mesh.frustumCulled=false;
+  const root=new THREE.Group(),inner=new THREE.Group();root.add(inner);inner.add(mesh);
+  // planche
+  const B=SB.boards&&(SB.boards[boardKey]||SB.boards[Object.keys(SB.boards)[0]]);let board=null,topY=0.05;
+  if(B){
+    const bp=dec(B.p,Int16Array),bi=dec(B.i,Uint16Array),n=bi.length,P=new Float32Array(n*3),Cc=new Float32Array(n*3),top=new THREE.Color(B.col),bot=new THREE.Color(0x202428);
+    for(let f=0;f<n/3;f++){const a=[0,1,2].map(k=>bi[f*3+k]);for(let k=0;k<3;k++)for(let c=0;c<3;c++)P[f*9+k*3+c]=bp[a[k]*3+c]/100;
+      const u=[P[f*9+3]-P[f*9],P[f*9+4]-P[f*9+1],P[f*9+5]-P[f*9+2]],v=[P[f*9+6]-P[f*9],P[f*9+7]-P[f*9+1],P[f*9+8]-P[f*9+2]],ny=u[2]*v[0]-u[0]*v[2];
+      const cc=ny>0?top:bot;for(let k=0;k<3;k++){Cc[f*9+k*3]=cc.r;Cc[f*9+k*3+1]=cc.g;Cc[f*9+k*3+2]=cc.b;}}
+    const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.BufferAttribute(P,3));bg.setAttribute("color",new THREE.BufferAttribute(Cc,3));bg.computeVertexNormals();
+    let bmat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:30,specular:0x333333});
+    if(B.uv&&B.tex){const u=dec(B.uv,Int16Array),UVb=new Float32Array(u.length);for(let k=0;k<u.length;k++)UVb[k]=u[k]/B.us;bg.setAttribute("uv",new THREE.BufferAttribute(UVb,2));bg.deleteAttribute("color");
+      SB._bt=SB._bt||{};const t=SB._bt[boardKey]||(SB._bt[boardKey]=new THREE.TextureLoader().load(B.tex));t.anisotropy=4;bmat=new THREE.MeshPhongMaterial({map:t,flatShading:true,shininess:40,specular:0x333333});}
+    board=new THREE.Mesh(bg,bmat);board.frustumCulled=false;inner.add(board);topY=B.b[4];
+  }
+  mesh.position.y=topY-0.01;
+  const M=[];for(let i=0;i<13;i++)M.push(new THREE.Matrix4());
+  const a1=new THREE.Matrix4(),a2=new THREE.Matrix4(),a3=new THREE.Matrix4(),q=new THREE.Quaternion(),eu=new THREE.Euler(),v3=new THREE.Vector3();
+  const piv=(P,rx,ry,rz,out)=>{ // T(p) * R * T(-p)
+    eu.set(rx,ry,rz,"YXZ");q.setFromEuler(eu);out.makeRotationFromQuaternion(q);
+    v3.set(P[0],P[1],P[2]);const t=v3.clone().applyMatrix4(out);out.setPosition(P[0]-t.x,P[1]-t.y,P[2]-t.z);return out;};
+  const hipP=[(J[6][0]+J[9][0])/2,(J[6][1]+J[9][1])/2,(J[6][2]+J[9][2])/2];
+  const Lt=Math.hypot(J[7][1]-J[6][1],J[7][2]-J[6][2]),Lc=Math.hypot(J[8][1]-J[7][1],J[8][2]-J[7][2]);
+  const out=new Float32Array(nv*3);
+  const P0={crouch:0,lean:0,twist:0,armL:1.15,armR:1.15,armFwd:0.5,bend:0.9,headYaw:0,roll:0};
+  const S=[];for(let i=0;i<12;i++)S.push(new THREE.Matrix4());
+  const hip=new THREE.Matrix4(),tor=new THREE.Matrix4();
+  function pose(p){
+    p=Object.assign({},P0,p);
+    const a=0.15+0.65*p.crouch,k=0.25+1.25*p.crouch; // flexion hanche / genou
+    const drop=(Lt+Lc)-(Lt*Math.cos(a)+Lc*Math.cos(a-k)),sh=Lt*Math.sin(a)+Lc*Math.sin(a-k);
+    hip.makeTranslation(0,-drop,sh);
+    tor.copy(hip).multiply(piv(hipP,-(0.12+0.35*p.lean+0.25*p.crouch),p.twist*0.5,0,a1));S[0].copy(tor);
+    S[1].copy(S[0]).multiply(piv(J[1],0.12,p.headYaw-p.twist*0.35,0,a2));
+    S[2].copy(S[0]).multiply(piv(J[2],-p.armFwd*0.6,0,-p.armL,a2));   // bras gauche (+x)
+    S[3].copy(S[2]).multiply(piv(J[3],-p.bend,0,0,a2));
+    S[4].copy(S[0]).multiply(piv(J[4],-p.armFwd*0.6,0,p.armR,a2));    // bras droit (-x)
+    S[5].copy(S[4]).multiply(piv(J[5],-p.bend,0,0,a2));
+    for(const [t,c,f] of [[6,7,8],[9,10,11]]){
+      S[t].copy(hip).multiply(piv(J[t],a,0,0,a2));
+      S[c].copy(S[t]).multiply(piv(J[c],-k,0,0,a2));
+      S[f].copy(S[c]).multiply(piv(J[f],-(a-k),0,0,a2));
+    }
+    const e=[];for(let b=0;b<12;b++)e.push(S[b].elements);
+    for(let v=0;v<nv;v++){
+      const x=rest[v*3],y=rest[v*3+1],z=rest[v*3+2];let ox=0,oy=0,oz=0;
+      for(let j=0;j<3;j++){const w=BW[v*3+j]/255;if(!w)continue;const m=e[BI[v*3+j]];
+        ox+=w*(m[0]*x+m[4]*y+m[8]*z+m[12]);oy+=w*(m[1]*x+m[5]*y+m[9]*z+m[13]);oz+=w*(m[2]*x+m[6]*y+m[10]*z+m[14]);}
+      out[v*3]=ox;out[v*3+1]=oy;out[v*3+2]=oz;}
+    finish();
+  }
+  function finish(){
+    const P=pos,N=g.attributes.normal.array;
+    for(let f=0;f<nf;f++){
+      for(let k2=0;k2<3;k2++){const i=I[f*3+k2]*3;P[f*9+k2*3]=out[i];P[f*9+k2*3+1]=out[i+1];P[f*9+k2*3+2]=out[i+2];}
+      const ux=P[f*9+3]-P[f*9],uy=P[f*9+4]-P[f*9+1],uz=P[f*9+5]-P[f*9+2],vx=P[f*9+6]-P[f*9],vy=P[f*9+7]-P[f*9+1],vz=P[f*9+8]-P[f*9+2];
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+      for(let k2=0;k2<3;k2++){N[f*9+k2*3]=nx;N[f*9+k2*3+1]=ny;N[f*9+k2*3+2]=nz;}
+    }
+    g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;
+  }
+  // ---------- squelette complet (animations originales .skl) ----------
+  const setN=(key==="akiko"||key==="ulrika")?"1":"2",A=SB.anims&&SB.anims[setN],SK=C.skin;
+  let anim=null,hasAnim=false,lift=0;
+  if(A&&SK){
+    const nb=A.bones.length,par=A.par,vb=A.vb,vbi=new Int8Array(nb).fill(-1);vb.forEach((b,i)=>vbi[b]=i);
+    const bmap=SK.bn.map(n=>{const i=A.bones.indexOf(n);return i<0?0:i;});
+    const cnt=dec(SK.n,Uint8Array),sbi=dec(SK.b,Uint8Array),so=dec(SK.o,Int16Array),sw=dec(SK.w,Uint8Array);
+    const vs=new Uint32Array(nv+1);for(let v=0;v<nv;v++)vs[v+1]=vs[v]+cnt[v];
+    const CL={};
+    const clip=n=>{let c=CL[n];if(c)return c;const e=A.clips[n];if(!e)return null;
+      c={f:e.f,bp:e.bp,q:dec(e.q,Int16Array),p:dec(e.p,Int16Array),dur:Math.max(0.04,(e.f-1)*0.04)};return CL[n]=c;};
+    const iL=A.bones.indexOf("Bip01 L Foot"),iR=A.bones.indexOf("Bip01 R Foot");
+    const lq=new Float64Array(nb*4),lp=new Float64Array(nb*3),Rw=new Float64Array(nb*9),Pw=new Float64Array(nb*3);
+    const q2m=(x,y,z,w,o,m)=>{const xx=x*x,yy=y*y,zz=z*z,xy=x*y,xz=x*z,yz=y*z,wx=w*x,wy=w*y,wz=w*z;
+      m[o]=1-2*(yy+zz);m[o+1]=2*(xy-wz);m[o+2]=2*(xz+wy);m[o+3]=2*(xy+wz);m[o+4]=1-2*(xx+zz);m[o+5]=2*(yz-wx);m[o+6]=2*(xz-wy);m[o+7]=2*(yz+wx);m[o+8]=1-2*(xx+yy);};
+    const m2q=(m,o)=>{const t=m[o]+m[o+4]+m[o+8];let x,y,z,w,s;
+      if(t>0){s=Math.sqrt(t+1)*2;w=s/4;x=(m[o+7]-m[o+5])/s;y=(m[o+2]-m[o+6])/s;z=(m[o+3]-m[o+1])/s;}
+      else if(m[o]>m[o+4]&&m[o]>m[o+8]){s=Math.sqrt(1+m[o]-m[o+4]-m[o+8])*2;x=s/4;y=(m[o+1]+m[o+3])/s;z=(m[o+2]+m[o+6])/s;w=(m[o+7]-m[o+5])/s;}
+      else if(m[o+4]>m[o+8]){s=Math.sqrt(1+m[o+4]-m[o]-m[o+8])*2;y=s/4;x=(m[o+1]+m[o+3])/s;z=(m[o+5]+m[o+7])/s;w=(m[o+2]-m[o+6])/s;}
+      else{s=Math.sqrt(1+m[o+8]-m[o]-m[o+4])*2;z=s/4;x=(m[o+2]+m[o+6])/s;y=(m[o+5]+m[o+7])/s;w=(m[o+3]-m[o+1])/s;}
+      const l=Math.hypot(x,y,z,w)||1;return [x/l,y/l,z/l,w/l];};
+    // pose locale = melange de couches {c:clip, t:temps(s), w:poids, loop:bool}
+    function local(layers){
+      lq.fill(0);lp.fill(0);let W=0;
+      for(const L of layers){const c=clip(L.c);if(!c||!(L.w>0))continue;
+        let fr=L.t/0.04;if(L.loop){fr=((fr%c.f)+c.f)%c.f;}else fr=Math.max(0,Math.min(c.f-1,fr));
+        const i0=Math.floor(fr),i1=L.loop?(i0+1)%c.f:Math.min(c.f-1,i0+1),u=fr-i0,w=L.w;
+        for(let b=0;b<nb;b++){
+          const a=(i0*nb+b)*4,d=(i1*nb+b)*4;let x0=c.q[a]/32767,y0=c.q[a+1]/32767,z0=c.q[a+2]/32767,w0=c.q[a+3]/32767,x1=c.q[d]/32767,y1=c.q[d+1]/32767,z1=c.q[d+2]/32767,w1=c.q[d+3]/32767;
+          if(x0*x1+y0*y1+z0*z1+w0*w1<0){x1=-x1;y1=-y1;z1=-z1;w1=-w1;}
+          let qx=x0+(x1-x0)*u,qy=y0+(y1-y0)*u,qz=z0+(z1-z0)*u,qw=w0+(w1-w0)*u;
+          const o=b*4;if(W>0&&qx*lq[o]+qy*lq[o+1]+qz*lq[o+2]+qw*lq[o+3]<0){qx=-qx;qy=-qy;qz=-qz;qw=-qw;}
+          lq[o]+=qw*0+qx*w;lq[o+1]+=qy*w;lq[o+2]+=qz*w;lq[o+3]+=qw*w;
+          const k=vbi[b];let px,py,pz;
+          if(k<0){px=A.rest[b][0];py=A.rest[b][1];pz=A.rest[b][2];}
+          else{const pa=(i0*vb.length+k)*3,pd=(i1*vb.length+k)*3;px=(c.p[pa]+(c.p[pd]-c.p[pa])*u)/32;py=(c.p[pa+1]+(c.p[pd+1]-c.p[pa+1])*u)/32;pz=(c.p[pa+2]+(c.p[pd+2]-c.p[pa+2])*u)/32;}
+          lp[b*3]+=px*w;lp[b*3+1]+=py*w;lp[b*3+2]+=pz*w;}
+        W+=w;}
+      if(!W){for(let b=0;b<nb;b++){lq[b*4+3]=1;lp[b*3]=A.rest[b][0];lp[b*3+1]=A.rest[b][1];lp[b*3+2]=A.rest[b][2];}W=1;}
+      for(let b=0;b<nb;b++){const o=b*4,l=Math.hypot(lq[o],lq[o+1],lq[o+2],lq[o+3])||1;lq[o]/=l;lq[o+1]/=l;lq[o+2]/=l;lq[o+3]/=l;lp[b*3]/=W;lp[b*3+1]/=W;lp[b*3+2]/=W;}
+    }
+    function fk(){
+      for(let b=0;b<nb;b++){const p=par[b],o=b*9;q2m(lq[b*4],lq[b*4+1],lq[b*4+2],lq[b*4+3],o,Rw);
+        if(p<0){Pw[b*3]=lp[b*3];Pw[b*3+1]=lp[b*3+1];Pw[b*3+2]=lp[b*3+2];continue;}
+        // R = Rp * Rl (Rl vient d'etre ecrit dans Rw[o..]) ; P = Rp*pl + Pp
+        const q=p*9,t0=Rw[o],t1=Rw[o+1],t2=Rw[o+2],t3=Rw[o+3],t4=Rw[o+4],t5=Rw[o+5],t6=Rw[o+6],t7=Rw[o+7],t8=Rw[o+8];
+        Rw[o]=Rw[q]*t0+Rw[q+1]*t3+Rw[q+2]*t6;Rw[o+1]=Rw[q]*t1+Rw[q+1]*t4+Rw[q+2]*t7;Rw[o+2]=Rw[q]*t2+Rw[q+1]*t5+Rw[q+2]*t8;
+        Rw[o+3]=Rw[q+3]*t0+Rw[q+4]*t3+Rw[q+5]*t6;Rw[o+4]=Rw[q+3]*t1+Rw[q+4]*t4+Rw[q+5]*t7;Rw[o+5]=Rw[q+3]*t2+Rw[q+4]*t5+Rw[q+5]*t8;
+        Rw[o+6]=Rw[q+6]*t0+Rw[q+7]*t3+Rw[q+8]*t6;Rw[o+7]=Rw[q+6]*t1+Rw[q+7]*t4+Rw[q+8]*t7;Rw[o+8]=Rw[q+6]*t2+Rw[q+7]*t5+Rw[q+8]*t8;
+        const x=lp[b*3],y=lp[b*3+1],z=lp[b*3+2];
+        Pw[b*3]=Rw[q]*x+Rw[q+1]*y+Rw[q+2]*z+Pw[p*3];Pw[b*3+1]=Rw[q+3]*x+Rw[q+4]*y+Rw[q+5]*z+Pw[p*3+1];Pw[b*3+2]=Rw[q+6]*x+Rw[q+7]*y+Rw[q+8]*z+Pw[p*3+2];}
+    }
+    // repere de la planche : deduit des pieds, par rapport a la pose neutre "base"
+    local([{c:"base",t:0,w:1}]);fk();
+    const refR=[Array.from(Rw.subarray(iL*9,iL*9+9)),Array.from(Rw.subarray(iR*9,iR*9+9))],refMid=[(Pw[iL*3]+Pw[iR*3])/2,(Pw[iL*3+1]+Pw[iR*3+1])/2,(Pw[iL*3+2]+Pw[iR*3+2])/2];
+    const BR=new Float64Array(9),tm=new Float64Array(9);
+    function boardFrame(){ // BR = rotation moyenne des pieds / neutre ; retourne le milieu des pieds
+      const qs=[];
+      for(const [i,r] of [[iL,refR[0]],[iR,refR[1]]]){const o=i*9;
+        for(let a=0;a<3;a++)for(let b=0;b<3;b++)tm[a*3+b]=Rw[o+a*3]*r[b*3]+Rw[o+a*3+1]*r[b*3+1]+Rw[o+a*3+2]*r[b*3+2]; // Rf * Rref^T
+        qs.push(m2q(tm,0));}
+      if(qs[0][0]*qs[1][0]+qs[0][1]*qs[1][1]+qs[0][2]*qs[1][2]+qs[0][3]*qs[1][3]<0)qs[1]=qs[1].map(v=>-v);
+      let x=qs[0][0]+qs[1][0],y=qs[0][1]+qs[1][1],z=qs[0][2]+qs[1][2],w=qs[0][3]+qs[1][3];const l=Math.hypot(x,y,z,w)||1;q2m(x/l,y/l,z/l,w/l,0,BR);
+      return [(Pw[iL*3]+Pw[iR*3])/2,(Pw[iL*3+1]+Pw[iR*3+1])/2,(Pw[iL*3+2]+Pw[iR*3+2])/2];}
+    const WR=new Float64Array(nb*9),WP=new Float64Array(nb*3),brRoll=[0,1];let rho=0;
+    function solve(layers,opt){
+      local(layers);fk();
+      if(!(opt&&opt.noBoard)){
+        const mid=boardFrame();brRoll[0]=BR[7];brRoll[1]=BR[8];
+        // x' = BR^T (x - mid) + refMid ; R' = BR^T R
+        for(let b=0;b<nb;b++){const dx=Pw[b*3]-mid[0],dy=Pw[b*3+1]-mid[1],dz=Pw[b*3+2]-mid[2];
+          Pw[b*3]=BR[0]*dx+BR[3]*dy+BR[6]*dz+refMid[0];Pw[b*3+1]=BR[1]*dx+BR[4]*dy+BR[7]*dz+refMid[1];Pw[b*3+2]=BR[2]*dx+BR[5]*dy+BR[8]*dz+refMid[2];
+          const o=b*9;for(let a=0;a<3;a++)for(let c=0;c<3;c++)WR[o+a*3+c]=BR[a]*Rw[o+c]*0+BR[0*3+a]*Rw[o+c]+BR[1*3+a]*Rw[o+3+c]+BR[2*3+a]*Rw[o+6+c];}
+        Rw.set(WR);
+        // roulis de carre conserve (kr = part du roulis d'origine, 0 = planche a plat)
+        const kr=(opt&&opt.roll!==undefined)?opt.roll:1;rho=0;
+        if(kr){rho=Math.atan2(brRoll[0],brRoll[1])*kr;const c=Math.cos(rho),s2=Math.sin(rho);
+          for(let b=0;b<nb;b++){const dy=Pw[b*3+1]-refMid[1],dz=Pw[b*3+2]-refMid[2];Pw[b*3+1]=c*dy-s2*dz+refMid[1];Pw[b*3+2]=s2*dy+c*dz+refMid[2];
+            const o=b*9;for(let k=0;k<3;k++){const y=Rw[o+3+k],z=Rw[o+6+k];Rw[o+3+k]=c*y-s2*z;Rw[o+6+k]=s2*y+c*z;}}}
+      }
+    }
+    function skin(){
+      for(let v=0;v<nv;v++){let ox=0,oy=0,oz=0;
+        for(let k=vs[v];k<vs[v+1];k++){const b=bmap[sbi[k]],o=b*9,x=so[k*3]/64,y=so[k*3+1]/64,z=so[k*3+2]/64,w=sw[k]/255;
+          ox+=w*(Rw[o]*x+Rw[o+1]*y+Rw[o+2]*z+Pw[b*3]);oy+=w*(Rw[o+3]*x+Rw[o+4]*y+Rw[o+5]*z+Pw[b*3+1]);oz+=w*(Rw[o+6]*x+Rw[o+7]*y+Rw[o+8]*z+Pw[b*3+2]);}
+        out[v*3]=ox*0.01;out[v*3+1]=oz*0.01;out[v*3+2]=oy*0.01;}
+    }
+    const pivot=new THREE.Vector3(),pq=new THREE.Vector3(),eu2=new THREE.Euler();
+    anim=function(layers,opt){solve(layers,opt);skin();for(let v=0;v<nv;v++)out[v*3+1]+=lift;
+      if(anim.rag&&anim.rag.fade>0){const k=anim.rag.fade,sn=anim.rag.snap;for(let i=0;i<out.length;i++)out[i]=out[i]*(1-k)+sn[i]*k;anim.rag.fade=Math.max(0,k-((opt&&opt.dt)||0.016)*3);}
+      finish();
+      if(board){eu2.set(-rho,0,0);board.rotation.copy(eu2);pivot.set(refMid[0]*0.01,topY,refMid[1]*0.01);pq.copy(pivot).applyEuler(eu2);board.position.copy(pivot).sub(pq);}
+      return rho;};
+    // calage vertical : la semelle la plus basse en pose neutre repose sur la planche
+    solve([{c:"base",t:0,w:1}]);skin();let mn=1e9;for(let v=0;v<nv;v++)mn=Math.min(mn,out[v*3+1]);lift=-mn;
+    // ---------- ragdoll : 15 particules (verlet) pilotent les os ; calculs d'orientation dans le repere Max ----------
+    const RN=["Bip01 Pelvis","Bip01 Neck","Bip01 Head","Bip01 L UpperArm","Bip01 R UpperArm","Bip01 L Forearm","Bip01 R Forearm","Bip01 L Hand","Bip01 R Hand","Bip01 L Thigh","Bip01 R Thigh","Bip01 L Calf","Bip01 R Calf","Bip01 L Foot","Bip01 R Foot"].map(n=>A.bones.indexOf(n));
+    const RC=[[0,1],[1,2],[1,3],[1,4],[3,5],[5,7],[4,6],[6,8],[0,9],[0,10],[9,11],[11,13],[10,12],[12,14],[3,4],[9,10],[3,9],[4,10],[3,10],[4,9],[1,9],[1,10],[2,3],[2,4],[0,3],[0,4],[0,2]];
+    const NP=15,rg={on:false,fade:0,x:new Float64Array(NP*3),xp:new Float64Array(NP*3),rest:new Float64Array(RC.length),R0:new Float64Array(nb*9),P0:new Float64Array(nb*3),rho0:0,snap:new Float32Array(nv*3),B0:new Float64Array(9),x0b:[0,0,0],mid0:[0,0,0]};
+    const V3=new THREE.Vector3(),IM=new THREE.Matrix4(),nrm=new THREE.Vector3(),Dm=new Float64Array(nb*9),Dt=new Float64Array(9),Db=new Float64Array(9),Pn=new Float64Array(nb*3),XM=new Float64Array(NP*3);
+    const toWorld=(px,py,pz,o)=>{V3.set(px*0.01,pz*0.01+lift,py*0.01).applyMatrix4(mesh.matrixWorld);o[0]=V3.x;o[1]=V3.y;o[2]=V3.z;};
+    const toMax=(wx,wy,wz,o)=>{V3.set(wx,wy,wz).applyMatrix4(IM);o[0]=V3.x*100;o[1]=V3.z*100;o[2]=(V3.y-lift)*100;};
+    const nz=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];},sb=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const mm=(a,ao,b,bo,o,oo)=>{const r=new Array(9);for(let i=0;i<3;i++)for(let j=0;j<3;j++)r[i*3+j]=a[ao+i*3]*b[bo+j]+a[ao+i*3+1]*b[bo+3+j]+a[ao+i*3+2]*b[bo+6+j];for(let i=0;i<9;i++)o[oo+i]=r[i];};
+    const mv=(m,o,v)=>[m[o]*v[0]+m[o+1]*v[1]+m[o+2]*v[2],m[o+3]*v[0]+m[o+4]*v[1]+m[o+5]*v[2],m[o+6]*v[0]+m[o+7]*v[1]+m[o+8]*v[2]];
+    function swing(a,b,o){ // rotation minimale a->b (vecteurs unitaires) ; ecrit dans o[0..8]
+      const v=cr(a,b),c=a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+      if(c<-0.9999){const p=Math.abs(a[0])<0.9?cr(a,[1,0,0]):cr(a,[0,1,0]),q=nz(p);// demi-tour autour de q
+        o[0]=2*q[0]*q[0]-1;o[1]=2*q[0]*q[1];o[2]=2*q[0]*q[2];o[3]=2*q[1]*q[0];o[4]=2*q[1]*q[1]-1;o[5]=2*q[1]*q[2];o[6]=2*q[2]*q[0];o[7]=2*q[2]*q[1];o[8]=2*q[2]*q[2]-1;return;}
+      const k=1/(1+c);o[0]=1+k*(-v[2]*v[2]-v[1]*v[1]);o[1]=-v[2]+k*(v[0]*v[1]);o[2]=v[1]+k*(v[0]*v[2]);
+      o[3]=v[2]+k*(v[0]*v[1]);o[4]=1+k*(-v[2]*v[2]-v[0]*v[0]);o[5]=-v[0]+k*(v[1]*v[2]);
+      o[6]=-v[1]+k*(v[0]*v[2]);o[7]=v[0]+k*(v[1]*v[2]);o[8]=1+k*(-v[1]*v[1]-v[0]*v[0]);}
+    const tmpm=new Float64Array(9),bas=(pel,nk,hl,hr)=>{const u=nz(sb(nk,pel)),w=nz(cr(sb(hr,hl),u)),v=cr(u,w);return [u[0],v[0],w[0],u[1],v[1],w[1],u[2],v[2],w[2]];};
+    const P_=i=>[XM[i*3],XM[i*3+1],XM[i*3+2]];
+    function readMax(){mesh.updateWorldMatrix(true,false);IM.copy(mesh.matrixWorld).invert();const o=[0,0,0];for(let i=0;i<NP;i++){toMax(rg.x[i*3],rg.x[i*3+1],rg.x[i*3+2],o);XM[i*3]=o[0];XM[i*3+1]=o[1];XM[i*3+2]=o[2];}}
+    rg.start=function(vel,seed){ // pose courante (derniere solve) -> particules
+      mesh.updateWorldMatrix(true,false);const o=[0,0,0];rg.R0.set(Rw);rg.P0.set(Pw);rg.rho0=rho;
+      for(let i=0;i<NP;i++){const b=RN[i];toWorld(Pw[b*3],Pw[b*3+1],Pw[b*3+2],o);for(let c=0;c<3;c++){rg.x[i*3+c]=o[c];rg.xp[i*3+c]=o[c]-vel[c]/60;}}
+      // chaos : tete, mains et pieds partent avec une vitesse additionnelle
+      const r=seed||[0.3,-0.5,0.7,0.2,-0.6,0.4];[2,7,8,13,14].forEach((i,k)=>{rg.xp[i*3]-=r[k%6]*1.2/60;rg.xp[i*3+2]-=r[(k+2)%6]*1.2/60;rg.xp[i*3+1]-=Math.abs(r[(k+1)%6])*0.8/60;});
+      RC.forEach((c,k)=>{const a=c[0]*3,b=c[1]*3;rg.rest[k]=Math.hypot(rg.x[a]-rg.x[b],rg.x[a+1]-rg.x[b+1],rg.x[a+2]-rg.x[b+2]);});
+      readMax();rg.B0=bas(P_(0),P_(1),P_(9),P_(10));rg.x0b=nz(sb(P_(13),P_(14)));rg.mid0=[(XM[13*3]+XM[14*3])/2,(XM[13*3+1]+XM[14*3+1])/2,(XM[13*3+2]+XM[14*3+2])/2];
+      rg.on=true;rg.fade=0;};
+    rg.step=function(dt,gh,gn,anchor){
+      const sub=2,h=dt/sub,g=-9.81;
+      for(let s=0;s<sub;s++){
+        for(let i=0;i<NP;i++)for(let c=0;c<3;c++){const k=i*3+c,t=rg.x[k];rg.x[k]+=(t-rg.xp[k])*0.997+(c===1?g*h*h:0);rg.xp[k]=t;}
+        for(let it=0;it<6;it++){
+          RC.forEach((c,k)=>{const a=c[0]*3,b=c[1]*3,dx=rg.x[b]-rg.x[a],dy=rg.x[b+1]-rg.x[a+1],dz=rg.x[b+2]-rg.x[a+2],l=Math.hypot(dx,dy,dz)||1e-6,d=(l-rg.rest[k])/l*0.5;
+            rg.x[a]+=dx*d;rg.x[a+1]+=dy*d;rg.x[a+2]+=dz*d;rg.x[b]-=dx*d;rg.x[b+1]-=dy*d;rg.x[b+2]-=dz*d;});
+          for(let i=0;i<NP;i++){const k=i*3,y0=gh(rg.x[k],rg.x[k+2])+0.09,pen=y0-rg.x[k+1];
+            if(pen>0){gn(rg.x[k],rg.x[k+2],nrm);const d=pen/Math.max(0.3,nrm.y);rg.x[k]+=nrm.x*d;rg.x[k+1]+=nrm.y*d;rg.x[k+2]+=nrm.z*d;
+              const ux=rg.x[k]-rg.xp[k],uy=rg.x[k+1]-rg.xp[k+1],uz=rg.x[k+2]-rg.xp[k+2],dn=ux*nrm.x+uy*nrm.y+uz*nrm.z,f=0.035;
+              rg.xp[k]=rg.x[k]-((ux-dn*nrm.x)*(1-f)+(dn>0?dn*nrm.x:0));rg.xp[k+1]=rg.x[k+1]-((uy-dn*nrm.y)*(1-f)+(dn>0?dn*nrm.y:0));rg.xp[k+2]=rg.x[k+2]-((uz-dn*nrm.z)*(1-f)+(dn>0?dn*nrm.z:0));}}
+        }
+      }
+      if(anchor){let cx=0,cz=0;for(let i=0;i<NP;i++){cx+=rg.x[i*3];cz+=rg.x[i*3+2];}cx/=NP;cz/=NP;const dx=(anchor.x-cx)*0.1,dz=(anchor.z-cz)*0.1;
+        for(let i=0;i<NP;i++){rg.x[i*3]+=dx;rg.xp[i*3]+=dx;rg.x[i*3+2]+=dz;rg.xp[i*3+2]+=dz;}}
+    };
+    rg.apply=function(){
+      readMax();
+      const Bn=bas(P_(0),P_(1),P_(9),P_(10)),B0=rg.B0;for(let i=0;i<3;i++)for(let j=0;j<3;j++)tmpm[i*3+j]=B0[j*3+i];// B0^T
+      mm(Bn,0,tmpm,0,Dt,0);
+      // planche : axe long = pied gauche - pied droit ; orientation = Dt + rotation minimale de l'axe
+      const xn=nz(sb(P_(13),P_(14))),x0t=mv(Dt,0,rg.x0b);swing(x0t,xn,tmpm);mm(tmpm,0,Dt,0,Db,0);
+      const drv={},add=(n,pi,ch,pd)=>{const b=A.bones.indexOf(n);if(b>=0)drv[b]={pi,ch,pd};};
+      add("Bip01 Neck",1,2,-1);add("Bip01 L UpperArm",3,5,-1);add("Bip01 R UpperArm",4,6,-1);add("Bip01 L Forearm",5,7,A.bones.indexOf("Bip01 L UpperArm"));add("Bip01 R Forearm",6,8,A.bones.indexOf("Bip01 R UpperArm"));
+      add("Bip01 L Thigh",9,11,-1);add("Bip01 R Thigh",10,12,-1);add("Bip01 L Calf",11,13,A.bones.indexOf("Bip01 L Thigh"));add("Bip01 R Calf",12,14,A.bones.indexOf("Bip01 R Thigh"));
+      const iFootL=A.bones.indexOf("Bip01 L Foot"),iFootR=A.bones.indexOf("Bip01 R Foot"),pel=RN[0];
+      const T=(()=>{const q=mv(Dt,0,[rg.P0[pel*3],rg.P0[pel*3+1],rg.P0[pel*3+2]]);return [XM[0]-q[0],XM[1]-q[1],XM[2]-q[2]];})();
+      for(let b=0;b<nb;b++){const par=A.par[b],d=drv[b],o=b*9;let pos;
+        if(d){const pdo=d.pd<0?Dt:Dm,pdOff=d.pd<0?0:d.pd*9,a0=nz(sb([rg.P0[RN[d.ch]*3],rg.P0[RN[d.ch]*3+1],rg.P0[RN[d.ch]*3+2]],[rg.P0[RN[d.pi]*3],rg.P0[RN[d.pi]*3+1],rg.P0[RN[d.pi]*3+2]])),a1=nz(sb(P_(d.ch),P_(d.pi)));
+          swing(mv(pdo,pdOff,a0),a1,tmpm);mm(tmpm,0,pdo,pdOff,Dm,o);pos=P_(d.pi);}
+        else if(b===iFootL||b===iFootR){for(let i=0;i<9;i++)Dm[o+i]=Db[i];pos=P_(b===iFootL?13:14);}
+        else if(par<0){for(let i=0;i<9;i++)Dm[o+i]=Dt[i];const q=mv(Dt,0,[rg.P0[b*3],rg.P0[b*3+1],rg.P0[b*3+2]]);pos=[q[0]+T[0],q[1]+T[1],q[2]+T[2]];}
+        else{for(let i=0;i<9;i++)Dm[o+i]=Dm[par*9+i];const q=mv(Dm,par*9,[rg.P0[b*3]-rg.P0[par*3],rg.P0[b*3+1]-rg.P0[par*3+1],rg.P0[b*3+2]-rg.P0[par*3+2]]);pos=[Pn[par*3]+q[0],Pn[par*3+1]+q[1],Pn[par*3+2]+q[2]];}
+        Pn[b*3]=pos[0];Pn[b*3+1]=pos[1];Pn[b*3+2]=pos[2];
+        mm(Dm,o,rg.R0,o,Rw,o);Pw[b*3]=pos[0];Pw[b*3+1]=pos[1];Pw[b*3+2]=pos[2];}
+      skin();for(let v=0;v<nv;v++)out[v*3+1]+=lift;finish();
+      if(board){ // rotation modele = C (Db Rx(rho0)) C ; pivot = milieu des pieds
+        const c=Math.cos(rg.rho0),s2=Math.sin(rg.rho0),Rx=[1,0,0,0,c,-s2,0,s2,c],M1=new Float64Array(9);mm(Db,0,Rx,0,M1,0);
+        const Cx=[M1[0],M1[2],M1[1],M1[6],M1[8],M1[7],M1[3],M1[5],M1[4]];
+        const m4=new THREE.Matrix4().set(Cx[0],Cx[1],Cx[2],0,Cx[3],Cx[4],Cx[5],0,Cx[6],Cx[7],Cx[8],0,0,0,0,1);
+        board.quaternion.setFromRotationMatrix(m4);board.rotation.setFromQuaternion(board.quaternion);
+        const mid=[(XM[13*3]+XM[14*3])/2,(XM[13*3+1]+XM[14*3+1])/2,(XM[13*3+2]+XM[14*3+2])/2],dl=new THREE.Vector3((mid[0]-rg.mid0[0])*0.01,(mid[2]-rg.mid0[2])*0.01,(mid[1]-rg.mid0[1])*0.01);
+        const pv=new THREE.Vector3(refMid[0]*0.01,topY,refMid[1]*0.01);board.position.copy(pv).add(dl).sub(pv.clone().applyQuaternion(board.quaternion));}
+    };
+    rg.stop=function(){rg.on=false;rg.snap.set(out);rg.fade=1;if(board){board.rotation.set(0,0,0);board.position.set(0,0,0);}};
+    anim.rag=rg;
+    hasAnim=true;
+    anim.clip=clip;anim.has=n=>!!A.clips[n];anim.names=()=>Object.keys(A.clips);
+  }
+  mesh.position.y=topY-0.01;
+  pose({});
+  return {root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
+}
+/* decor : classe -> geometrie (non indexee, couleurs par face) */
+function propGeo(THREE,m){
+  if(m._g)return m._g;
+  const p=dec(m.p,Int16Array),i=dec(m.i,Uint16Array),c=dec(m.c,Uint8Array),n=m.n,P=new Float32Array(n*9),C=new Float32Array(n*9);
+  for(let f=0;f<n;f++){for(let k=0;k<3;k++){const v=i[f*3+k]*3;for(let a=0;a<3;a++){P[f*9+k*3+a]=p[v+a]/100;C[f*9+k*3+a]=c[f*3+a]/255;}}}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("color",new THREE.BufferAttribute(C,3));g.computeVertexNormals();
+  if(m.uv&&SB.ptex){ // textures d'origine : UV par coin de face, un groupe par materiau
+    const u=dec(m.uv,Int16Array),U=new Float32Array(n*6);for(let k=0;k<n*6;k++)U[k]=u[k]/(m.us||2048);
+    g.setAttribute("uv",new THREE.BufferAttribute(U,2));for(const [mi,st,cnt] of m.g)g.addGroup(st*3,cnt*3,mi);}
+  return m._g=g;
+}
+/* materiaux d'un decor : tableau indexe par numero de materiau si textures, sinon un seul materiau a couleurs de sommets */
+function propMat(THREE,m,opt){
+  const flat=()=>new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0x000000});
+  if(!(m.uv&&SB.ptex))return flat();
+  SB._pt=SB._pt||{};const nm=Math.max(...m.g.map(x=>x[0]))+1,out=[];
+  for(let i=0;i<nm;i++){const k=m.tx&&m.tx[i],u=k&&SB.ptex[k];
+    if(!u){out.push(flat());continue;}
+    let t=SB._pt[k];if(!t){t=SB._pt[k]=new THREE.TextureLoader().load(u);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;}
+    const al=u.startsWith("data:image/png")||/\.png(\?|$)/i.test(u);
+    out.push(new THREE.MeshPhongMaterial({map:t,shininess:0,specular:0x000000,alphaTest:al?0.5:0,side:al?THREE.DoubleSide:THREE.FrontSide}));}
+  return out;
+}
+SB.makeRider=make;SB.propGeo=propGeo;SB.propMat=propMat;SB.RIDERS=["mike","akiko","karl","keith","ulrika","vincent"];
+})();
