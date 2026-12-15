@@ -2,6 +2,13 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v19 (15/12/2026)
+- Correctif : le pinceau de sol (onglet Sol) modifie maintenant la texture en temps réel pendant le trait (les textures du sol n'étaient pas rebranchées sur le matériau affiché).
+- Éditeur, onglet Sol : surcouche bleue de la poudreuse (case « Voir la poudreuse »), visible dans l'éditeur uniquement.
+- Correctif : le ciel ne reste plus figé quand on vole dans l'éditeur (il suit la caméra).
+- Les arbres et buissons (comme les rochers) sont désormais perpendiculaires au sol, quelle que soit la pente.
+- Éditeur, objets : rotation sur les trois axes (boutons Axe X / Axe Z en plus de la rotation verticale), « Remettre droit », et case « Ignorer la pente » pour garder un objet vertical.
+
 ## v18 (15/12/2026)
 - Éditeur, onglet « Décor » : pinceau de densité (Peindre / Effacer / Lisser) pour les cartes de peuplement (sapins, buissons, rochers), avec prévisualisation : carte de densité colorée en surimpression sur le sol et décor généré (arbres, buissons, rochers) régénéré en direct pendant que l'on peint. Cases pour afficher ou masquer l'un ou l'autre.
 - Les niveaux qui utilisent encore les règles automatiques peuvent être convertis en cartes de densité d'un clic (« Activer les cartes de densité »).

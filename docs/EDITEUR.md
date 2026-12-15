@@ -36,3 +36,7 @@ La carte de piste (piste.png, 2 m par pixel) est générée depuis le tracé (la
 
 ## Décor et densité (v18)
 Onglet « Décor » : choisir une famille (sapins, buissons, rochers), puis peindre. « Peindre » tire la densité vers la valeur visée, « Effacer » vers 0, « Lisser » adoucit les transitions. Le calque coloré montre la densité ; le décor généré se met à jour pendant le tracé. Même carte = même décor (tirage déterministe). Un niveau sans cartes de densité peut être converti avec « Activer les cartes de densité » ; les cartes sont ensuite enregistrées dans le zip sous le nom densite_<famille>.png.
+
+## Orientation des objets (v19)
+Un objet sélectionné peut tourner autour de Y (⟲ ⟳), X et Z (boutons « Axe X », « Axe Z », pas de 15°). Par défaut arbres, buissons et rochers suivent la pente du sol ; la case « Ignorer la pente » les garde verticaux. Ces réglages sont stockés dans le champ 10 de l'objet : [inclinaison X, inclinaison Z, ignorer la pente].
+Dans l'onglet Sol, « Voir la poudreuse » affiche la carte de poudreuse en surimpression (éditeur seulement).

@@ -457,15 +457,16 @@ function buildWorld(L){
     const n=P.length/3,ys=new Float32Array(n),hs=new Float32Array(n);let lo=1e9,hi=-1e9;
     for(let i=0;i<n;i++){tv.set(P[i*3],P[i*3+1],P[i*3+2]).multiplyScalar(s).applyQuaternion(q);ys[i]=tv.y;hs[i]=height(x+tv.x,z+tv.z);if(tv.y<lo)lo=tv.y;if(tv.y>hi)hi=tv.y;}
     const cut=lo+0.22*(hi-lo),c=[];for(let i=0;i<n;i++)if(ys[i]<=cut)c.push(hs[i]-ys[i]);c.sort((a,b)=>a-b);return c[Math.floor(c.length*0.3)];}
-  const tn=new THREE.Vector3(),qn=new THREE.Quaternion(),groups=new Map(),rest=[],FLOAT=new Set(["Airplane","Zeppelin","Helicopter"]);
+  const eul=new THREE.Euler(),ALIGN=/^(Rock_[0-9]|Boulder|Rock_Wall|Tree|Bush)/,tn=new THREE.Vector3(),qn=new THREE.Quaternion(),groups=new Map(),rest=[],FLOAT=new Set(["Airplane","Zeppelin","Helicopter"]);
   for(const o of O){const c=SUBST[o[0]]||o[0];if(MODELS[c]){(groups.get(c)||groups.set(c,[]).get(c)).push(o);}else rest.push(o);}
   const OBJC=new Map();   // classe -> {im, items, geo, m, cap} : instances modifiables par l'editeur
   function instY(o,cls,m,x,z,s,r,Q){const rk=/^(Rock_[0-9]|Boulder|Rock_Wall)/.test(cls),dy=o[6]||0;
+    const ex=o[9],tilt=ex&&(ex[0]||ex[1]);
     if(Q)qq.set(Q[0],Q[1],Q[2],Q[3]);   // rotation complete d'origine (inclinaison comprise)
-    else{qq.setFromAxisAngle(Y,r);if(rk){normal(x,z,tn);qn.setFromUnitVectors(Y,tn);qq.premultiply(qn);}}   // sans inclinaison d'origine (decor) : base perpendiculaire a la pente
-    if(MELT&&o[8]!==undefined&&!FLOAT.has(cls))return height(x,z)-o[8]*s+dy;   // EXPERIENCE ?melt=1
+    else{eul.set(ex?ex[0]||0:0,r,ex?ex[1]||0:0,'YXZ');qq.setFromEuler(eul);if(!(ex&&ex[2])&&ALIGN.test(cls)){normal(x,z,tn);qn.setFromUnitVectors(Y,tn);qq.premultiply(qn);}}   // rochers, arbres, buissons : perpendiculaires au sol (sauf option « ignorer la pente »)   // sans inclinaison d'origine (decor) : base perpendiculaire a la pente
+    if(MELT&&o[8]!=null&&!FLOAT.has(cls))return height(x,z)-o[8]*s+dy;   // EXPERIENCE ?melt=1
     if(FLOAT.has(cls)||cls.startsWith("Banner_"))return o[2]+dy;
-    if(Q||rk||cls.startsWith("Arch_"))return seat(m,x,z,s,qq)+dy;   // pose reelle du modele tourne : ses points les plus bas epousent le terrain
+    if(Q||rk||tilt||cls.startsWith("Arch_"))return seat(m,x,z,s,qq)+dy;   // pose reelle du modele tourne : ses points les plus bas epousent le terrain
     const g=groundLow(m,x,z,s,r);return g-(m.b[1]>0.2&&!cls.startsWith("Valo_Tolppa")?m.b[1]*s:0)+dy;}
   function instSet(C,o,i,noCol){
     const cls=C.cls,m=C.m,x=o[1],z=o[3],s=o[4]||1,r=o[5],Q=o[7],y=instY(o,cls,m,x,z,s,r,Q);
@@ -574,11 +575,12 @@ const n=new THREE.Vector3(),hd=new THREE.Vector3(),lat=new THREE.Vector3(),f=new
 const BLACK1="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4XmNgAAAAAgAB3p6PvwAAAABJRU5ErkJggg==";
 function gdTex(q,near){const t=new THREE.DataTexture(q.d,q.w,q.h,THREE.RGBAFormat);t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=near?THREE.NearestFilter:THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;return t;}
 /* cartes de materiaux modifiees dans l'editeur (L.gd : splat RVB, mask, pw, tous en RGBA 8 bits a la meme resolution) : texturees et utilisees par la physique */
-function useGD(L,U){const g=L.gd;U.tSplat={value:gdTex(g.splat)};U.tMask={value:gdTex(g.mask,true)};U.tPw={value:gdTex(g.pw)};MATS={span:[W*C,H*C],sp:g.splat,mk:g.mask,pw:g.pw};}
+function useGD(L,U){const g=L.gd,set=(k,t)=>{if(U[k])U[k].value=t;else U[k]={value:t};};set('tSplat',gdTex(g.splat));set('tMask',gdTex(g.mask,true));set('tPw',gdTex(g.pw));MATS={span:[W*C,H*C],sp:g.splat,mk:g.mask,pw:g.pw};}
 const HEAT1=()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;};
 const EDMAT={
   heat(q,hex,k){if(!groundU)return;if(q){const t=gdTex(q);groundU.tHeat.value=t;}groundU.uHeatCol.value.setHex(hex);groundU.uHeatK.value=k;},
   heatTouch(){if(groundU)groundU.tHeat.value.needsUpdate=true;},
+  heatPw(on){if(!groundU)return;if(on){groundU.tHeat.value=groundU.tPw.value;groundU.uHeatCol.value.setHex(0x5ad2ff);groundU.uHeatK.value=1.4;}else groundU.uHeatK.value=0;},
   heatK(k){if(groundU)groundU.uHeatK.value=k;},
   get ready(){return !!groundU;},
   get hasGround(){return !!(Lv&&Lv.ground);},
@@ -997,9 +999,10 @@ function updateCamera(dt){
   camera.position.copy(cp);
   look.set(S.p.x+Math.sin(camYaw)*cm.la,S.p.y+1.3,S.p.z+Math.cos(camYaw)*cm.la);camera.lookAt(look);
   const fov=66+Math.min(sp,40)*0.45;if(Math.abs(camera.fov-fov)>0.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
-  sky.position.copy(camera.position);stars.position.copy(camera.position);if(skyBox.mesh)skyBox.mesh.position.copy(camera.position);
-  tmp.copy(sun.position).normalize().multiplyScalar(3500).add(camera.position);sunDisc.position.copy(tmp);sunDisc.lookAt(camera.position);sunDisc.scale.setScalar(mood==="night"?90:mood==="sunset"?200:150);
+  followSky();
 }
+function followSky(){sky.position.copy(camera.position);stars.position.copy(camera.position);if(skyBox.mesh)skyBox.mesh.position.copy(camera.position);
+  tmp.copy(sun.position).normalize().multiplyScalar(3500).add(camera.position);sunDisc.position.copy(tmp);sunDisc.lookAt(camera.position);sunDisc.scale.setScalar(mood==="night"?90:mood==="sunset"?200:150);}
 
 /* ================= son (WebAudio, synthese : aucun fichier) ================= */
 const AU={ctx:null,on:true};
@@ -1209,7 +1212,7 @@ function frame(now){
   for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pAge[i]=Math.min(1,1-pLife[i]/pMax[i]);pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;pVel[i*3+1]-=24*dt;if(pLife[i]<=0||(pVel[i*3+1]<0&&pPos[i*3+1]<height(pPos[i*3],pPos[i*3+2])+0.02))pPos[i*3+1]=-9999,pLife[i]=0;}}
   pg.attributes.position.needsUpdate=true;pg.attributes.aAge.needsUpdate=true;pg.attributes.aVel.needsUpdate=true;PU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];
   if(!window.__hold){updateRider(dt);updateCamera(dt);}audioUpdate();hud();
-  if(window.__edit&&window.__edit.on)window.__edit.frame(dt);updateLights(now/1000);camera.updateMatrixWorld();snowFrame(dt);renderer.render(scene,camera);requestAnimationFrame(frame);
+  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);camera.updateMatrixWorld();snowFrame(dt);renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 setRider();
 let start="alpine_easy";try{const s=localStorage.getItem("sb_level");if(LIST.some(l=>l[0]===s))start=s;}catch(e){}

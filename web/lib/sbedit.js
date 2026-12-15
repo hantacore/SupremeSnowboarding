@@ -9,7 +9,7 @@ const E=window.__edit={on:false};
 const $=id=>document.getElementById(id);
 let A=null,TH=null,curL=null,sel=null,grab=null,look=false,yaw=0,pitch=0,speed=40,dirty=false,lastSave=0,undo=[],redo=[],coal=null;
 const K={},pos={x:0,y:0,z:0},ray=null;
-let mode="obj",TB={tool:"up",size:24,force:3,mforce:5,mat:"neige"},TR={tool:"path",sel:null,drag:null,width:14,auto:true,g:null,edited:false,tex:null},trkDirty=false,popDirty=false,DN={layer:0,tool:"paint",val:80,decor:true,map:true},stroke=null,ov=null,GD=null,GD0=null;
+let mode="obj",TB={tool:"up",size:24,force:3,mforce:5,mat:"neige"},TR={tool:"path",sel:null,drag:null,width:14,auto:true,g:null,edited:false,tex:null},trkDirty=false,popDirty=false,showPw=true,DN={layer:0,tool:"paint",val:80,decor:true,map:true},stroke=null,ov=null,GD=null,GD0=null;
 let raycaster=null,outline=null,panel=null,mouse={x:0,y:0},locked=false,exported=true,draftInfo=null;
 
 /* ---------- interface ---------- */
@@ -31,7 +31,7 @@ function ui(){
   panel.addEventListener("pointerdown",e=>e.stopPropagation());panel.addEventListener("wheel",e=>e.stopPropagation());
   panel.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t)act(t.dataset.a,t,e);});
   panel.addEventListener("input",e=>{const t=e.target;if(t.id==="edsz"){TB.size=+t.value;$("edszv").textContent=Math.round(TB.size)+" m";}else if(t.id==="edde"){DN.val=+t.value;$("eddv").textContent=DN.val+" %";}else if(t.id==="edw"){TR.width=+t.value;$("edwv").textContent=TR.width+" m";}else if(t.id==="edfo"){TB[mode==="ter"?"force":"mforce"]=+t.value;$("edfov").textContent=(+t.value).toFixed(1);}});
-  panel.addEventListener("change",e=>{if(e.target.id==="eddec"){DN.decor=e.target.checked;A.obj.setGenVisible(DN.decor);}if(e.target.id==="eddmap"){DN.map=e.target.checked;heatShow();}if(e.target.id==="edw"&&TR.auto)genPiste();if(e.target.id==="edauto"){TR.auto=e.target.checked;if(TR.auto)genPiste();}if(e.target.id==="edfile")importFile(e.target.files[0]);});
+  panel.addEventListener("change",e=>{if(e.target.id==="edns"&&sel)noSlope(sel,e.target.checked);if(e.target.id==="edpw"){showPw=e.target.checked;A.mat.heatPw(showPw);}if(e.target.id==="eddec"){DN.decor=e.target.checked;A.obj.setGenVisible(DN.decor);}if(e.target.id==="eddmap"){DN.map=e.target.checked;heatShow();}if(e.target.id==="edw"&&TR.auto)genPiste();if(e.target.id==="edauto"){TR.auto=e.target.checked;if(TR.auto)genPiste();}if(e.target.id==="edfile")importFile(e.target.files[0]);});
 }
 function f1(v){return (+v).toFixed(1);}
 function render(){
@@ -60,6 +60,7 @@ function render(){
     h+=`<h4>Pinceau de matériau</h4><div class="mats">${MATS.map((m,i)=>`<button data-a="mt_${m.id}" class="${TB.mat===m.id?"on":""}" title="touche ${i+1}"><i style="background:#${m.col.toString(16).padStart(6,"0")}"></i>${m.name}</button>`).join("")}</div>
     <div>Taille <span class="v" id="edszv">${Math.round(TB.size)} m</span></div><input type="range" id="edsz" min="2" max="120" step="1" value="${TB.size}">
     <div>Force <span class="v" id="edfov">${(+TB.mforce).toFixed(1)}</span></div><input type="range" id="edfo" min="0.5" max="20" step="0.1" value="${TB.mforce}">
+    <div class="row"><label style="cursor:pointer"><input type="checkbox" id="edpw" ${showPw?"checked":""}> Voir la poudreuse (éditeur seulement)</label></div>
     <div class="k">Même pinceau rond estompé que le relief. Clic gauche maintenu : peindre ; touches 1 à 8 : choisir le matériau. « Auto » rend le sol à la règle automatique (selon la pente). Les matériaux agissent aussi sur le jeu (adhérence, glace, poudreuse).</div>`;
   } else if(mode==="ter"){
     h+=`<h4>Pinceau de relief</h4><div class="row tabs"><button data-a="t_up" class="${TB.tool==="up"?"on":""}" title="touche +">▲ Lever</button><button data-a="t_dn" class="${TB.tool==="dn"?"on":""}" title="touche −">▼ Baisser</button><button data-a="t_sm" class="${TB.tool==="sm"?"on":""}" title="touche L">≈ Lisser</button></div>
@@ -71,6 +72,8 @@ function render(){
   if(o)h+=`<div class="sel"><b>${o[0]}</b><br><span class="k">x ${f1(o[1])}  z ${f1(o[3])}  altitude ${(o[6]>=0?"+":"")+f1(o[6]||0)} m  échelle ${(+o[4]||1).toFixed(2)}${o[7]?"":"  rot "+Math.round(((o[5]%(2*Math.PI))+2*Math.PI)%(2*Math.PI)*180/Math.PI)+"°"}</span></div>
    <div class="row"><button data-a="grab">Déplacer (G)</button><button data-a="dup">Dupliquer (↵)</button><button data-a="del" class="warn">Supprimer</button></div>
    <div class="row"><button data-a="rotm">⟲</button><button data-a="rotp">⟳</button><button data-a="sm">Taille −</button><button data-a="sp">Taille +</button></div>
+   <div class="row"><button data-a="rxm" title="incliner autour de l'axe X">Axe X ⟲</button><button data-a="rxp">Axe X ⟳</button><button data-a="rzm" title="incliner autour de l'axe Z">Axe Z ⟲</button><button data-a="rzp">Axe Z ⟳</button></div>
+   <div class="row"><label style="cursor:pointer"><input type="checkbox" id="edns" ${o[9]&&o[9][2]?"checked":""}> Ignorer la pente</label><button data-a="rflat">Remettre droit</button></div>
    <div class="row"><button data-a="up">▲ Monter (R)</button><button data-a="dn">▼ Descendre (F)</button><button data-a="alt0">Au sol</button></div>`;
   else h+=`<div class="k">Clic gauche sur un objet pour le sélectionner.</div>`;
   const names=A.obj.models().sort();
@@ -157,6 +160,9 @@ function listAdd(o){if(!A.L.objects.includes(o))A.L.objects.push(o);}
 function listDel(o){const i=A.L.objects.indexOf(o);if(i>=0)A.L.objects.splice(i,1);}
 function doDelete(o){if(!o)return;if(o._g){return;}const rec={type:"del",o,at:A.L.objects.indexOf(o),s:snap(o)};A.obj.remove(o);listDel(o);if(sel===o)sel=null;push(rec);render();}
 function modify(o,key,fn){if(o._g){return;}const before=snap(o);fn(o);A.obj.update(o);push({type:"mod",o,before,after:snap(o),key});render();}
+function tiltObj(o,ax,d){modify(o,"tilt",o=>{if(o[7]){const q=new TH.Quaternion(o[7][0],o[7][1],o[7][2],o[7][3]);q.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(ax===0?1:0,0,ax===1?1:0),d));o[7]=[q.x,q.y,q.z,q.w];}else{const e=(o[9]||[0,0,0]).slice();e[ax]=(e[ax]||0)+d;o[9]=e;if(o[7]===undefined)o[7]=0;if(o[8]===undefined)o[8]=null;}});}
+function flatObj(o){modify(o,"tilt",o=>{if(o[9]){const e=o[9].slice();e[0]=e[1]=0;o[9]=e;}});}
+function noSlope(o,v){modify(o,"tilt",o=>{const e=(o[9]||[0,0,0]).slice();e[2]=v?1:0;o[9]=e;if(o[7]===undefined)o[7]=0;if(o[8]===undefined)o[8]=null;});}
 function rotate(o,dr){modify(o,"rot",o=>{if(o[7]){const q=new TH.Quaternion(o[7][0],o[7][1],o[7][2],o[7][3]);q.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(0,1,0),dr));o[7]=[q.x,q.y,q.z,q.w];}else o[5]=(o[5]||0)+dr;});}
 const STEP=ev=>ev&&ev.shiftKey?2:0.25;
 function lift(o,d,abs){modify(o,"alt",o=>{o[6]=abs?0:Math.round(((o[6]||0)+d)*100)/100;});}
@@ -379,8 +385,8 @@ function paint(dt){
   T.refresh(x0,z0,x1,z1);}
 function endStroke(){const S=stroke;stroke=null;if(S&&S.mat){endStrokeMat(S);return;}if(S&&S.dens){endStrokeDens(S);return;}if(!S||!S.before.size)return;const T=A.ter,n=S.before.size,idx=new Int32Array(n),bf=new Float32Array(n),af=new Float32Array(n);let k=0;
   S.before.forEach((v,i)=>{idx[k]=i;bf[k]=v;af[k]=T.hm[i];k++;});push({type:"ter",idx,before:bf,after:af});reseat(S.x0,S.z0,S.x1,S.z1);render();}
-function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){trkHide();TR.drag=null;if(trkDirty)rebuildNow();A.mat.pisteK(1);}if(mode==="dens"){A.mat.heatK(0);A.obj.setGenVisible(false);}mode=m;if(m==="dens"){select(null);if(A.L.pop){genShow();heatShow();}}if(m==="trk"){trkRefresh();A.mat.pisteK(1.8);select(null);}if(m==="ter"||m==="mat"){grab=null;bar("");select(null);}if(m!=="ter"&&m!=="mat")hideOverlay();render();
-  if(m==="mat")matInit().then(ok=>{if(!ok&&mode==="mat")setMode("obj");else render();});}
+function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){trkHide();TR.drag=null;if(trkDirty)rebuildNow();A.mat.pisteK(1);}if(mode==="mat")A.mat.heatK(0);if(mode==="dens"){A.mat.heatK(0);A.obj.setGenVisible(false);}mode=m;if(m==="dens"){select(null);if(A.L.pop){genShow();heatShow();}}if(m==="trk"){trkRefresh();A.mat.pisteK(1.8);select(null);}if(m==="ter"||m==="mat"){grab=null;bar("");select(null);}if(m!=="ter"&&m!=="mat")hideOverlay();render();
+  if(m==="mat")matInit().then(ok=>{if(!ok&&mode==="mat")setMode("obj");else{if(ok&&mode==="mat")A.mat.heatPw(showPw);render();}});}
 
 /* ---------- actions du panneau ---------- */
 function act(a,t,ev){
@@ -389,6 +395,7 @@ function act(a,t,ev){
   else if(a==="m_dens")setMode("dens");else if(a==="d_conv"){convPop();genShow();heatShow();render();}else if(a.startsWith("dl_")){DN.layer=+a.slice(3);heatShow();render();}else if(a.startsWith("dt_")){DN.tool=a.slice(3);render();}
   else if(a.startsWith("k_")){const k=a.slice(2);if(k==="gen"){genPiste();A.toast("Piste régénérée",1200);}else if(k==="clr"){clrPiste();}else{TR.tool=k;TR.sel=null;trkRefresh();render();}}else if(a==="t_up"||a==="t_dn"||a==="t_sm"){TB.tool=a.slice(2);render();}
   else if(a==="grab")startGrab(sel);else if(a==="dup")dupObj();else if(a==="del")doDelete(sel);
+  else if(a==="rxm"&&sel)tiltObj(sel,0,-Math.PI/12);else if(a==="rxp"&&sel)tiltObj(sel,0,Math.PI/12);else if(a==="rzm"&&sel)tiltObj(sel,1,-Math.PI/12);else if(a==="rzp"&&sel)tiltObj(sel,1,Math.PI/12);else if(a==="rflat"&&sel)flatObj(sel);
   else if(a==="rotp"&&sel)rotate(sel,Math.PI/12);else if(a==="rotm"&&sel)rotate(sel,-Math.PI/12);
   else if(a==="up"&&sel)lift(sel,STEP(ev));else if(a==="dn"&&sel)lift(sel,-STEP(ev));else if(a==="alt0"&&sel)lift(sel,0,true);
   else if(a==="sp"&&sel)scale(sel,1.1);else if(a==="sm"&&sel)scale(sel,1/1.1);
