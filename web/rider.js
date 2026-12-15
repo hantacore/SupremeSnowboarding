@@ -285,7 +285,7 @@ function propMat(THREE,m,opt){
   const flat=()=>new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:0,specular:0x000000});
   if(!(m.uv&&SB.ptex))return flat();
   SB._pt=SB._pt||{};const nm=Math.max(...m.g.map(x=>x[0]))+1,out=[];
-  for(let i=0;i<nm;i++){const k=m.tx&&m.tx[i],u=k&&SB.ptex[k];
+  for(let i=0;i<nm;i++){const k=m.tx&&m.tx[i],u=k&&(SB.ptex[k]||(k==="ground_textures/snow00"&&SB.tex&&SB.tex.ground_snow));   // les arches utilisent la texture de neige du sol (ground_snow)
     if(!u){out.push(flat());continue;}
     let t=SB._pt[k];if(!t){t=SB._pt[k]=new THREE.TextureLoader().load(u);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;}
     const al=u.startsWith("data:image/png")||/\.png(\?|$)/i.test(u);

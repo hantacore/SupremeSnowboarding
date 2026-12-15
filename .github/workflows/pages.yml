@@ -25,12 +25,25 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment3.outputs.page_url || steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
+      # Le deploiement echouait par intermittence (« Found 0 artifact(s) » juste apres l'envoi) : l'API des artefacts n'est pas
+      # toujours a jour immediatement. On attend un peu, puis on retente une fois si besoin.
+      - name: Attendre la disponibilite de l'artefact
+        run: sleep 20
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Nouvelle tentative de deploiement
+        if: steps.deployment.outcome == 'failure'
+        id: deployment2
+        run: sleep 45
+      - name: Deploiement (2e tentative)
+        if: steps.deployment.outcome == 'failure'
+        id: deployment3
         uses: actions/deploy-pages@v4
