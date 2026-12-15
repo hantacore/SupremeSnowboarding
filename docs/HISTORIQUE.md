@@ -12,7 +12,7 @@ Dernier état publié : artefact « Supreme Snowboarding - proto web v14 ». Les
 
 ## Rendu
 - Neige qui tombe en volume (touche L : arrêt, légère, normale, forte), teintée par l'ambiance.
-- Ciels HD pour Alpine Day (faces 4096 px), Forest Day (4096 px) et Village Day (2048 px, JPEG qualité 92, netteté et grain légers).
+- Ciels HD pour Alpine Day (faces 2048 px, nouvelle prise de vue du 15/12 ; la précédente, en 4096 px, est conservée hors dépôt), Forest Day (4096 px) et Village Day (2048 px, JPEG qualité 92, netteté et grain légers).
 - Éclairage de Village de jour corrigé (plus de saturation).
 - Particules de la planche : système à ombrage personnalisé, taille croissante et opacité décroissante avec l'âge, formes irrégulières, bords très flous, étirement selon la vitesse, teinte suivant l'ambiance (table `PMOOD`). Émises depuis le bord de la planche avec une vitesse liée à la vitesse du joueur et à la force du virage. Quantité fonction de la vitesse et de la neige (peu sur glace, maximum en poudreuse).
 - Trace dans la poudreuse : largeur divisée par 4.
