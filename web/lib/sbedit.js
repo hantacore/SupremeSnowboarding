@@ -9,7 +9,7 @@ const E=window.__edit={on:false};
 const $=id=>document.getElementById(id);
 let A=null,TH=null,curL=null,sel=null,grab=null,look=false,yaw=0,pitch=0,speed=40,dirty=false,lastSave=0,undo=[],redo=[],coal=null;
 const K={},pos={x:0,y:0,z:0},ray=null;
-let mode="obj",TB={tool:"up",size:24,force:3,mforce:5,mat:"neige"},TR={tool:"path",sel:null,drag:null,width:14,auto:true,g:null,edited:false,tex:null},trkDirty=false,stroke=null,ov=null,GD=null,GD0=null;
+let mode="obj",TB={tool:"up",size:24,force:3,mforce:5,mat:"neige"},TR={tool:"path",sel:null,drag:null,width:14,auto:true,g:null,edited:false,tex:null},trkDirty=false,popDirty=false,DN={layer:0,tool:"paint",val:80,decor:true,map:true},stroke=null,ov=null,GD=null,GD0=null;
 let raycaster=null,outline=null,panel=null,mouse={x:0,y:0},locked=false,exported=true,draftInfo=null;
 
 /* ---------- interface ---------- */
@@ -30,15 +30,25 @@ function ui(){
   const b=document.createElement("div");b.id="edb";document.body.appendChild(b);
   panel.addEventListener("pointerdown",e=>e.stopPropagation());panel.addEventListener("wheel",e=>e.stopPropagation());
   panel.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t)act(t.dataset.a,t,e);});
-  panel.addEventListener("input",e=>{const t=e.target;if(t.id==="edsz"){TB.size=+t.value;$("edszv").textContent=Math.round(TB.size)+" m";}else if(t.id==="edw"){TR.width=+t.value;$("edwv").textContent=TR.width+" m";}else if(t.id==="edfo"){TB[mode==="mat"?"mforce":"force"]=+t.value;$("edfov").textContent=(+t.value).toFixed(1);}});
-  panel.addEventListener("change",e=>{if(e.target.id==="edw"&&TR.auto)genPiste();if(e.target.id==="edauto"){TR.auto=e.target.checked;if(TR.auto)genPiste();}if(e.target.id==="edfile")importFile(e.target.files[0]);});
+  panel.addEventListener("input",e=>{const t=e.target;if(t.id==="edsz"){TB.size=+t.value;$("edszv").textContent=Math.round(TB.size)+" m";}else if(t.id==="edde"){DN.val=+t.value;$("eddv").textContent=DN.val+" %";}else if(t.id==="edw"){TR.width=+t.value;$("edwv").textContent=TR.width+" m";}else if(t.id==="edfo"){TB[mode==="ter"?"force":"mforce"]=+t.value;$("edfov").textContent=(+t.value).toFixed(1);}});
+  panel.addEventListener("change",e=>{if(e.target.id==="eddec"){DN.decor=e.target.checked;A.obj.setGenVisible(DN.decor);}if(e.target.id==="eddmap"){DN.map=e.target.checked;heatShow();}if(e.target.id==="edw"&&TR.auto)genPiste();if(e.target.id==="edauto"){TR.auto=e.target.checked;if(TR.auto)genPiste();}if(e.target.id==="edfile")importFile(e.target.files[0]);});
 }
 function f1(v){return (+v).toFixed(1);}
 function render(){
   if(!panel||!E.on)return;const L=A.L,gen=(L._gen||[]).length,o=sel;
   let h=`<h3>Éditeur</h3><div class="k">${L.name||L.id} — ${L.objects.length} objets${gen?` + ${gen} générés (masqués)`:""}${dirty?" — modifié":""}</div>`;
-  h+=`<div class="row tabs"><button data-a="m_obj" class="${mode==="obj"?"on":""}">Objets</button><button data-a="m_ter" class="${mode==="ter"?"on":""}">Relief</button><button data-a="m_mat" class="${mode==="mat"?"on":""}">Sol</button><button data-a="m_trk" class="${mode==="trk"?"on":""}">Piste</button></div>`;
-  if(mode==="trk"){const c=ctrlOf(),n=c.length;let len=0;for(let i=1;i<n;i++)len+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);
+  h+=`<div class="row tabs"><button data-a="m_obj" class="${mode==="obj"?"on":""}">Objets</button><button data-a="m_ter" class="${mode==="ter"?"on":""}">Relief</button><button data-a="m_mat" class="${mode==="mat"?"on":""}">Sol</button><button data-a="m_trk" class="${mode==="trk"?"on":""}">Piste</button><button data-a="m_dens" class="${mode==="dens"?"on":""}">Décor</button></div>`;
+  if(mode==="dens"){const P=A.L.pop;
+    if(!P)h+=`<h4>Cartes de densité</h4><div class="k">Ce niveau utilise les règles automatiques de peuplement (pente, distance à la piste). Pour peindre le décor, ces règles sont converties en cartes de densité modifiables : une carte par famille (sapins, buissons, rochers). Le placement exact des arbres sera tiré à nouveau, avec une répartition équivalente.</div><div class="row"><button data-a="d_conv">Activer les cartes de densité</button></div>`;
+    else{const ly=P.layers;if(DN.layer>=ly.length)DN.layer=0;
+      h+=`<h4>Famille</h4><div class="mats">${ly.map((l,i)=>`<button data-a="dl_${i}" class="${DN.layer===i?"on":""}"><i style="background:#${dcol(i).toString(16).padStart(6,"0")}"></i>${l.name}</button>`).join("")}</div>
+      <h4>Pinceau de densité</h4><div class="row tabs"><button data-a="dt_paint" class="${DN.tool==="paint"?"on":""}">Peindre</button><button data-a="dt_erase" class="${DN.tool==="erase"?"on":""}">Effacer</button><button data-a="dt_smooth" class="${DN.tool==="smooth"?"on":""}">Lisser</button></div>
+      <div>Taille <span class="v" id="edszv">${Math.round(TB.size)} m</span></div><input type="range" id="edsz" min="2" max="120" step="1" value="${TB.size}">
+      <div>Force <span class="v" id="edfov">${(+TB.mforce).toFixed(1)}</span></div><input type="range" id="edfo" min="0.5" max="20" step="0.1" value="${TB.mforce}">
+      <div>Densité visée <span class="v" id="eddv">${DN.val} %</span></div><input type="range" id="edde" min="5" max="100" step="5" value="${DN.val}">
+      <div class="row"><label style="cursor:pointer"><input type="checkbox" id="eddec" ${DN.decor?"checked":""}> Voir le décor généré</label></div><div class="row"><label style="cursor:pointer"><input type="checkbox" id="eddmap" ${DN.map?"checked":""}> Voir la carte de densité</label></div>
+      <div class="k">${(A.L._gen||[]).length} objets générés au total. Le décor se met à jour pendant que vous peignez ; l'arrangement exact est fixé par la carte et le niveau (même carte = même décor). Les objets posés à la main sont respectés. Le niveau est reconstruit en quittant l'éditeur.</div>`;}
+  } else if(mode==="trk"){const c=ctrlOf(),n=c.length;let len=0;for(let i=1;i<n;i++)len+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);
     h+=`<h4>Piste</h4><div class="row tabs"><button data-a="k_path" class="${TR.tool==="path"?"on":""}">Tracé</button><button data-a="k_cp" class="${TR.tool==="cp"?"on":""}">Checkpoints</button></div>
     <div class="row tabs"><button data-a="k_start" class="${TR.tool==="start"?"on":""}">Départ</button><button data-a="k_end" class="${TR.tool==="end"?"on":""}">Arrivée</button></div>
     <div class="k">${n} points de contrôle — ${(len/1000).toFixed(2)} km — ${(A.L.checkpoints||[]).length} checkpoints</div>
@@ -97,8 +107,8 @@ const b64=u=>{const b=new Uint8Array(u.buffer,u.byteOffset,u.byteLength);let s="
 const unb64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
 function terDiff(){const L=A.L;if(!L.hm)return null;const idx=[],val=[];for(let i=0;i<L.hm.length;i++)if(L.hm[i]!==L.hm0[i]){idx.push(i);val.push(L.hm[i]);}
   return idx.length?{n:idx.length,i:b64(new Int32Array(idx)),v:b64(new Float32Array(val))}:null;}
-function saveDraft(){try{const L=A.L;localStorage.setItem(dkey(),JSON.stringify({t:Date.now(),n:L.objects.length,objects:L.objects,noGen:!!L.noGen,ter:terDiff(),mat:matDiff(),trk:TR.edited?tsnap():null}));lastSave=Date.now();dirty=false;}catch(e){A.toast("Brouillon trop gros pour le navigateur : pensez à exporter",2500);dirty=false;}}
-function findDraft(){draftInfo=null;try{const d=JSON.parse(localStorage.getItem(dkey())||"null");if(d&&d.objects)draftInfo={t:d.t,n:d.n,objects:d.objects,noGen:d.noGen,ter:d.ter,mat:d.mat,trk:d.trk};}catch(e){}}
+function saveDraft(){try{const L=A.L;localStorage.setItem(dkey(),JSON.stringify({t:Date.now(),n:L.objects.length,objects:L.objects,noGen:!!L.noGen,ter:terDiff(),mat:matDiff(),trk:TR.edited?tsnap():null,dens:densDiff()}));lastSave=Date.now();dirty=false;}catch(e){A.toast("Brouillon trop gros pour le navigateur : pensez à exporter",2500);dirty=false;}}
+function findDraft(){draftInfo=null;try{const d=JSON.parse(localStorage.getItem(dkey())||"null");if(d&&d.objects)draftInfo={t:d.t,n:d.n,objects:d.objects,noGen:d.noGen,ter:d.ter,mat:d.mat,trk:d.trk,dens:d.dens};}catch(e){}}
 function resetLevelState(){curL=A.L;sel=null;grab=null;undo=[];redo=[];dirty=false;exported=true;lastSave=0;findDraft();render();}
 
 /* ---------- caméra libre ---------- */
@@ -115,7 +125,7 @@ function enter(){
 function leave(skip){
   if(stroke)endStroke();if(look)endLook();E.on=false;window.__hold=false;try{A.obj.setGenVisible(true);}catch(_){}document.body.classList.remove("ed");if(panel)panel.style.display="none";$("edx").style.display="none";bar("");
   if(outline)A.scene.remove(outline);const hp=$("help");if(hp&&E._help!==undefined)hp.style.display=E._help;grab=null;if(ov)A.scene.remove(ov.g),A.scene.remove(ov.l);
-  if(mode==="trk")trkHide();if(!skip&&A.ter&&(A.ter.dirty||trkDirty)){trkDirty=false;A.ter.finalize();A.ter.dirty=false;A.loadLevel(A.L.id);A.mat.pisteK(1);return true;}   // le relief a change : reconstruction complete (piste, anneaux, decor regenere)
+  if(mode==="trk")trkHide();A.mat.heatK(0);mode="obj";if(!skip&&A.ter&&(A.ter.dirty||trkDirty||popDirty)){trkDirty=false;popDirty=false;A.mat.heatK(0);A.ter.finalize();A.ter.dirty=false;A.loadLevel(A.L.id);A.mat.pisteK(1);return true;}   // le relief a change : reconstruction complete (piste, anneaux, decor regenere)
   return false;
 }
 function beginLook(){look=true;try{A.canvas.requestPointerLock();}catch(e){}}
@@ -163,6 +173,7 @@ function dupObj(){if(!sel)return;if(sel._g){return;}const o=sel.slice(0,Math.max
 function reseat(x0,z0,x1,z1){const p=2*A.ter.C+2;for(const o of A.L.objects)if(o[1]>=x0-p&&o[1]<=x1+p&&o[3]>=z0-p&&o[3]<=z1+p)A.obj.update(o);}
 function applyRec(r,dir){ // dir : -1 annuler, +1 refaire
   const L=A.L;
+  if(r.type==="dens"){const l=A.L.pop&&A.L.pop.layers[r.layer];if(l){dprep(l);const a=dir<0?r.before:r.after;for(let k=0;k<r.idx.length;k++){const i=r.idx[k];l.data[i]=a[k];l.hd[i*4]=l.hd[i*4+1]=l.hd[i*4+2]=a[k];}popDirty=true;A.mat.heatTouch();if(mode==="dens")genShow();}return;}
   if(r.type==="trk"){tset(dir<0?r.before:r.after);TR.sel=null;if(mode==="trk")render();return;}
   if(r.type==="mat"){for(const m of r.maps){const a=dir<0?m.before:m.after,tg=m.k==="piste"?A.L.pisteMap:GD[m.k];for(let k=0;k<m.idx.length;k++)tg.v[m.idx[k]]=a[k];}A.mat.touch();A.mat.pisteTouch();return;}
   if(r.type==="ter"){const T=A.ter,arr=dir<0?r.before:r.after;T.init();let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
@@ -188,6 +199,7 @@ async function restore(){const d=draftInfo;if(!d)return;const L=A.L;L.objects=d.
   if(d.ter&&A.ter.init()){const ix=new Int32Array(unb64(d.ter.i)),vl=new Float32Array(unb64(d.ter.v));for(let k=0;k<ix.length;k++)A.ter.write(ix[k],vl[k]);}
   if(d.mat)await applyMatDiff(d.mat);
   if(d.trk){tset(d.trk);}
+  if(d.dens)applyDens(d.dens);
   const rebuilt=leave();if(!rebuilt)A.loadLevel(id);setTimeout(()=>{if(!E.on)enter();markDirty();A.toast("Brouillon restauré",1600);},400);}
 
 /* ---------- sol : materiaux ---------- */
@@ -301,13 +313,33 @@ function genPiste(){if(!ensurePiste())return;const L=A.L,T=A.ter,pm=L.pisteMap,s
     for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const dd=Math.hypot((c+0.5)*sx-p[0],(r+0.5)*sz-p[1]);if(dd>=R)continue;const t=dd/R,w=t<0.6?1:Math.pow(1-(t-0.6)/0.4,2)*(3-2*(1-(t-0.6)/0.4)),v=Math.round(255*w),j=(r*pm.w+c)*4;if(v>d[j])d[j]=d[j+1]=d[j+2]=v;}}
   A.mat.pisteTouch();markDirty();}
 function clrPiste(){const pm=A.L.pisteMap;if(!pm)return;for(let i=0;i<pm.d.length;i+=4)pm.d[i]=pm.d[i+1]=pm.d[i+2]=0;A.mat.pisteTouch();markDirty();}
-function rebuildNow(){if(A.ter.dirty){A.ter.finalize();A.ter.dirty=false;}A.loadLevel(A.L.id);A.obj.setGenVisible(false);trkDirty=false;if(mode==="trk")trkRefresh();}
+function rebuildNow(){if(A.ter.dirty){A.ter.finalize();A.ter.dirty=false;}A.loadLevel(A.L.id);A.obj.setGenVisible(mode==="dens"&&DN.decor);trkDirty=false;if(mode==="trk")trkRefresh();}
 function paintPiste(dt,erase){
   const h=terrainHit();if(!h||!stroke)return;const pm=A.L.pisteMap,T=A.ter,sx=T.W*T.C/pm.w,sz=T.H*T.C/pm.h,R=TB.size,rate=TB.mforce*0.6;
   const c0=Math.max(0,Math.floor((h.x-R)/sx)),c1=Math.min(pm.w-1,Math.ceil((h.x+R)/sx)),r0=Math.max(0,Math.floor((h.z-R)/sz)),r1=Math.min(pm.h-1,Math.ceil((h.z+R)/sz)),rec=stroke.m.piste;
   for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const d=Math.hypot((c+0.5)*sx-h.x,(r+0.5)*sz-h.z);if(d>=R)continue;const a=Math.min(1,rate*dt*FALL(d/R));if(a<=0)continue;const i=r*pm.w+c,j=i*4,b=pm.d[j],t=erase?0:255,df=(t-b)*a;if(Math.abs(df)<0.5)continue;
     if(!rec.has(i))rec.set(i,pm.v[i]);pm.d[j]=pm.d[j+1]=pm.d[j+2]=Math.max(0,Math.min(255,Math.round(b+df)));}
   A.mat.pisteTouch();}
+
+/* ---------- decor : cartes de densite ---------- */
+const DCOL={Sapins:0x3ddc84,Buissons:0xd6e84a,Rochers:0xc9a27a};const dcol=i=>{const l=A.L.pop&&A.L.pop.layers[i];return (l&&DCOL[l.name])||[0xff6ec7,0x6ea8ff,0xffa94d,0x9d8cff][i%4];};
+function dlayer(){const P=A.L.pop;return P&&P.layers[Math.min(DN.layer,P.layers.length-1)];}
+function dprep(l){if(!l.data0)l.data0=l.data.slice();if(!l.hd){l.hd=new Uint8Array(l.mw*l.mh*4);for(let i=0;i<l.data.length;i++){l.hd[i*4]=l.hd[i*4+1]=l.hd[i*4+2]=l.data[i];l.hd[i*4+3]=255;}}}
+function heatShow(){const l=dlayer();if(!l){A.mat.heatK(0);return;}dprep(l);A.mat.heat({w:l.mw,h:l.mh,d:l.hd},dcol(DN.layer),DN.map?1:0);}
+function genShow(){A.obj.regen();A.obj.setGenVisible(DN.decor);}
+function convPop(){const L=A.L;if(L.pop)return;L.pop=SB.pop.autoMaps(L,window.__sb.popEnv(L));L.popConv=true;for(const l of L.pop.layers)dprep(l);popDirty=true;markDirty();}
+let dtimer=0;
+function paintDens(dt){const h=terrainHit(),l=dlayer();if(!h||!stroke||!l)return;dprep(l);const T=A.ter,sx=T.W*T.C/(l.mw-1),sz=T.H*T.C/(l.mh-1),R=TB.size,rate=TB.mforce*0.6,gw=l.mw,gh=l.mh;
+  const c0=Math.max(0,Math.floor((h.x-R)/sx)),c1=Math.min(gw-1,Math.ceil((h.x+R)/sx)),r0=Math.max(0,Math.floor((h.z-R)/sz)),r1=Math.min(gh-1,Math.ceil((h.z+R)/sz)),S=stroke.d,tgt=DN.tool==="paint"?Math.round(DN.val*2.55):0,tmp=[],smooth=DN.tool==="smooth";
+  if(smooth)for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){let a=0,n=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=Math.max(0,Math.min(gh-1,r+dr)),cc=Math.max(0,Math.min(gw-1,c+dc)),wt=dr||dc?1:2;a+=l.data[rr*gw+cc]*wt;n+=wt;}tmp.push(a/n);}
+  let k=0;for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++,k++){const d=Math.hypot(c*sx-h.x,r*sz-h.z);if(d>=R)continue;const a=Math.min(1,rate*dt*FALL(d/R));if(a<=0)continue;const i=r*gw+c,b=l.data[i],t=smooth?tmp[k]:tgt,df=(t-b)*a;
+    if(Math.abs(df)<0.5)continue;const nv=Math.max(0,Math.min(255,Math.round(b+df)));if(nv===b)continue;if(!S.has(i))S.set(i,b);l.data[i]=nv;l.hd[i*4]=l.hd[i*4+1]=l.hd[i*4+2]=nv;}
+  A.mat.heatTouch();stroke.t+=dt;if(stroke.t>0.4){stroke.t=0;genShow();}}
+function endStrokeDens(S){const l=dlayer();if(!l||!S.d.size){return;}const n=S.d.size,idx=new Int32Array(n),bf=new Uint8Array(n),af=new Uint8Array(n);let q=0;S.d.forEach((v,i)=>{idx[q]=i;bf[q]=v;af[q]=l.data[i];q++;});
+  push({type:"dens",layer:DN.layer,idx,before:bf,after:af});popDirty=true;genShow();render();}
+function densDiff(){const P=A.L.pop;if(!P)return null;const out=[];let any=!!A.L.popConv;P.layers.forEach((l,li)=>{if(!l.data0)return;const idx=[],val=[];for(let i=0;i<l.data.length;i++)if(l.data[i]!==l.data0[i]){idx.push(i);val.push(l.data[i]);}if(idx.length){any=true;out.push({li,i:b64(new Int32Array(idx)),v:b64(new Uint8Array(val))});}});
+  return any?{conv:!!A.L.popConv,layers:out}:null;}
+function applyDens(d){if(!d)return;if(d.conv&&!A.L.pop)convPop();const P=A.L.pop;if(!P)return;for(const q of d.layers){const l=P.layers[q.li];if(!l)continue;dprep(l);const ix=new Int32Array(unb64(q.i)),vl=new Uint8Array(unb64(q.v));for(let j=0;j<ix.length;j++){l.data[ix[j]]=vl[j];l.hd[ix[j]*4]=l.hd[ix[j]*4+1]=l.hd[ix[j]*4+2]=vl[j];}}popDirty=true;}
 
 /* ---------- relief : pinceau rond, bords estompes ---------- */
 const RATE=f=>0.55*Math.pow(f,1.6);   // force non lineaire : au maximum (20) ~ 66 m/s au centre contre ~3 m/s a 3
@@ -333,7 +365,7 @@ function setOverlay(x,z,R,color){
   for(let k=0;k<N;k++){const a=k/N*6.2832,px=x+Math.cos(a)*R,pz=z+Math.sin(a)*R;LP[k*3]=px;LP[k*3+1]=A.height(px,pz)+0.45;LP[k*3+2]=pz;}
   ov.g.geometry.attributes.position.needsUpdate=true;ov.l.geometry.attributes.position.needsUpdate=true;ov.g.material.uniforms.uC.value.setHex(color);ov.l.material.color.setHex(color);ov.g.visible=ov.l.visible=true;}
 function hideOverlay(){if(ov)ov.g.visible=ov.l.visible=false;}
-function startStroke(){if(mode==="mat"){if(!GD)return;stroke={mat:true,m:{splat:new Map(),mask:new Map(),pw:new Map(),piste:new Map()}};return;}if(!A.ter.init())return;stroke={before:new Map(),x0:1e9,z0:1e9,x1:-1e9,z1:-1e9};}
+function startStroke(){if(mode==="dens"){if(!dlayer())return;stroke={dens:true,d:new Map(),t:0};return;}if(mode==="mat"){if(!GD)return;stroke={mat:true,m:{splat:new Map(),mask:new Map(),pw:new Map(),piste:new Map()}};return;}if(!A.ter.init())return;stroke={before:new Map(),x0:1e9,z0:1e9,x1:-1e9,z1:-1e9};}
 function paint(dt){
   const h=terrainHit();if(!h||!stroke)return;const T=A.ter,hm=T.hm,W=T.W,H=T.H,C=T.C,R=TB.size;
   const c0=Math.max(0,Math.floor((h.x-R)/C)),c1=Math.min(W-1,Math.ceil((h.x+R)/C)),r0=Math.max(0,Math.floor((h.z-R)/C)),r1=Math.min(H-1,Math.ceil((h.z+R)/C));
@@ -345,15 +377,16 @@ function paint(dt){
     if(nv===hm[i])continue;if(!stroke.before.has(i))stroke.before.set(i,hm[i]);T.write(i,nv);}
   const x0=c0*C,x1=c1*C,z0=r0*C,z1=r1*C;stroke.x0=Math.min(stroke.x0,x0);stroke.x1=Math.max(stroke.x1,x1);stroke.z0=Math.min(stroke.z0,z0);stroke.z1=Math.max(stroke.z1,z1);
   T.refresh(x0,z0,x1,z1);}
-function endStroke(){const S=stroke;stroke=null;if(S&&S.mat){endStrokeMat(S);return;}if(!S||!S.before.size)return;const T=A.ter,n=S.before.size,idx=new Int32Array(n),bf=new Float32Array(n),af=new Float32Array(n);let k=0;
+function endStroke(){const S=stroke;stroke=null;if(S&&S.mat){endStrokeMat(S);return;}if(S&&S.dens){endStrokeDens(S);return;}if(!S||!S.before.size)return;const T=A.ter,n=S.before.size,idx=new Int32Array(n),bf=new Float32Array(n),af=new Float32Array(n);let k=0;
   S.before.forEach((v,i)=>{idx[k]=i;bf[k]=v;af[k]=T.hm[i];k++;});push({type:"ter",idx,before:bf,after:af});reseat(S.x0,S.z0,S.x1,S.z1);render();}
-function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){trkHide();TR.drag=null;if(trkDirty)rebuildNow();A.mat.pisteK(1);}mode=m;if(m==="trk"){trkRefresh();A.mat.pisteK(1.8);select(null);}if(m==="ter"||m==="mat"){grab=null;bar("");select(null);}if(m!=="ter"&&m!=="mat")hideOverlay();render();
+function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){trkHide();TR.drag=null;if(trkDirty)rebuildNow();A.mat.pisteK(1);}if(mode==="dens"){A.mat.heatK(0);A.obj.setGenVisible(false);}mode=m;if(m==="dens"){select(null);if(A.L.pop){genShow();heatShow();}}if(m==="trk"){trkRefresh();A.mat.pisteK(1.8);select(null);}if(m==="ter"||m==="mat"){grab=null;bar("");select(null);}if(m!=="ter"&&m!=="mat")hideOverlay();render();
   if(m==="mat")matInit().then(ok=>{if(!ok&&mode==="mat")setMode("obj");else render();});}
 
 /* ---------- actions du panneau ---------- */
 function act(a,t,ev){
   if(a==="cprev"||a==="cnext"){const n=A.obj.models().sort(),i=Math.max(0,n.indexOf(E.cat||"Tree"))+(a==="cnext"?1:-1);E.cat=n[(i+n.length)%n.length];if($("edcat"))$("edcat").value=E.cat;prevCls=null;return;}
   if(a==="m_obj")setMode("obj");else if(a==="m_ter")setMode("ter");else if(a==="m_mat")setMode("mat");else if(a==="m_trk")setMode("trk");else if(a.startsWith("mt_")){TB.mat=a.slice(3);if(a==="mt_piste"||a==="mt_piste0")ensurePiste();render();}
+  else if(a==="m_dens")setMode("dens");else if(a==="d_conv"){convPop();genShow();heatShow();render();}else if(a.startsWith("dl_")){DN.layer=+a.slice(3);heatShow();render();}else if(a.startsWith("dt_")){DN.tool=a.slice(3);render();}
   else if(a.startsWith("k_")){const k=a.slice(2);if(k==="gen"){genPiste();A.toast("Piste régénérée",1200);}else if(k==="clr"){clrPiste();}else{TR.tool=k;TR.sel=null;trkRefresh();render();}}else if(a==="t_up"||a==="t_dn"||a==="t_sm"){TB.tool=a.slice(2);render();}
   else if(a==="grab")startGrab(sel);else if(a==="dup")dupObj();else if(a==="del")doDelete(sel);
   else if(a==="rotp"&&sel)rotate(sel,Math.PI/12);else if(a==="rotm"&&sel)rotate(sel,-Math.PI/12);
@@ -396,12 +429,12 @@ addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(!E.on||!
 addEventListener("mousedown",e=>{if(!E.on)return;if(e.target!==A.canvas)return;
   if(e.button===2){e.preventDefault();beginLook();}
   else if(e.button===0&&mode==="trk"){mouse.x=e.clientX;mouse.y=e.clientY;trkDown();}
-  else if(e.button===0&&(mode==="ter"||mode==="mat")){mouse.x=e.clientX;mouse.y=e.clientY;startStroke();}
+  else if(e.button===0&&(mode==="ter"||mode==="mat"||mode==="dens")){mouse.x=e.clientX;mouse.y=e.clientY;startStroke();}
   else if(e.button===0){mouse.x=e.clientX;mouse.y=e.clientY;if(grab){const s=E.series;endGrab(true);if(!s)E.series=false;}else{const o=pickObj();select(o);}}},true);
 addEventListener("mouseup",e=>{if(E.on&&e.button===2&&look)endLook();if(E.on&&e.button===0&&stroke)endStroke();if(E.on&&e.button===0&&TR.drag)trkUp();});
 addEventListener("contextmenu",e=>{if(E.on&&e.target===A.canvas)e.preventDefault();});
 addEventListener("wheel",e=>{if(!E.on||e.target!==A.canvas)return;e.preventDefault();const dir=e.deltaY>0?-1:1;
-  if(mode==="ter"||mode==="mat"){const fk=mode==="mat"?"mforce":"force";if(e.shiftKey){TB[fk]=Math.max(0.2,Math.min(20,TB[fk]*(dir>0?1.12:1/1.12)));if($("edfo")){$("edfo").value=TB[fk];$("edfov").textContent=TB[fk].toFixed(1);}}else{TB.size=Math.max(2,Math.min(120,TB.size*(dir>0?1.1:1/1.1)));if($("edsz")){$("edsz").value=TB.size;$("edszv").textContent=Math.round(TB.size)+" m";}}}
+  if(mode==="ter"||mode==="mat"||mode==="dens"){const fk=mode==="ter"?"force":"mforce";if(e.shiftKey){TB[fk]=Math.max(0.2,Math.min(20,TB[fk]*(dir>0?1.12:1/1.12)));if($("edfo")){$("edfo").value=TB[fk];$("edfov").textContent=TB[fk].toFixed(1);}}else{TB.size=Math.max(2,Math.min(120,TB.size*(dir>0?1.1:1/1.1)));if($("edsz")){$("edsz").value=TB.size;$("edszv").textContent=Math.round(TB.size)+" m";}}}
   else if(sel&&!sel._g){if(grab){const o=grab.o;if(e.shiftKey){o[4]=Math.max(0.05,(o[4]||1)*(dir>0?1.06:1/1.06));}else if(o[7]){const q=new TH.Quaternion(o[7][0],o[7][1],o[7][2],o[7][3]);q.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(0,1,0),dir*Math.PI/12));o[7]=[q.x,q.y,q.z,q.w];}else o[5]=(o[5]||0)+dir*Math.PI/12;A.obj.update(o,true);}
     else if(e.shiftKey)scale(sel,dir>0?1.06:1/1.06);else rotate(sel,dir*Math.PI/12);}
   else{speed=Math.max(5,Math.min(400,speed*(dir>0?1.2:1/1.2)));A.toast("Vitesse : "+Math.round(speed)+" m/s",600);}
@@ -416,7 +449,7 @@ E.frame=function(dt){
   pos.x+=(-sy*cp*fx+cy*fz)*sp*dt;pos.z+=(-cy*cp*fx-sy*fz)*sp*dt;pos.y+=(sp2*fx+up)*sp*dt;
   const gx=Math.max(0,Math.min(A.XMAX,pos.x)),gz=Math.max(0,Math.min(A.ZMAX,pos.z));pos.y=Math.max(pos.y,A.height(gx,gz)+1.2);applyCam();
   if(grab){const h=terrainHit();if(h){grab.o[1]=h.x;grab.o[3]=h.z;A.obj.update(grab.o,true);}}
-  if(mode==="ter"||mode==="mat"){const h=(sel=null,terrainHit());if(h){const col=mode==="mat"?MATS.find(q=>q.id===TB.mat).col:TCOL[TB.tool];setOverlay(h.x,h.z,TB.size,col);if(stroke)(mode==="mat"?paintMat:paint)(Math.min(dt,0.05));}else hideOverlay();if(outline)outline.visible=false;}
+  if(mode==="ter"||mode==="mat"||mode==="dens"){const h=(sel=null,terrainHit());if(h){const col=mode==="mat"?MATS.find(q=>q.id===TB.mat).col:mode==="dens"?dcol(DN.layer):TCOL[TB.tool];setOverlay(h.x,h.z,TB.size,col);if(stroke)(mode==="mat"?paintMat:mode==="dens"?paintDens:paint)(Math.min(dt,0.05));}else hideOverlay();if(outline)outline.visible=false;}
   else if(mode==="trk"){if(outline)outline.visible=false;if(TR.drag)trkMove();}
   else updateOutline();
   previewTick(dt);

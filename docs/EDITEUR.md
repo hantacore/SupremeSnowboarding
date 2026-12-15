@@ -33,3 +33,6 @@ Onglet « Sol » : mêmes taille et calque que le relief. Matériaux : Neige, Ro
 ## Piste (v17)
 Onglet « Piste » : Tracé (clic = ajouter à la suite, Maj+clic = insérer, glisser = déplacer, Suppr), Checkpoints, Départ, Arrivée. Le tracé est conservé comme points de contrôle et lissé (spline, un point tous les 8 m environ). Le niveau est reconstruit en quittant l'onglet pour que les anneaux et la progression suivent. Les trajectoires des rivaux restent celles d'origine.
 La carte de piste (piste.png, 2 m par pixel) est générée depuis le tracé (largeur réglable, option « Piste auto ») ou peinte à la main ; elle ne modifie pas la physique.
+
+## Décor et densité (v18)
+Onglet « Décor » : choisir une famille (sapins, buissons, rochers), puis peindre. « Peindre » tire la densité vers la valeur visée, « Effacer » vers 0, « Lisser » adoucit les transitions. Le calque coloré montre la densité ; le décor généré se met à jour pendant le tracé. Même carte = même décor (tirage déterministe). Un niveau sans cartes de densité peut être converti avec « Activer les cartes de densité » ; les cartes sont ensuite enregistrées dans le zip sous le nom densite_<famille>.png.

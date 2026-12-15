@@ -402,12 +402,13 @@ function buildWorld(L){
         uSpan:{value:new THREE.Vector2(W*C,H*C)},uHas:{value:GR?1:0},uSh:{value:new THREE.Vector4(1,0,0,0)}};
       if(GR){U.tSplat={value:lm(GR.splat)};U.tMask=U.tMask||{value:lm(GR.mask)};U.tMask.value.magFilter=THREE.NearestFilter;U.tShA={value:lm(GR.sh)};U.tShB={value:lm(GR.shc)};if(GR.pw)U.tPw={value:lm(GR.pw)};}
       if(L.pisteMap){U.tPiste={value:gdTex(L.pisteMap)};U.uPiste={value:1};}
+      U.tHeat={value:HEAT1()};U.uHeatK={value:0};U.uHeatCol={value:new THREE.Color(0x3ddc84)};
       groundU=U;mat.extensions={derivatives:true};if(L.gd)useGD(L,U);else loadMats(GR,U.uSpan.value);
       mat.onBeforeCompile=sh=>{
         Object.assign(sh.uniforms,U);
         sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aRock;varying float vRock;varying vec2 vTP;").replace("#include <begin_vertex>","#include <begin_vertex>\nvRock=aRock;vTP=position.xz;");
         const gl=(GR?"uniform sampler2D tSplat;uniform sampler2D tMask;uniform sampler2D tShA;uniform sampler2D tShB;":"")+(GR&&GR.pw?"uniform sampler2D tPw;":"");
-        sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\n#ifdef PISTE\nuniform sampler2D tPiste;uniform float uPiste;\n#endif\nuniform sampler2D tSnow;uniform sampler2D tRock;uniform sampler2D tIce;uniform sampler2D tSnow1;uniform sampler2D tPowder;uniform vec2 uSpan;uniform float uHas;uniform vec4 uSh;uniform float uBump;varying float vRock;varying vec2 vTP;float gShade=0.0;float gBump=0.0;const mat2 R37=mat2(0.8,0.6,-0.6,0.8);\n"+
+        sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\n#ifdef PISTE\nuniform sampler2D tPiste;uniform float uPiste;\n#endif\n#ifdef HEAT\nuniform sampler2D tHeat;uniform float uHeatK;uniform vec3 uHeatCol;\n#endif\nuniform sampler2D tSnow;uniform sampler2D tRock;uniform sampler2D tIce;uniform sampler2D tSnow1;uniform sampler2D tPowder;uniform vec2 uSpan;uniform float uHas;uniform vec4 uSh;uniform float uBump;varying float vRock;varying vec2 vTP;float gShade=0.0;float gBump=0.0;const mat2 R37=mat2(0.8,0.6,-0.6,0.8);\n"+
           "vec3 tex2(sampler2D t,vec2 p,float s){vec3 a=texture2D(t,p*s).rgb,b=texture2D(t,R37*p*(s*0.37)+vec2(0.31,0.57)).rgb,m=texture2D(t,vec2(0.5),9.0).rgb+0.02;return a*b/m;}"+gl)
          .replace("#include <map_fragment>",`
           vec2 uvm=vTP/uSpan;
@@ -427,6 +428,9 @@ function buildWorld(L){
           #ifdef PISTE
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.9,0.96,1.08)+vec3(0.03),clamp(texture2D(tPiste,uvm).r*uPiste*0.5,0.0,0.9));   // surcouche de piste : eclaircie legere et froide
           #endif
+          #ifdef HEAT
+          diffuseColor.rgb=mix(diffuseColor.rgb,uHeatCol,clamp(texture2D(tHeat,uvm).r*uHeatK*0.6,0.0,0.7));   // carte de densite (editeur)
+          #endif
           // bump : hauteur tuilee (neige a 2 echelles, roche), estompee avec la distance
           float bd=length(vViewPosition),bf=1.0-smoothstep(25.0,120.0,bd);
           float hs=dot(texture2D(tSnow,vTP*0.9).rgb,vec3(0.333))*0.6+dot(texture2D(tSnow,R37*vTP*0.27).rgb,vec3(0.333))*0.4;
@@ -434,7 +438,7 @@ function buildWorld(L){
           gBump=uBump*bf*(hs*(wsn+ws+0.6*wi+0.5*wp)+hr*wr*1.2);`)
          .replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\n{vec3 vp=-vViewPosition,dpx=dFdx(vp),dpy=dFdy(vp);float hx=dFdx(gBump),hy=dFdy(gBump);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float det=dot(dpx,r1);normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2));}")
          .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );","outgoingLight*=mix(1.0,0.62,clamp(gShade,0.0,1.0));gl_FragColor = vec4( outgoingLight, diffuseColor.a );");
-        if(GR)sh.fragmentShader=(GR.pw?"#define POWDER\n":"")+"#define GROUND_MAP\n"+sh.fragmentShader;if(U.tPiste)sh.fragmentShader="#define PISTE\n"+sh.fragmentShader;};
+        if(GR)sh.fragmentShader=(GR.pw?"#define POWDER\n":"")+"#define GROUND_MAP\n"+sh.fragmentShader;if(U.tPiste)sh.fragmentShader="#define PISTE\n"+sh.fragmentShader;sh.fragmentShader="#define HEAT\n"+sh.fragmentShader;};
       world.add(new THREE.Mesh(g,mat));
     }else world.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));
     TERR={g,pos,nrm,col,rk,NW,NH,cs,sm};
@@ -486,8 +490,10 @@ function buildWorld(L){
   EDOBJ={
     classOf:o=>SUBST[o[0]]||o[0],
     has:cls=>!!MODELS[cls],
-    add(o){const cls=SUBST[o[0]]||o[0];if(!MODELS[cls])return false;let C=OBJC.get(cls)||makeClass(cls,256);if(C.items.length>=C.cap)growClass(C);
-      C.items.push(o);C.im.count=C.items.length;instSet(C,o,C.items.length-1);return true;},
+    add(o,noCol){const cls=SUBST[o[0]]||o[0];if(!MODELS[cls])return false;let C=OBJC.get(cls)||makeClass(cls,256);if(C.items.length>=C.cap)growClass(C);
+      C.items.push(o);C.im.count=C.items.length;instSet(C,o,C.items.length-1,noCol);return true;},
+    regen(){const L=Lv;OBJC.forEach(C=>{const keep=C.items.filter(o=>!o._g);if(keep.length===C.items.length)return;C.items=keep;C.im.count=keep.length;keep.forEach((o,i)=>{o._i=i;instSet(C,o,i,true);});C.im.instanceMatrix.needsUpdate=true;});
+      const gen=scatterDecor(L);gen.forEach(o=>{o._g=1;});L._gen=gen;let n=0;for(const o of gen){if(/^Banner_/.test(o[0]))continue;EDOBJ.add(o,true);n++;}OBJC.forEach(C=>{C.im.instanceMatrix.needsUpdate=true;});return n;},
     remove(o){const C=OBJC.get(SUBST[o[0]]||o[0]);if(!C)return;const i=C.items.indexOf(o);if(i<0)return;if(o._c)o._c.forEach(delCircle);o._c=null;
       const last=C.items.length-1;if(i!==last){C.im.getMatrixAt(last,mtx);C.im.setMatrixAt(i,mtx);const lo=C.items[last];C.items[i]=lo;lo._i=i;}
       C.items.pop();C.im.count=C.items.length;C.im.instanceMatrix.needsUpdate=true;},
@@ -569,7 +575,11 @@ const BLACK1="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptV
 function gdTex(q,near){const t=new THREE.DataTexture(q.d,q.w,q.h,THREE.RGBAFormat);t.flipY=false;t.generateMipmaps=false;t.minFilter=t.magFilter=near?THREE.NearestFilter:THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;return t;}
 /* cartes de materiaux modifiees dans l'editeur (L.gd : splat RVB, mask, pw, tous en RGBA 8 bits a la meme resolution) : texturees et utilisees par la physique */
 function useGD(L,U){const g=L.gd;U.tSplat={value:gdTex(g.splat)};U.tMask={value:gdTex(g.mask,true)};U.tPw={value:gdTex(g.pw)};MATS={span:[W*C,H*C],sp:g.splat,mk:g.mask,pw:g.pw};}
+const HEAT1=()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;};
 const EDMAT={
+  heat(q,hex,k){if(!groundU)return;if(q){const t=gdTex(q);groundU.tHeat.value=t;}groundU.uHeatCol.value.setHex(hex);groundU.uHeatK.value=k;},
+  heatTouch(){if(groundU)groundU.tHeat.value.needsUpdate=true;},
+  heatK(k){if(groundU)groundU.uHeatK.value=k;},
   get ready(){return !!groundU;},
   get hasGround(){return !!(Lv&&Lv.ground);},
   /* installe L.gd ; si le niveau n'avait pas de carte de sol, en cree une (vide = aspect inchange) puis reconstruit */
