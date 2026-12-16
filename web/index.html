@@ -597,7 +597,7 @@ const pathYaw=i=>{const a=path[Math.min(i,path.length-2)],b=path[Math.min(i+4,pa
    Parametres repris de plrgencnf.txt : normal_friction_coeff, player_init_speed, start_push_speed_limit,
    jump_max_load_time, fall_wait_time, jump_move_up. Le reste est une approximation, pas la physique d'origine. */
 const P={mu:0.075,k:0.0095,g:9.81,initSpeed:3.5,pushLimit:9.7,jumpLoad:0.85,fallWait:2.5,jumpUp:0.3,spinScale:1,flipScale:2.5,squatCtl:0.4};
-const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,steer:0,grounded:true,charge:0,fall:0,t:0,running:false,done:false,cp:0,cpOk:0,spin:0,flip:0,flipV:0,grab:0,grabT:0,tuck:0,auto:false,roll:0,tumble:0,skid:0,score:0,cam:0,rank:0,stall:0,bestP:0,wYaw:0,wFlip:0,gH:0,gV:0,yo:0,bk:0,fkLock:false,pivReq:false,pivT:9,fakie:false,upAir:new THREE.Vector3(0,1,0),dwn:0,sw:false,cl:0,gl:[],curG:null,curGT:0,lastFigure:"",cH:0,cV:0,low:false,airRf:1,jumped:false,lF:0,lH:0,lV:0,nH:0,nV:0,pwd:0,icd:0,urd:0,frm:1,sink:0,push:false,trk:null,lastTrk:null,goofy:false};
+const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,steer:0,grounded:true,charge:0,fall:0,t:0,running:false,done:false,cp:0,cpOk:0,pdp:0,spin:0,flip:0,flipV:0,grab:0,grabT:0,tuck:0,auto:false,roll:0,tumble:0,skid:0,score:0,cam:0,rank:0,stall:0,bestP:0,wYaw:0,wFlip:0,gH:0,gV:0,yo:0,bk:0,fkLock:false,pivReq:false,pivT:9,fakie:false,upAir:new THREE.Vector3(0,1,0),dwn:0,sw:false,cl:0,gl:[],curG:null,curGT:0,lastFigure:"",cH:0,cV:0,low:false,airRf:1,jumped:false,lF:0,lH:0,lV:0,nH:0,nV:0,pwd:0,icd:0,urd:0,frm:1,sink:0,push:false,trk:null,lastTrk:null,goofy:false};
 const n=new THREE.Vector3(),hd=new THREE.Vector3(),lat=new THREE.Vector3(),f=new THREE.Vector3(),tmp=new THREE.Vector3();
 
 /* Materiaux du sol (Material_Configs d'origine) : Powder00 = friction 3, enfoncement 0,6 m, poussiere 0,8 ; Snow00 = friction 1 ; Ice00 = friction 0,3.
@@ -720,7 +720,7 @@ function step(dt){
     f.set(Math.sin(S.yaw),0,Math.cos(S.yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();lat.crossVectors(n,hd);
     S.v.addScaledVector(tmp.set(0,-P.g,0).addScaledVector(n,P.g*n.y),dt);
     let vn=S.v.dot(n);if(vn<0)S.v.addScaledVector(n,-vn);
-    {const mt=matAt(S.p.x,S.p.z);S.pwd+=(mt.pw-S.pwd)*Math.min(1,dt*4);S.icd+=(mt.ice-S.icd)*Math.min(1,dt*4);S.urd+=(mt.ur-S.urd)*Math.min(1,dt*4);S.frm+=(mt.fr-S.frm)*Math.min(1,dt*4);}   // poudreuse : friction x3 (Powder00) ; glace : friction x0,3
+    {const mt=matAt(S.p.x,S.p.z);S.pwd+=(mt.pw-S.pwd)*Math.min(1,dt*4);S.pdp=clamp((S.pwd-0.35)/0.45,0,1);S.icd+=(mt.ice-S.icd)*Math.min(1,dt*4);S.urd+=(mt.ur-S.urd)*Math.min(1,dt*4);S.frm+=(mt.fr-S.frm)*Math.min(1,dt*4);}   // poudreuse : friction x3 (Powder00) ; glace : friction x0,3
     S.pushCd=Math.max(0,(S.pushCd||0)-dt);
     {// poussee a l'arret : "haut" = coups de baton / de jambe successifs (un coup par cycle de l'animation start_push), plus forts dans le sens de la pente (jusqu'a 50 km/h), nuls en montee
       const fwd=S.v.dot(hd),lim=PUSH_FLAT+(PUSH_MAX-PUSH_FLAT)*clamp(-hd.y/0.12,0,1);
@@ -1021,7 +1021,7 @@ function updateRider(dt){
   X.crossVectors(up,hd).normalize();mb2.makeBasis(X,up,hd);rider.quaternion.setFromRotationMatrix(mb2);if(S.rb&&!S.grounded)rider.quaternion.copy(S.Qa);if(S.yo)rider.quaternion.multiply(qa.setFromAxisAngle(Y,S.yo));
   if(S.fall>0&&!(R&&R.hasAnim))rider.quaternion.multiply(qa.setFromAxisAngle(ax,S.tumble));
   else if(!S.grounded&&S.flip&&!S.rb)rider.quaternion.multiply(qa.setFromAxisAngle(ax,S.flip));
-  S.pdp=clamp((S.pwd-0.35)/0.45,0,1);S.sink+=((S.grounded&&S.fall<=0?S.pwd*(0.17+0.31*S.pdp)*(1-0.4*clamp(S.v.length()/25,0,1)):0)-S.sink)*Math.min(1,dt*5);   // le surfeur s'enfonce legerement dans la poudreuse
+  S.sink+=((S.grounded&&S.fall<=0?S.pwd*(0.17+0.31*S.pdp)*(1-0.4*clamp(S.v.length()/25,0,1)):0)-S.sink)*Math.min(1,dt*5);   // le surfeur s'enfonce legerement dans la poudreuse
   rider.position.copy(S.p);rider.position.y-=S.sink;trailBuild();
   S.roll+=((-S.steer*0.35)-S.roll)*Math.min(1,dt*8);
   if(R){

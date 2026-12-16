@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v40 (16/12/2026)
+- Correctif v38/v39 : S.pdp (profondeur de poudreuse) n'etait pas initialise a la premiere image -> vitesse NaN, ecran noir et erreur audio. Initialise et calcule avant usage.
+
 ## v39 (16/12/2026)
 - Correctif v38 : ecran noir (erreur de compilation du shader de la trace de planche, vMapUv inexistant dans cette version de three.js).
 
