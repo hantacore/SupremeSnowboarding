@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v53 (16/12/2026)
+- Ghosts : a chaque arrivee, la course est enregistree (20 Hz : position, orientation, miroir/switch, calques d'animation donc grabs, spins, flips, receptions) et sauvegardee dans le navigateur (localStorage "sb_ghosts_<niveau>", ~75 octets par image, 8 ghosts max par niveau, les plus anciens supprimes si le stockage est plein). Le modele (personnage + planche) est celui du debut de la course.
+- Lecture : chaque ghost actif rejoue sa course en boucle (translucide, pastille de couleur, point sur la minimap), de facon independante et non synchronisee avec le joueur ni entre eux ; plusieurs en meme temps possibles. Pendant une chute (ragdoll) le ghost glisse en gardant sa derniere pose.
+- Menu : bouton ghost en haut a gauche : liste (temps, personnage, date), case pour activer/masquer, croix pour supprimer, tout activer / masquer / supprimer.
+- Brouillard volumetrique de l'ambiance Nuageux supprime (retour au brouillard lineaire).
+
 ## v52 (16/12/2026)
 - Telesiege dynamique : une ligne = un depart + une arrivee (level.json : `lifts:[{a:[x,z],b:[x,z],sp,speed,gap}]`). Le moteur place deux gares (modele "Ski Lift", cable retire), des poteaux en ligne droite tous les 40 m (reglable), cale un poteau sur chaque sommet du trace, ajuste leur hauteur pour que les sieges ne touchent jamais le relief, tend le cable par sections entre les poteaux (affaissement) accroche aux roues, et fait circuler des sieges (modele "Chair lift", 4 places) sur la boucle complete (brin montant, tour dans la gare d'arrivee, brin descendant, tour dans la gare de depart) a 5 m/s, un siege tous les 12 m, avec un leger balancement. Collisions : poteaux et murs des gares.
 - Editeur : nouvel onglet "Telesiege" (clic = depart, second clic = arrivee, glisser les marqueurs, Suppr, curseurs ecart poteaux / vitesse / ecart sieges), annuler/refaire, brouillon, export/import zip.
