@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v45 (16/12/2026)
+- Ombres de nuages : supprimees au coucher du soleil, plus claires et moins denses le jour (inchangees en nuageux).
+- Nouveau skybox Forest Night (6 faces fournies).
+
 ## v44 (16/12/2026)
 - Ombres de nuages : taches de 10 a 15 m maximum, qui se deplacent visiblement.
 - Plus de repositionnement automatique quand le joueur est arrete (seule une chute ou une sortie de carte repositionne).

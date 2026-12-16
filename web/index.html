@@ -172,7 +172,7 @@ function setMood(k){
   sunDisc.visible=k!=="cloudy";sunDisc.material.color.setRGB(k==="night"?0.75:1,k==="night"?0.8:k==="sunset"?0.55:0.97,k==="night"?0.95:k==="sunset"?0.3:0.85);
   stars.visible=k==="night";
   applySky(k);
-  if(groundU&&groundU.uCl){groundU.uCl.value.y=({day:0.45,sunset:0.36,cloudy:0.28})[k]||0;groundU.uCl.value.w=k==="cloudy"?0.2:0.12;}
+  if(groundU&&groundU.uCl){groundU.uCl.value.y=({day:0.2,cloudy:0.28})[k]||0;groundU.uClT.value=k==="day"?0.585:0.5;groundU.uCl.value.w=k==="cloudy"?0.2:0.12;}
   if(SHD.data){SHD.dirty=true;SHD.touch=0;shRegen();}
   document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));
   try{localStorage.setItem("sb_mood",k);}catch(e){}
@@ -424,7 +424,7 @@ function buildWorld(L){
       for(let i=0;i<NV;i++){const j=((Math.sin(i*12.9898)*43758.5453)%1+1)%1*0.05-0.025;col[i*3]=col[i*3+1]=col[i*3+2]=1+j;}
       if(SNOWF)for(let r=0;r<NH;r++)for(let c=0;c<NW;c++){const q=snowAt(c*cs,r*cs);if(!q)continue;const i=r*NW+c,ic=q[0],pw=q[1];col[i*3]*=1-0.22*ic+0.07*pw;col[i*3+1]*=1-0.10*ic+0.07*pw;col[i*3+2]*=1+0.04*ic+0.08*pw;}   // glace = plus sombre/bleutee, poudreuse = plus blanche
       const mat=new THREE.MeshPhongMaterial({vertexColors:true,specular:0x000000,shininess:1}),U={uBump:{value:0.1*BUMP},tSnow:{value:lt(TX.ground_snow)},tRock:{value:lt(TX.ground_rock)},tIce:{value:lt(TX.ground_ice||TX.ground_snow)},tSnow1:{value:lt(TX.ground_snow01||TX.ground_snow)},tPowder:{value:lt(TX.ground_powder||TX.ground_snow)},
-        uSpan:{value:new THREE.Vector2(W*C,H*C)},uHas:{value:GR?1:0},uSh:{value:new THREE.Vector4(1,0,0,0)},uCl:{value:new THREE.Vector4(0,0,1/12,0.14)}};
+        uSpan:{value:new THREE.Vector2(W*C,H*C)},uHas:{value:GR?1:0},uSh:{value:new THREE.Vector4(1,0,0,0)},uCl:{value:new THREE.Vector4(0,0,1/12,0.14)},uClT:{value:0.5}};
       if(GR){U.tSplat={value:lm(GR.splat)};U.tMask=U.tMask||{value:lm(GR.mask)};U.tMask.value.magFilter=THREE.NearestFilter;U.tShD={value:shSetup()};if(GR.pw)U.tPw={value:lm(GR.pw)};if(GR.urban){U.tUrban={value:lm(GR.urban)};U.tAsph={value:lt(TX.ground_asphalt||TX.ground_rock)};U.tConc0={value:lt(TX.ground_concrete00||TX.ground_rock)};U.tConc1={value:lt(TX.ground_concrete01||TX.ground_concrete00||TX.ground_rock)};}}
       if(!L.pisteMap&&L.path&&L.path.length>1){L.pisteMap=autoPiste(L);L._autoPiste=true;}   // trace de la piste en jeu (largeur 2 x la trace de la planche), non enregistre dans le niveau
       if(L.pisteMap){U.tPiste={value:gdTex(L.pisteMap)};U.uPiste={value:pisteOn?1:0};const dk=/hard/.test(L.id)?[1,0.18,0.12]:/medium/.test(L.id)?[1,0.58,0.1]:[0.42,0.92,0.1];U.uPisteCol={value:new THREE.Color(dk[0],dk[1],dk[2])};}
@@ -432,7 +432,7 @@ function buildWorld(L){
       mat.onBeforeCompile=sh=>{
         Object.assign(sh.uniforms,U);
         sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aRock;varying float vRock;varying vec2 vTP;").replace("#include <begin_vertex>","#include <begin_vertex>\nvRock=aRock;vTP=position.xz;");
-        const gl=(GR?"uniform sampler2D tSplat;uniform sampler2D tMask;uniform sampler2D tShD;":"")+(GR&&GR.pw?"uniform sampler2D tPw;":"")+"uniform vec4 uCl;float clh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float cln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(clh(i),clh(i+vec2(1.0,0.0)),f.x),mix(clh(i+vec2(0.0,1.0)),clh(i+vec2(1.0,1.0)),f.x),f.y);}float clf(vec2 p){return cln(p)*0.55+cln(p*2.03+7.1)*0.3+cln(p*4.1+3.3)*0.15;}";
+        const gl=(GR?"uniform sampler2D tSplat;uniform sampler2D tMask;uniform sampler2D tShD;":"")+(GR&&GR.pw?"uniform sampler2D tPw;":"")+"uniform vec4 uCl;uniform float uClT;float clh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float cln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(clh(i),clh(i+vec2(1.0,0.0)),f.x),mix(clh(i+vec2(0.0,1.0)),clh(i+vec2(1.0,1.0)),f.x),f.y);}float clf(vec2 p){return cln(p)*0.55+cln(p*2.03+7.1)*0.3+cln(p*4.1+3.3)*0.15;}";
         sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\n#ifdef PISTE\nuniform sampler2D tPiste;uniform float uPiste;uniform vec3 uPisteCol;\n#endif\n#ifdef HEAT\nuniform sampler2D tHeat;uniform float uHeatK;uniform vec3 uHeatCol;\n#endif\n#ifdef URBAN\nuniform sampler2D tUrban;uniform sampler2D tAsph;uniform sampler2D tConc0;uniform sampler2D tConc1;\n#endif\nuniform sampler2D tSnow;uniform sampler2D tRock;uniform sampler2D tIce;uniform sampler2D tSnow1;uniform sampler2D tPowder;uniform vec2 uSpan;uniform float uHas;uniform vec4 uSh;uniform float uBump;varying float vRock;varying vec2 vTP;float gShade=0.0;float gBump=0.0;const mat2 R37=mat2(0.8,0.6,-0.6,0.8);\n"+
           "vec3 tex2(sampler2D t,vec2 p,float s){vec3 a=texture2D(t,p*s).rgb,b=texture2D(t,R37*p*(s*0.37)+vec2(0.31,0.57)).rgb,m=texture2D(t,vec2(0.5),9.0).rgb+0.02;return a*b/m;}"+gl)
          .replace("#include <map_fragment>",`
@@ -469,7 +469,7 @@ function buildWorld(L){
           float hr=dot(rk,vec3(0.333));
           gBump=uBump*bf*(hs*(wsn+ws+0.6*wi+0.5*wp)+hr*wr*1.2);`)
          .replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\n{vec3 vp=-vViewPosition,dpx=dFdx(vp),dpy=dFdy(vp);float hx=dFdx(gBump),hy=dFdy(gBump);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float det=dot(dpx,r1);normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2));}")
-         .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );","outgoingLight*=mix(1.0,0.62,clamp(gShade,0.0,1.0));if(uCl.y>0.001){vec2 cw=vTP*uCl.z+vec2(uCl.x*0.22,uCl.x*0.09);float cc=smoothstep(0.5-uCl.w,0.5+uCl.w,clf(cw));outgoingLight*=1.0-uCl.y*cc;}gl_FragColor = vec4( outgoingLight, diffuseColor.a );");
+         .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );","outgoingLight*=mix(1.0,0.62,clamp(gShade,0.0,1.0));if(uCl.y>0.001){vec2 cw=vTP*uCl.z+vec2(uCl.x*0.22,uCl.x*0.09);float cc=smoothstep(uClT-uCl.w,uClT+uCl.w,clf(cw));outgoingLight*=1.0-uCl.y*cc;}gl_FragColor = vec4( outgoingLight, diffuseColor.a );");
         if(GR)sh.fragmentShader=(GR.pw?"#define POWDER\n":"")+(U.tUrban?"#define URBAN\n":"")+"#define GROUND_MAP\n"+sh.fragmentShader;if(U.tPiste)sh.fragmentShader="#define PISTE\n"+sh.fragmentShader;if(U.tHeat)sh.fragmentShader="#define HEAT\n"+sh.fragmentShader;};
       world.add(new THREE.Mesh(g,mat));
     }else world.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));
