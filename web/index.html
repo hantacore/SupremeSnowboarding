@@ -417,7 +417,7 @@ function buildWorld(L){
           vec2 uvm=vTP/uSpan;
           vec3 sn=tex2(tSnow,vTP,0.1);   // deux echelles (x1 et x0,37), la 2e tournee : les repetitions ne s'alignent plus
           vec3 rk=texture2D(tRock,vTP*0.05).rgb*0.7+texture2D(tRock,R37*vTP*0.4).rgb*0.3;
-          vec3 ic=tex2(tIce,vTP,0.05);vec3 s1=tex2(tSnow1,vTP,0.1);ic=mix(vec3(dot(ic,vec3(0.333))),ic,0.45);s1=mix(vec3(dot(s1,vec3(0.333))),s1,0.45);   // glace et neige01 : teinte bleutee de la texture reduite de moitievec3 pwc=tex2(tPowder,vTP,0.3);
+          vec3 ic=tex2(tIce,vTP,0.05);vec3 s1=tex2(tSnow1,vTP,0.1);ic=mix(vec3(dot(ic,vec3(0.333))),ic,0.45);s1=mix(vec3(dot(s1,vec3(0.333))),s1,0.45); /* glace et neige01 : teinte bleutee reduite de moitie */vec3 pwc=tex2(tPowder,vTP,0.3);
           float wr=vRock,wi=0.0,ws=0.0,wp=0.0;vec3 wu=vec3(0.0);
           #ifdef GROUND_MAP
           if(uHas>0.5){vec3 sp=texture2D(tSplat,uvm).rgb;float pm=texture2D(tMask,uvm).r;wr=mix(vRock,sp.r,pm);wi=sp.g*pm;ws=sp.b*pm;

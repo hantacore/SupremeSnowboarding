@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v30 (16/12/2026)
+- Correctif : en v29, un commentaire inséré dans le shader du sol en désactivait la fin de ligne (compilation GLSL en échec) : plus aucune texture de sol. Corrigé.
+
 ## v29 (16/12/2026)
 - Freinage « bas + virage » nettement renforcé : le ralentissement monte en 1 s environ (au lieu de 3 s) et devient proportionnel à la vitesse.
 - Poussée à l'arrêt (« haut ») : coups successifs synchronisés sur l'animation `start_push` (un coup tous les 0,85 s, +11 km/h chacun, davantage dans la pente). Vitesse plafonnée à 20 km/h à plat et à 50 km/h dans le sens de la pente ; en montée la poussée devient nulle et la gravité freine fortement. L'animation reste jouée tant que la poussée dure (elle était coupée après le premier coup).
