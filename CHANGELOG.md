@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v39 (16/12/2026)
+- Correctif v38 : ecran noir (erreur de compilation du shader de la trace de planche, vMapUv inexistant dans cette version de three.js).
+
 ## v38 (16/12/2026)
 - Editeur : clic droit (sans glisser) pendant la pose d'un objet = annule l'ajout ; changer d'objet (fleches / liste) pendant la pose remplace l'objet en cours.
 - Camera : l'altitude par rapport au sol augmente avec la vitesse (de ~2,8 m a ~11 m en Poursuite vers 90 km/h), elle recule un peu, et reste braquee sur le surfeur.

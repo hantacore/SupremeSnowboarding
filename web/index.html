@@ -652,7 +652,7 @@ function trailInit(){if(TR.mesh||!SB.tex||!SB.tex.snowmark)return;const N=TR.N,g
   const tex=new THREE.TextureLoader().load(SB.tex.snowmark);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;
   const m=new THREE.MeshLambertMaterial({map:tex,color:0xf2f5fa,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});
   m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aA;attribute float aF;varying float vA;varying float vF;").replace("#include <begin_vertex>","#include <begin_vertex>\nvA=aA;vF=aF;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying float vA;varying float vF;").replace("#include <map_fragment>","#include <map_fragment>\ndiffuseColor.a*=vA*0.5;diffuseColor.a*=mix(1.0,smoothstep(0.0,0.75,min(vMapUv.x,1.0-vMapUv.x)*2.0),vF);   /* poudreuse : bords estompes */");};
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying float vA;varying float vF;").replace("#include <map_fragment>","#include <map_fragment>\ndiffuseColor.a*=vA*0.5;diffuseColor.a*=mix(1.0,smoothstep(0.0,0.75,min(vUv.x,1.0-vUv.x)*2.0),vF);   /* poudreuse : bords estompes */");};
   TR.g=g;TR.mesh=new THREE.Mesh(g,m);TR.mesh.frustumCulled=false;TR.mesh.renderOrder=2;scene.add(TR.mesh);}
 function trailAdd(dt){const T=TR;for(const p of T.pts)p.t+=dt;while(T.pts.length&&T.pts[0].t>T.life)T.pts.shift();
   const on=S.grounded&&S.fall<=0&&S.v.length()>1.5;
