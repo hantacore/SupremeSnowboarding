@@ -158,7 +158,7 @@ function applySky(k){
   if(!T){const e=document.createElement("script");e.src="models/sky_"+skyWorld()+"_"+k+".js";e.onload=()=>{if(mood===k)applySky(k);};e.onerror=()=>{sky.visible=true;};document.head.appendChild(e);sky.visible=true;return;}
   if(!skyBox.mesh){const G=SB.skyGeo,g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(G.p,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(G.uv,2));
     for(const [mi,st,n] of G.g)g.addGroup(st,n,mi);skyBox.mesh=new THREE.Mesh(g,[]);skyBox.mesh.scale.setScalar(3000);skyBox.mesh.renderOrder=-10;skyBox.mesh.frustumCulled=false;scene.add(skyBox.mesh);}
-  if(!skyBox.mats[wk])skyBox.mats[wk]=T.map((u,mi)=>{const t=new THREE.TextureLoader().load(u);if(mi>=4){t.center.set(.5,.5);t.rotation=Math.PI;}t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,depthWrite:false,depthTest:false,fog:false});});
+  if(!skyBox.mats[wk])skyBox.mats[wk]=T.map((u,mi)=>{const t=new THREE.TextureLoader().load(u);if(mi>=4){t.repeat.y=-1;t.offset.y=1;}/* haut/bas : miroir vertical (jointures verifiees par calcul) */t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,depthWrite:false,depthTest:false,fog:false});});
   skyBox.mesh.material=skyBox.mats[wk];skyBox.mesh.visible=true;sunDisc.visible=false;stars.visible=false;
 }
 function setMood(k){
@@ -880,7 +880,7 @@ const pts=new THREE.Points(pg,pmat);pts.frustumCulled=false;scene.add(pts);
 function emit(x,y,z,vx,vy,vz,life){const i=pI++%NP;pPos[i*3]=x;pPos[i*3+1]=Math.max(y,height(x,z)+0.12);pPos[i*3+2]=z;pVel[i*3]=vx;pVel[i*3+1]=vy;pVel[i*3+2]=vz;pLife[i]=life;pMax[i]=life;}
 
 /* ---- neige qui tombe : flocons en volume, recycles dans une boite qui suit la camera (touche L : off / legere / normale / forte) ---- */
-const SNOWN=[0,1400,3200,6000],SNCLOUD=2.2,SNOWSZ=[0,0.9,1.0,1.15];let snowLvl=2;try{const v=parseInt(localStorage.getItem("sb_snow"));if(v>=0&&v<=3)snowLvl=v;}catch(e){}
+const SNOWN=[0,1400,3200,6000],SNCLOUD=4,SNOWSZ=[0,0.9,1.0,1.15];let snowLvl=2;try{const v=parseInt(localStorage.getItem("sb_snow"));if(v>=0&&v<=3)snowLvl=v;}catch(e){}
 const SNOWU={uT:{value:0},uC:{value:new THREE.Vector3()},uBox:{value:new THREE.Vector3(56,34,56)},uSize:{value:0.085},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uA:{value:0.9},uWind:{value:new THREE.Vector2(1.2,0.5)}};
 const snowG=new THREE.BufferGeometry(),SNMAX=Math.round(SNOWN[3]*SNCLOUD),snR=new Float32Array(SNMAX*4);for(let i=0;i<snR.length;i++)snR[i]=Math.random();
 snowG.setAttribute("position",new THREE.BufferAttribute(new Float32Array(SNMAX*3),3));snowG.setAttribute("aR",new THREE.BufferAttribute(snR,4));
@@ -894,11 +894,11 @@ const snowM=new THREE.ShaderMaterial({uniforms:SNOWU,transparent:true,depthWrite
 const snowPts=new THREE.Points(snowG,snowM);snowPts.frustumCulled=false;snowPts.renderOrder=5;scene.add(snowPts);
 function snowSet(l){snowLvl=((l%4)+4)%4;snowPts.visible=snowLvl>0;snowG.setDrawRange(0,Math.round(SNOWN[snowLvl]*(mood==="cloudy"?SNCLOUD:1)));SNOWU.uSize.value=0.085*SNOWSZ[snowLvl];try{localStorage.setItem("sb_snow",snowLvl);}catch(e){}}
 snowSet(snowLvl);
-const SNOWMOOD={day:[0.97,0.98,1,0.95],cloudy:[0.9,0.93,1,0.95],sunset:[1,0.82,0.7,0.9],night:[0.78,0.85,1,0.8]};
+const SNOWMOOD={day:[0.97,0.98,1,0.95],cloudy:[0.8,0.86,0.97,1],sunset:[1,0.82,0.7,0.9],night:[0.78,0.85,1,0.8]};
 const PMOOD={day:[0.95,0.97,1],cloudy:[0.8,0.84,0.9],sunset:[0.62,0.3,0.2],night:[0.3,0.38,0.58]};
 function snowFrame(dt){snowG.setDrawRange(0,Math.round(SNOWN[snowLvl]*(mood==="cloudy"?SNCLOUD:1)));{const pm=PMOOD[mood]||PMOOD.day;PU.uCol.value.setRGB(pm[0],pm[1],pm[2]);}   // les particules de la planche suivent la teinte de l'ambiance (crepuscule, nuit...)
   if(!snowPts.visible)return;SNOWU.uT.value+=dt;const f=new THREE.Vector3();camera.getWorldDirection(f);SNOWU.uC.value.copy(camera.position).addScaledVector(f,12);
-  SNOWU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];const m=SNOWMOOD[mood]||SNOWMOOD.day;SNOWU.uCol.value.setRGB(m[0],m[1],m[2]);SNOWU.uA.value=m[3];}
+  SNOWU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];const m=SNOWMOOD[mood]||SNOWMOOD.day;SNOWU.uCol.value.setRGB(m[0],m[1],m[2]);SNOWU.uA.value=m[3];SNOWU.uSize.value=0.085*SNOWSZ[snowLvl]*(mood==="cloudy"?1.4:1);}
 function spark(p,v){const i=pI++%NP;pPos[i*3]=p.x;pPos[i*3+1]=p.y+0.1;pPos[i*3+2]=p.z;pVel[i*3]=v.x*0.2+(Math.random()-.5)*2;pVel[i*3+1]=1+Math.random()*2;pVel[i*3+2]=v.z*0.2+(Math.random()-.5)*2;pLife[i]=0.7;}
 const up=new THREE.Vector3(),X=new THREE.Vector3(),mb2=new THREE.Matrix4(),qa=new THREE.Quaternion(),ax=new THREE.Vector3(1,0,0);
 /* ---- animations d'origine (.skl) : machine d'etats du surfeur ----
