@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v52 (16/12/2026)
+- Telesiege dynamique : une ligne = un depart + une arrivee (level.json : `lifts:[{a:[x,z],b:[x,z],sp,speed,gap}]`). Le moteur place deux gares (modele "Ski Lift", cable retire), des poteaux en ligne droite tous les 40 m (reglable), cale un poteau sur chaque sommet du trace, ajuste leur hauteur pour que les sieges ne touchent jamais le relief, tend le cable par sections entre les poteaux (affaissement) accroche aux roues, et fait circuler des sieges (modele "Chair lift", 4 places) sur la boucle complete (brin montant, tour dans la gare d'arrivee, brin descendant, tour dans la gare de depart) a 5 m/s, un siege tous les 12 m, avec un leger balancement. Collisions : poteaux et murs des gares.
+- Editeur : nouvel onglet "Telesiege" (clic = depart, second clic = arrivee, glisser les marqueurs, Suppr, curseurs ecart poteaux / vitesse / ecart sieges), annuler/refaire, brouillon, export/import zip.
+- Modeles et textures : models/lift.js + textures/objects/lift__*.png (tools/build_lift.py). Credits : gare "Ski Lift" par grimren13, poteau "ski lift pole", siege issu de "Chair lift" (Sketchfab, CC-BY-NC-4.0, usage non commercial).
+
 ## v51 (16/12/2026)
 - Ambiance Nuageux : vrai brouillard en nappes. Le moteur integre la densite de bancs de nuages (bruit 3D en coordonnees monde, ~150-300 m) le long de chaque rayon de vue : on traverse des passages nuageux a tres faible visibilite (quelques dizaines de metres), entre des zones degagees ; leger voile de distance conserve.
 - Oiseaux : 2 groupes seulement sur Alpine (haute altitude), inchange ailleurs.

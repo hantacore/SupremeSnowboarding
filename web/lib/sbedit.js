@@ -30,14 +30,14 @@ function ui(){
   const b=document.createElement("div");b.id="edb";document.body.appendChild(b);
   panel.addEventListener("pointerdown",e=>e.stopPropagation());panel.addEventListener("wheel",e=>e.stopPropagation());
   panel.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t)act(t.dataset.a,t,e);});
-  panel.addEventListener("input",e=>{const t=e.target;if(t.id==="edsz"){TB.size=+t.value;$("edszv").textContent=Math.round(TB.size)+" m";}else if(t.id==="edde"){DN.val=+t.value;$("eddv").textContent=DN.val+" %";}else if(t.id==="edw"){TR.width=+t.value;$("edwv").textContent=TR.width+" m";}else if(t.id==="edfo"){TB[mode==="ter"?"force":"mforce"]=+t.value;$("edfov").textContent=(+t.value).toFixed(1);}});
-  panel.addEventListener("change",e=>{if(e.target.id==="edns"&&sel)noSlope(sel,e.target.checked);if(e.target.id==="edpw"){showPw=e.target.checked;A.mat.heatPw(showPw);}if(e.target.id==="eddec"){DN.decor=e.target.checked;A.obj.setGenVisible(DN.decor);}if(e.target.id==="eddmap"){DN.map=e.target.checked;heatShow();}if(e.target.id==="edw"&&TR.auto)genPiste();if(e.target.id==="edauto"){TR.auto=e.target.checked;if(TR.auto)genPiste();}if(e.target.id==="edfile")importFile(e.target.files[0]);});
+  panel.addEventListener("input",e=>{const t=e.target;if(t.id==="edsz"){TB.size=+t.value;$("edszv").textContent=Math.round(TB.size)+" m";}else if(t.id==="edde"){DN.val=+t.value;$("eddv").textContent=DN.val+" %";}else if(t.id==="edw"){TR.width=+t.value;$("edwv").textContent=TR.width+" m";}else if(t.id==="edlsp"){$("edlspv").textContent=t.value+" m";}else if(t.id==="edlsd"){$("edlsdv").textContent=t.value+" m/s";}else if(t.id==="edlgp"){$("edlgpv").textContent=t.value+" m";}else if(t.id==="edfo"){TB[mode==="ter"?"force":"mforce"]=+t.value;$("edfov").textContent=(+t.value).toFixed(1);}});
+  panel.addEventListener("change",e=>{if(e.target.id==="edns"&&sel)noSlope(sel,e.target.checked);if(e.target.id==="edpw"){showPw=e.target.checked;A.mat.heatPw(showPw);}if(e.target.id==="eddec"){DN.decor=e.target.checked;A.obj.setGenVisible(DN.decor);}if(e.target.id==="eddmap"){DN.map=e.target.checked;heatShow();}if(e.target.id==="edw"&&TR.auto)genPiste();if(e.target.id==="edauto"){TR.auto=e.target.checked;if(TR.auto)genPiste();}if(e.target.id==="edfile")importFile(e.target.files[0]);if(e.target.id==="edlsp")lfParam("sp",+e.target.value);if(e.target.id==="edlsd")lfParam("speed",+e.target.value);if(e.target.id==="edlgp")lfParam("gap",+e.target.value);});
 }
 function f1(v){return (+v).toFixed(1);}
 function render(){
   if(!panel||!E.on)return;const L=A.L,gen=(L._gen||[]).length,o=sel;
   let h=`<h3>Éditeur</h3><div class="k">${L.name||L.id} — ${L.objects.length} objets${gen?` + ${gen} générés (masqués)`:""}${dirty?" — modifié":""}</div>`;
-  h+=`<div class="row tabs"><button data-a="m_obj" class="${mode==="obj"?"on":""}">Objets</button><button data-a="m_ter" class="${mode==="ter"?"on":""}">Relief</button><button data-a="m_mat" class="${mode==="mat"?"on":""}">Sol</button><button data-a="m_trk" class="${mode==="trk"?"on":""}">Piste</button><button data-a="m_dens" class="${mode==="dens"?"on":""}">Décor</button></div>`;
+  h+=`<div class="row tabs"><button data-a="m_obj" class="${mode==="obj"?"on":""}">Objets</button><button data-a="m_ter" class="${mode==="ter"?"on":""}">Relief</button><button data-a="m_mat" class="${mode==="mat"?"on":""}">Sol</button><button data-a="m_trk" class="${mode==="trk"?"on":""}">Piste</button><button data-a="m_dens" class="${mode==="dens"?"on":""}">Décor</button><button data-a="m_lft" class="${mode==="lft"?"on":""}">Télésiège</button></div>`;
   if(mode==="dens"){const P=A.L.pop;
     if(!P)h+=`<h4>Cartes de densité</h4><div class="k">Ce niveau utilise les règles automatiques de peuplement (pente, distance à la piste). Pour peindre le décor, ces règles sont converties en cartes de densité modifiables : une carte par famille (sapins, buissons, rochers). Le placement exact des arbres sera tiré à nouveau, avec une répartition équivalente.</div><div class="row"><button data-a="d_conv">Activer les cartes de densité</button></div>`;
     else{const ly=P.layers;if(DN.layer>=ly.length)DN.layer=0;
@@ -49,6 +49,14 @@ function render(){
       <div class="row"><label style="cursor:pointer"><input type="checkbox" id="eddec" ${DN.decor?"checked":""}> Voir le décor généré</label></div><div class="row"><label style="cursor:pointer"><input type="checkbox" id="eddmap" ${DN.map?"checked":""}> Voir la carte de densité</label></div>
       <div class="k">100 % = densité maximale, soit deux fois la densité standard ; 50 % = densité standard. Taille des arbres et buissons : 0,7x à 1,3x.</div>
       <div class="k">${(A.L._gen||[]).length} objets générés au total. Le décor se met à jour pendant que vous peignez ; l'arrangement exact est fixé par la carte et le niveau (même carte = même décor). Les objets posés à la main sont respectés. Le niveau est reconstruit en quittant l'éditeur.</div>`;}
+  } else if(mode==="lft"){const ls=A.L.lifts||[],cur=LF.sel&&ls[LF.sel.i];
+    h+=`<h4>Télésièges</h4><div class="k">${ls.length} ligne${ls.length>1?"s":""}. Clic sur le sol : poser le départ, puis un second clic : poser l'arrivée (80 m minimum). Glisser un marqueur (vert = départ, rouge = arrivée) : le déplacer ; Suppr : supprimer la ligne sélectionnée. Le moteur place les poteaux en ligne droite, cale un poteau sur chaque sommet, ajuste leur hauteur au relief et fait circuler les sièges.${LF.pend?" <b>Départ posé : cliquez pour l'arrivée.</b>":""}</div>`;
+    if(ls.length)h+=`<div class="mats">${ls.map((d,i)=>{const l=Math.round(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]));return `<button data-a="lf_${i}" class="${LF.sel&&LF.sel.i===i?"on":""}">Ligne ${i+1} — ${l} m</button>`;}).join("")}</div>`;
+    if(cur){const pl=A.liftPlan(cur);h+=`<h4>Ligne ${LF.sel.i+1}</h4><div class="k">${pl?pl.nseg-1+" poteaux, "+pl.N+" sièges, boucle de "+Math.round(pl.Ll)+" m":"ligne trop courte"}</div>
+    <div>Écart entre poteaux <span class="v" id="edlspv">${cur.sp||40} m</span></div><input type="range" id="edlsp" min="25" max="80" step="1" value="${cur.sp||40}">
+    <div>Vitesse <span class="v" id="edlsdv">${cur.speed||5} m/s</span></div><input type="range" id="edlsd" min="1" max="10" step="0.5" value="${cur.speed||5}">
+    <div>Écart entre sièges <span class="v" id="edlgpv">${cur.gap||12} m</span></div><input type="range" id="edlgp" min="6" max="30" step="1" value="${cur.gap||12}">
+    <div class="row"><button data-a="lf_del" class="warn">Supprimer la ligne</button></div>`;}
   } else if(mode==="trk"){const c=ctrlOf(),n=c.length;let len=0;for(let i=1;i<n;i++)len+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);
     h+=`<h4>Piste</h4><div class="row tabs"><button data-a="k_path" class="${TR.tool==="path"?"on":""}">Tracé</button><button data-a="k_cp" class="${TR.tool==="cp"?"on":""}">Checkpoints</button></div>
     <div class="row tabs"><button data-a="k_start" class="${TR.tool==="start"?"on":""}">Départ</button><button data-a="k_end" class="${TR.tool==="end"?"on":""}">Arrivée</button></div>
@@ -113,9 +121,9 @@ const b64=u=>{const b=new Uint8Array(u.buffer,u.byteOffset,u.byteLength);let s="
 const unb64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
 function terDiff(){const L=A.L;if(!L.hm)return null;const idx=[],val=[];for(let i=0;i<L.hm.length;i++)if(L.hm[i]!==L.hm0[i]){idx.push(i);val.push(L.hm[i]);}
   return idx.length?{n:idx.length,i:b64(new Int32Array(idx)),v:b64(new Float32Array(val))}:null;}
-function saveDraft(){try{const L=A.L;localStorage.setItem(dkey(),JSON.stringify({t:Date.now(),n:L.objects.length,objects:L.objects,noGen:!!L.noGen,ter:terDiff(),mat:matDiff(),trk:TR.edited?tsnap():null,dens:densDiff()}));lastSave=Date.now();dirty=false;}catch(e){A.toast("Brouillon trop gros pour le navigateur : pensez à exporter",2500);dirty=false;}}
-function findDraft(){draftInfo=null;try{const d=JSON.parse(localStorage.getItem(dkey())||"null");if(d&&d.objects)draftInfo={t:d.t,n:d.n,objects:d.objects,noGen:d.noGen,ter:d.ter,mat:d.mat,trk:d.trk,dens:d.dens};}catch(e){}}
-function resetLevelState(){curL=A.L;sel=null;grab=null;undo=[];redo=[];dirty=false;exported=true;lastSave=0;findDraft();render();}
+function saveDraft(){try{const L=A.L;localStorage.setItem(dkey(),JSON.stringify({t:Date.now(),n:L.objects.length,objects:L.objects,lifts:L.lifts||[],noGen:!!L.noGen,ter:terDiff(),mat:matDiff(),trk:TR.edited?tsnap():null,dens:densDiff()}));lastSave=Date.now();dirty=false;}catch(e){A.toast("Brouillon trop gros pour le navigateur : pensez à exporter",2500);dirty=false;}}
+function findDraft(){draftInfo=null;try{const d=JSON.parse(localStorage.getItem(dkey())||"null");if(d&&d.objects)draftInfo={t:d.t,n:d.n,objects:d.objects,lifts:d.lifts,noGen:d.noGen,ter:d.ter,mat:d.mat,trk:d.trk,dens:d.dens};}catch(e){}}
+function resetLevelState(){curL=A.L;LF.sel=null;LF.pend=null;sel=null;grab=null;undo=[];redo=[];dirty=false;exported=true;lastSave=0;findDraft();render();}
 
 /* ---------- caméra libre ---------- */
 function applyCam(){const c=A.camera;c.rotation.order="YXZ";c.rotation.set(pitch,yaw,0);c.position.set(pos.x,pos.y,pos.z);}
@@ -131,7 +139,7 @@ function enter(){
 function leave(skip){
   if(stroke)endStroke();if(look)endLook();E.on=false;window.__hold=false;try{A.obj.setGenVisible(true);}catch(_){}document.body.classList.remove("ed");if(panel)panel.style.display="none";$("edx").style.display="none";bar("");
   if(outline)A.scene.remove(outline);const hp=$("help");if(hp&&E._help!==undefined)hp.style.display=E._help;grab=null;if(ov)A.scene.remove(ov.g),A.scene.remove(ov.l);
-  if(mode==="trk")trkHide();A.mat.heatK(0);mode="obj";if(!skip&&A.ter&&(A.ter.dirty||trkDirty||popDirty)){trkDirty=false;popDirty=false;A.mat.heatK(0);A.ter.finalize();A.ter.dirty=false;A.loadLevel(A.L.id);A.mat.pisteK(1);return true;}   // le relief a change : reconstruction complete (piste, anneaux, decor regenere)
+  if(mode==="trk")trkHide();if(mode==="lft")lfHide();A.mat.heatK(0);mode="obj";if(!skip&&A.ter&&(A.ter.dirty||trkDirty||popDirty)){trkDirty=false;popDirty=false;A.mat.heatK(0);A.ter.finalize();A.ter.dirty=false;A.loadLevel(A.L.id);A.mat.pisteK(1);return true;}   // le relief a change : reconstruction complete (piste, anneaux, decor regenere)
   return false;
 }
 function beginLook(){look=true;try{A.canvas.requestPointerLock();}catch(e){}}
@@ -186,6 +194,7 @@ function reseat(x0,z0,x1,z1){const p=2*A.ter.C+2;for(const o of A.L.objects)if(o
 function applyRec(r,dir){ // dir : -1 annuler, +1 refaire
   const L=A.L;
   if(r.type==="dens"){const l=A.L.pop&&A.L.pop.layers[r.layer];if(l){dprep(l);const a=dir<0?r.before:r.after;for(let k=0;k<r.idx.length;k++){const i=r.idx[k];l.data[i]=a[k];l.hd[i*4]=l.hd[i*4+1]=l.hd[i*4+2]=a[k];}popDirty=true;A.mat.heatTouch();if(mode==="dens")genShow();}return;}
+  if(r.type==="lft"){A.L.lifts=JSON.parse(dir<0?r.before:r.after);LF.sel=null;LF.pend=null;A.liftsRebuild();if(mode==="lft"){lfRefresh();render();}return;}
   if(r.type==="trk"){tset(dir<0?r.before:r.after);TR.sel=null;if(mode==="trk")render();return;}
   if(r.type==="mat"){for(const m of r.maps){const a=dir<0?m.before:m.after,tg=m.k==="piste"?A.L.pisteMap:GD[m.k];for(let k=0;k<m.idx.length;k++)tg.v[m.idx[k]]=a[k];}A.mat.touch();A.mat.pisteTouch();return;}
   if(r.type==="ter"){const T=A.ter,arr=dir<0?r.before:r.after;T.init();let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
@@ -207,7 +216,7 @@ async function doExport(){
   catch(e){A.toast("Export impossible : "+e.message,3000);}
 }
 async function importFile(f){if(!f)return;try{const ab=await f.arrayBuffer();const L=await SB.io.importZip(ab);A.addLevel(L.id,L.name||L.id,L);leave(true);A.loadLevel(L.id);A.toast("Niveau importé : "+(L.name||L.id),2200);}catch(e){A.toast("Import impossible : "+e.message,3500);}}
-async function restore(){const d=draftInfo;if(!d)return;const L=A.L;L.objects=d.objects;L.noGen=d.noGen;draftInfo=null;const id=L.id;
+async function restore(){const d=draftInfo;if(!d)return;const L=A.L;L.objects=d.objects;if(d.lifts)L.lifts=d.lifts;L.noGen=d.noGen;draftInfo=null;const id=L.id;
   if(d.ter&&A.ter.init()){const ix=new Int32Array(unb64(d.ter.i)),vl=new Float32Array(unb64(d.ter.v));for(let k=0;k<ix.length;k++)A.ter.write(ix[k],vl[k]);}
   if(d.mat)await applyMatDiff(d.mat);
   if(d.trk){tset(d.trk);}
@@ -312,6 +321,36 @@ function trkUp(){const d=TR.drag;TR.drag=null;if(!d||!d.moved)return;trkRec(d.be
 function trkDelete(){const s=TR.sel;if(!s)return;const before=tsnap(),L=A.L;
   if(s.k==="ctrl"){const c=ctrlOf();if(c.length<=2){A.toast("Il faut au moins deux points de piste",1500);return;}c.splice(s.i,1);}else L.checkpoints.splice(s.i,1);
   TR.sel=null;trkRec(before);commitTrack(true);}
+/* ---------- telesieges : deux extremites deplacables, poteaux/cable/sieges generes par le moteur (level.json : lifts:[{a,b,sp,speed,gap}]) ---------- */
+const LF={sel:null,drag:null,pend:null,g:null};
+const lfSnap=()=>JSON.stringify(A.L.lifts||[]);
+function lfRec(before){const after=lfSnap();if(before!==after){push({type:"lft",before,after});markDirty();}}
+function lfRebuild(){A.liftsRebuild();lfRefresh();}
+function lfHide(){if(LF.g&&LF.g.parent)A.scene.remove(LF.g);}
+function lfRefresh(){
+  if(!LF.g)LF.g=new TH.Group();if(!LF.g.parent)A.scene.add(LF.g);
+  while(LF.g.children.length){const o=LF.g.children.pop();o.geometry.dispose();}
+  const L=A.L,hy=(x,z)=>A.height(x,z)+1.5,pts=[],cols=[],lp=[];
+  (L.lifts||[]).forEach((d,i)=>{const s=LF.sel&&LF.sel.i===i;
+    for(const k of ["a","b"]){const p=d[k];pts.push([p[0],hy(p[0],p[1])+0.5,p[1]]);cols.push(s&&LF.sel.k===k?[1,1,0.2]:k==="a"?[0.2,1,0.3]:[1,0.25,0.25]);}
+    lp.push(d.a[0],hy(d.a[0],d.a[1]),d.a[1],d.b[0],hy(d.b[0],d.b[1]),d.b[1]);
+    const pl=A.liftPlan(d);if(pl)for(let q=1;q<pl.nseg;q++){const x=pl.px(q),z=pl.pz(q);pts.push([x,A.height(x,z)+3,z]);cols.push([0.8,0.8,1]);}});
+  if(LF.pend){pts.push([LF.pend[0],hy(LF.pend[0],LF.pend[1])+0.5,LF.pend[1]]);cols.push([0.2,1,0.3]);}
+  if(lp.length){const lg=new TH.BufferGeometry();lg.setAttribute("position",new TH.Float32BufferAttribute(lp,3));const ln=new TH.LineSegments(lg,new TH.LineBasicMaterial({color:0xffd24a,depthTest:false,transparent:true,opacity:0.95}));ln.frustumCulled=false;ln.renderOrder=58;LF.g.add(ln);}
+  if(pts.length)LF.g.add(mkPts(pts,cols,12));
+}
+function lfPick(){const cam=A.camera,r=A.canvas.getBoundingClientRect(),mx=locked?r.left+r.width/2:mouse.x,my=locked?r.top+r.height/2:mouse.y;let best=null,bd=18;
+  (A.L.lifts||[]).forEach((d,i)=>{for(const k of ["a","b"]){const p=d[k],v=new TH.Vector3(p[0],A.height(p[0],p[1])+2,p[1]).project(cam);if(v.z>1)continue;const sx=(v.x+1)/2*r.width+r.left,sy=(1-v.y)/2*r.height+r.top,q=Math.hypot(sx-mx,sy-my);if(q<bd){bd=q;best={i,k};}}});return best;}
+function lftDown(){const h=terrainHit(),hit=lfPick(),before=lfSnap();
+  if(hit){LF.sel=hit;LF.pend=null;LF.drag={before,moved:false};lfRefresh();render();return;}
+  if(!h)return;
+  if(LF.pend){if(Math.hypot(h.x-LF.pend[0],h.z-LF.pend[1])<80){A.toast("Ligne trop courte (80 m minimum)",1500);return;}
+    (A.L.lifts=A.L.lifts||[]).push({a:LF.pend,b:[h.x,h.z],sp:40,speed:5,gap:12});LF.pend=null;LF.sel={i:A.L.lifts.length-1,k:"b"};lfRec(before);lfRebuild();render();}
+  else{LF.pend=[h.x,h.z];LF.sel=null;A.toast("Départ posé : cliquez sur le sol pour poser l'arrivée",2200);lfRefresh();render();}}
+function lftMove(){const d=LF.drag,s=LF.sel;if(!d||!s)return;const h=terrainHit();if(!h)return;const L=(A.L.lifts||[])[s.i];if(!L)return;const p=L[s.k];if(p[0]===h.x&&p[1]===h.z)return;p[0]=h.x;p[1]=h.z;d.moved=true;lfRefresh();}
+function lftUp(){const d=LF.drag;LF.drag=null;if(!d||!d.moved)return;lfRec(d.before);lfRebuild();render();}
+function lfDelete(){if(LF.pend){LF.pend=null;lfRefresh();render();return;}const s=LF.sel;if(!s)return;const before=lfSnap();A.L.lifts.splice(s.i,1);LF.sel=null;lfRec(before);lfRebuild();render();}
+function lfParam(key,v){const s=LF.sel,d=s&&(A.L.lifts||[])[s.i];if(!d)return;const before=lfSnap();d[key]=v;lfRec(before);lfRebuild();render();}
 let shiftDown=false;
 addEventListener("keydown",ev=>{if(ev.key==="Shift")shiftDown=true;},true);addEventListener("keyup",ev=>{if(ev.key==="Shift")shiftDown=false;},true);
 /* carte de piste : image a 2 m/pixel (8 bits, canal R), posee en surcouche legere */
@@ -392,13 +431,14 @@ function paint(dt){
   T.refresh(x0,z0,x1,z1);}
 function endStroke(){const S=stroke;stroke=null;if(S&&S.mat){endStrokeMat(S);return;}if(S&&S.dens){endStrokeDens(S);return;}if(!S||!S.before.size)return;const T=A.ter,n=S.before.size,idx=new Int32Array(n),bf=new Float32Array(n),af=new Float32Array(n);let k=0;
   S.before.forEach((v,i)=>{idx[k]=i;bf[k]=v;af[k]=T.hm[i];k++;});push({type:"ter",idx,before:bf,after:af});reseat(S.x0,S.z0,S.x1,S.z1);render();}
-function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){trkHide();TR.drag=null;if(trkDirty)rebuildNow();A.mat.pisteK(1);}if(mode==="mat")A.mat.heatK(0);if(mode==="dens"){A.mat.heatK(0);A.obj.setGenVisible(false);}mode=m;if(m==="dens"){select(null);if(A.L.pop){genShow(true);heatShow();}}if(m==="trk"){trkRefresh();A.mat.pisteK(1.8);select(null);}if(m==="ter"||m==="mat"){grab=null;bar("");select(null);}if(m!=="ter"&&m!=="mat")hideOverlay();render();
+function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){trkHide();TR.drag=null;if(trkDirty)rebuildNow();A.mat.pisteK(1);}if(mode==="mat")A.mat.heatK(0);if(mode==="lft"){lfHide();LF.drag=null;LF.pend=null;}if(mode==="dens"){A.mat.heatK(0);A.obj.setGenVisible(false);}mode=m;if(m==="lft"){LF.sel=null;LF.pend=null;lfRefresh();select(null);}if(m==="dens"){select(null);if(A.L.pop){genShow(true);heatShow();}}if(m==="trk"){trkRefresh();A.mat.pisteK(1.8);select(null);}if(m==="ter"||m==="mat"){grab=null;bar("");select(null);}if(m!=="ter"&&m!=="mat")hideOverlay();render();
   if(m==="mat")matInit().then(ok=>{if(!ok&&mode==="mat")setMode("obj");else{if(ok&&mode==="mat")A.mat.heatPw(showPw);render();}});}
 
 /* ---------- actions du panneau ---------- */
 function act(a,t,ev){
   if(a==="cprev"||a==="cnext"){const n=A.obj.models().sort(),i=Math.max(0,n.indexOf(E.cat||"Tree"))+(a==="cnext"?1:-1);E.cat=n[(i+n.length)%n.length];if($("edcat"))$("edcat").value=E.cat;prevCls=null;swapGrab();return;}
   if(a==="m_obj")setMode("obj");else if(a==="m_ter")setMode("ter");else if(a==="m_mat")setMode("mat");else if(a==="m_trk")setMode("trk");else if(a.startsWith("mt_")){TB.mat=a.slice(3);if(a==="mt_piste"||a==="mt_piste0")ensurePiste();render();}
+  else if(a==="m_lft")setMode("lft");else if(a==="lf_del")lfDelete();else if(a.startsWith("lf_")){LF.sel={i:+a.slice(3),k:"b"};LF.pend=null;lfRefresh();render();}
   else if(a==="m_dens")setMode("dens");else if(a==="d_conv"){convPop();genShow(true);heatShow();render();}else if(a.startsWith("dl_")){DN.layer=+a.slice(3);heatShow();render();}else if(a.startsWith("dt_")){DN.tool=a.slice(3);render();}
   else if(a.startsWith("k_")){const k=a.slice(2);if(k==="gen"){genPiste();A.toast("Piste régénérée",1200);}else if(k==="clr"){clrPiste();}else{TR.tool=k;TR.sel=null;trkRefresh();render();}}else if(a==="t_up"||a==="t_dn"||a==="t_sm"){TB.tool=a.slice(2);render();}
   else if(a==="grab")startGrab(sel);else if(a==="dup")dupObj();else if(a==="del")doDelete(sel);
@@ -424,6 +464,7 @@ E.key=function(e){
   K[e.code]=true;
   if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Backspace"].includes(e.code))e.preventDefault();
   if(mode==="trk"&&(e.code==="Delete"||e.code==="Backspace")){if(!e.repeat)trkDelete();return true;}
+  if(mode==="lft"&&(e.code==="Delete"||e.code==="Backspace")){if(!e.repeat)lfDelete();return true;}
   if(mode==="mat"&&/^Digit[1-9]$/.test(e.code)){TB.mat=MATS[+e.code[5]-1].id;if(!e.repeat)render();return true;}
   if(mode==="ter"){if(e.key==="+"||e.key==="="||e.code==="NumpadAdd"){TB.tool="up";if(!e.repeat)render();return true;}if(e.key==="-"||e.code==="NumpadSubtract"){TB.tool="dn";if(!e.repeat)render();return true;}if(e.code==="KeyL"){TB.tool="sm";if(!e.repeat)render();return true;}}
   if(mode==="obj"&&(e.code==="KeyR"||e.code==="PageUp"||e.code==="KeyF"||e.code==="PageDown")&&sel){const up=e.code==="KeyR"||e.code==="PageUp";const d=(up?1:-1)*(e.shiftKey?2:0.25);if(grab){grab.o[6]=Math.round(((grab.o[6]||0)+d)*100)/100;A.obj.update(grab.o,true);}else lift(sel,d);return true;}
@@ -444,10 +485,11 @@ addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(!E.on||!
 addEventListener("mousedown",e=>{if(!E.on)return;if(e.target!==A.canvas)return;
   if(e.button===2){e.preventDefault();rmove=0;beginLook();}
   else if(e.button===0&&mode==="trk"){mouse.x=e.clientX;mouse.y=e.clientY;trkDown();}
+  else if(e.button===0&&mode==="lft"){mouse.x=e.clientX;mouse.y=e.clientY;lftDown();}
   else if(e.button===0&&(mode==="ter"||mode==="mat"||mode==="dens")){mouse.x=e.clientX;mouse.y=e.clientY;startStroke();}
   else if(e.button===0){mouse.x=e.clientX;mouse.y=e.clientY;if(grab){const s=E.series;endGrab(true);if(!s)E.series=false;}else{const o=pickObj();select(o);}}},true);
 addEventListener("mouseup",e=>{if(E.on&&e.button===2&&look){endLook();if(grab&&rmove<6){endGrab(false);}}   /* clic droit simple (sans glisser) pendant la pose : annule l'ajout */
-  if(E.on&&e.button===0&&stroke)endStroke();if(E.on&&e.button===0&&TR.drag)trkUp();});
+  if(E.on&&e.button===0&&stroke)endStroke();if(E.on&&e.button===0&&TR.drag)trkUp();if(E.on&&e.button===0&&LF.drag)lftUp();});
 addEventListener("contextmenu",e=>{if(E.on&&e.target===A.canvas)e.preventDefault();});
 addEventListener("wheel",e=>{if(!E.on||e.target!==A.canvas)return;e.preventDefault();const dir=e.deltaY>0?-1:1;
   if(mode==="ter"||mode==="mat"||mode==="dens"){const fk=mode==="ter"?"force":"mforce";if(e.shiftKey){TB[fk]=Math.max(0.2,Math.min(20,TB[fk]*(dir>0?1.12:1/1.12)));if($("edfo")){$("edfo").value=TB[fk];$("edfov").textContent=TB[fk].toFixed(1);}}else{TB.size=Math.max(2,Math.min(120,TB.size*(dir>0?1.1:1/1.1)));if($("edsz")){$("edsz").value=TB.size;$("edszv").textContent=Math.round(TB.size)+" m";}}}
@@ -467,6 +509,7 @@ E.frame=function(dt){
   if(grab){const h=terrainHit();if(h){grab.o[1]=h.x;grab.o[3]=h.z;A.obj.update(grab.o,true);}}
   if(mode==="ter"||mode==="mat"||mode==="dens"){const h=(sel=null,terrainHit());if(h){const col=mode==="mat"?MATS.find(q=>q.id===TB.mat).col:mode==="dens"?dcol(DN.layer):TCOL[TB.tool];setOverlay(h.x,h.z,TB.size,col);if(stroke)(mode==="mat"?paintMat:mode==="dens"?paintDens:paint)(Math.min(dt,0.05));}else hideOverlay();if(outline)outline.visible=false;}
   else if(mode==="trk"){if(outline)outline.visible=false;if(TR.drag)trkMove();}
+  else if(mode==="lft"){if(outline)outline.visible=false;if(LF.drag)lftMove();}
   else updateOutline();
   previewTick(dt);
   const t=performance.now();if(dirty&&t-lastSave>8000){saveDraft();const ae=document.activeElement;if(!(ae&&panel.contains(ae)&&/INPUT|SELECT/.test(ae.tagName)))render();}

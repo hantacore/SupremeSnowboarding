@@ -59,3 +59,7 @@ Repères utiles : l'axe vertical du jeu d'origine est inversé (proto Y = −y d
 3. Mode éditeur en vue FPS, ordinateur seulement : déplacer, tourner, supprimer des objets, sculpter la heightmap, peindre les matériaux ; export/import en zip et sauvegarde automatique régulière dans le navigateur.
 4. Heightmaps beaucoup plus grandes (tuiles, niveaux de détail, recentrage du monde) pour l'open world.
 5. Sons d'origine, désassemblage de la loi de commande, menu.
+
+## Credits des modeles 3D
+- Telesiege : gare "Ski Lift" (grimren13), poteau "ski lift pole", siege issu de "Chair lift" - Sketchfab, CC-BY-NC-4.0 (usage non commercial).
+- Oiseaux : "Birds" (Zacxophone, Sketchfab, licence Standard).

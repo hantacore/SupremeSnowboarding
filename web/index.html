@@ -105,6 +105,7 @@ body.touch #mini{top:8px}
 <script src="models/trees2.js"></script>
 <script src="models/trees3.js"></script>
 <script src="models/birds.js"></script>
+<script src="models/lift.js"></script>
 <script>/* textures externes : si le jeu est servi en http(s) et que textures/manifest.json existe (export_textures.py), les fichiers de textures/ remplacent les versions embarquees (remplacables a la main) */
 (function(){if(!/^https?:/.test(location.protocol))return;try{const x=new XMLHttpRequest();x.open("GET","textures/manifest.json?"+Date.now(),false);x.send();if(x.status!==200)return;
   const M=JSON.parse(x.responseText),r="?r="+Date.now(),SB=window.SB;SB.tex=SB.tex||{};SB.ptex=SB.ptex||{};
@@ -297,15 +298,15 @@ function applyLightMood(){
   for(const k of ["halo","flame"]){const {pt,items}=LS[k],a=pt.geometry.attributes.aCol;
     items.forEach((o,i)=>{const c=LT[o.t][lightMood||"n"].c,w=k==="halo"?(o.t===4||o.t===5?0.18:0.85):1;a.array.set([c[0]*w,c[1]*w,c[2]*w],i*3);});a.needsUpdate=true;pt.visible=!!lightMood;}
 }
-const _lq=[];
+const _kq=[];
 function updateLights(tt){
   lightUni.uT.value=tt;lightUni.uPx.value=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));
   if(!LS||!lightMood){for(const l of LP)l.intensity=0;return;}
   const fx=S.p.x+Math.sin(S.yaw)*5,fz=S.p.z+Math.cos(S.yaw)*5,Ls=LS.list;let n=0;
-  _lq.length=0;
-  for(let i=0;i<Ls.length;i++){const o=Ls[i],dx=o.x-fx,dz=o.z-fz,d=dx*dx+dz*dz;if(d>28900)continue;_lq.push([d,i]);}
-  _lq.sort((a,b)=>a[0]-b[0]);
-  for(let k=0;k<LP.length;k++){const l=LP[k],q=_lq[k];if(!q){l.intensity=0;continue;}
+  _kq.length=0;
+  for(let i=0;i<Ls.length;i++){const o=Ls[i],dx=o.x-fx,dz=o.z-fz,d=dx*dx+dz*dz;if(d>28900)continue;_kq.push([d,i]);}
+  _kq.sort((a,b)=>a[0]-b[0]);
+  for(let k=0;k<LP.length;k++){const l=LP[k],q=_kq[k];if(!q){l.intensity=0;continue;}
     const o=Ls[q[1]],T=LT[o.t],C=T[lightMood];l.position.set(o.x,o.y,o.z);l.color.setRGB(C.c[0],C.c[1],C.c[2]);l.distance=T.r;
     l.intensity=Math.min(1,Math.max(0,(170-Math.sqrt(q[0]))/45))*LK*C.i/20*(0.88+0.12*Math.sin(tt*17+o.ph*6.28)*Math.sin(tt*5.3+o.ph*13));}
 }
@@ -585,7 +586,7 @@ function buildWorld(L){
     post(p[0]-cx*14,p[1]+sx*14,5,0x444444,0.2);post(p[0]+cx*14,p[1]-sx*14,5,0x444444,0.2);panel(p[0],p[1],4.6,28,1.2,color,psi);}
   gate(0,0x2faa4a);gate(path.length-2,0xf2f2f2);
   RINGS=[];cpIdx.forEach(i=>makeRing(i));   // checkpoints : anneaux verts semi-transparents a traverser
-  buildLights(L);LDIRTY=false;shRegen();birdsInit(L);
+  liftsBuild(L);buildLights(L);LDIRTY=false;shRegen();birdsInit(L);
   // rivaux
   rivalGroup=new THREE.Group();world.add(rivalGroup);rivals=[];
   const COL=[0xe63946,0x2a9d8f,0xf4a261,0x8e5ee6,0xe9c46a,0x4cc9f0,0xff6fb5,0x9bde59];
@@ -1255,6 +1256,74 @@ function loadLevel(id){
    Au retour de l'editeur (ou a l'export), finalize() requantifie hm vers L.hq (16 bits) en elargissant hmin/hmax si besoin. */
 
 
+/* ================= telesieges : L.lifts=[{a:[x,z],b:[x,z],sp:40,speed:5,gap:12}] ; modeles models/lift.js (gare x2, poteaux, sieges), cable par sections entre les poteaux (affaissement), sieges instancies sur la boucle, poteau cale sur les sommets, hauteur adaptee au relief ================= */
+const LFT={list:[],groups:[],circ:[]};
+function liftsClear(){for(const g of LFT.groups){if(g.parent)g.parent.remove(g);g.traverse(o=>{if(o.geometry&&!o.isInstancedMesh&&o.material&&!Array.isArray(o.material)){o.geometry.dispose();o.material.dispose();}});}LFT.groups=[];LFT.circ.forEach(delCircle);LFT.circ=[];LFT.list=[];}
+function liftsRebuild(){liftsClear();liftsBuild(Lv);}
+function liftPlan(d){
+  const K=SB.lift;if(!K||!d||!d.a||!d.b)return null;
+  const A=d.a,B=d.b,dx=B[0]-A[0],dz=B[1]-A[1],len=Math.hypot(dx,dz);if(len<60)return null;
+  const ux=dx/len,uz=dz/len,phi=Math.atan2(ux,uz),nx=Math.cos(phi),nz=-Math.sin(phi);
+  const g=K.station.half,ze=K.station.zExit,zc=K.station.zBack+g+0.15,cy=K.station.cableY;
+  const hA=(x,z)=>height(clamp(x,0,XMAX),clamp(z,0,ZMAX));
+  const gA=(hA(A[0]-ux*12,A[1]-uz*12)+hA(A[0],A[1])+hA(A[0]+ux*12,A[1]+uz*12))/3,gB=(hA(B[0]-ux*12,B[1]-uz*12)+hA(B[0],B[1])+hA(B[0]+ux*12,B[1]+uz*12))/3;
+  const EA=[A[0]+ux*ze,A[1]+uz*ze],EB=[B[0]-ux*ze,B[1]-uz*ze],L=Math.hypot(EB[0]-EA[0],EB[1]-EA[1]);if(L<20)return null;
+  const sp=d.sp||40,nseg=Math.max(1,Math.round(L/sp)),ss=[0];
+  for(let i=1;i<nseg;i++){let s=L*i/nseg;const w=Math.min(0.38*L/nseg,18),h0=hA(EA[0]+ux*s,EA[1]+uz*s);let best=s,bh=h0;
+    for(let q=-w;q<=w;q+=1.5){const h=hA(EA[0]+ux*(s+q),EA[1]+uz*(s+q));if(h>bh+0.6){bh=h;best=s+q;}}   // sommet sur le trace : le poteau se place en haut
+    ss.push(bh-h0>1.0?best:s);}
+  ss.push(L);for(let i=1;i<nseg;i++)ss[i]=Math.max(ss[i],ss[i-1]+12);for(let i=nseg-1;i>=1;i--)ss[i]=Math.min(ss[i],ss[i+1]-12);
+  const px=i=>EA[0]+ux*ss[i],pz=i=>EA[1]+uz*ss[i],y0=[],yc=[];
+  for(let i=0;i<=nseg;i++){if(i===0){y0.push(gA);yc.push(gA+cy);}else if(i===nseg){y0.push(gB);yc.push(gB+cy);}else{const h=hA(px(i),pz(i))-0.15;y0.push(h);yc.push(h+13.5);}}
+  const sagOf=l=>0.012*l,need=8.5;
+  for(let it=0;it<8;it++){let ch=false;
+    for(let i=0;i<nseg;i++){const l=ss[i+1]-ss[i];for(let q=1;q<=11;q++){const t=q/12,s=ss[i]+l*t,x=EA[0]+ux*s,z=EA[1]+uz*s,y=yc[i]*(1-t)+yc[i+1]*t-4*sagOf(l)*t*(1-t);
+        const gr=Math.max(hA(x,z),hA(x+nx*g,z+nz*g),hA(x-nx*g,z-nz*g)),df=gr+need-y;
+        if(df>0.05){ch=true;if(i>0)yc[i]+=df;if(i+1<nseg)yc[i+1]+=df;}}}
+    for(let i=1;i<nseg;i++){yc[i]=clamp(yc[i],y0[i]+9,y0[i]+30);}
+    if(!ch)break;}
+  const cabY=(i,t)=>yc[i]*(1-t)+yc[i+1]*t-4*sagOf(ss[i+1]-ss[i])*t*(1-t);
+  const strand=k=>{const out=[];for(let i=0;i<nseg;i++){const l=ss[i+1]-ss[i],m=Math.max(2,Math.ceil(l/3));for(let q=(i?1:0);q<=m;q++){const t=q/m,s=ss[i]+l*t;out.push([EA[0]+ux*s+nx*k*g,cabY(i,t),EA[1]+uz*s+nz*k*g]);}}return out;};
+  const stA=gA+cy,stB=gB+cy,CA=[A[0]+ux*zc,A[1]+uz*zc],CB=[B[0]-ux*zc,B[1]-uz*zc];
+  const P=(c,lat,al,y)=>[c[0]+nx*lat+ux*al,y,c[1]+nz*lat+uz*al],loop=[];
+  for(let a=0;a<=18;a++){const th=a/18*Math.PI;loop.push(P(CA,g*Math.cos(th),-g*Math.sin(th),stA));}   // tour de la gare de depart : brin descendant -> brin montant
+  const up=strand(-1);loop.push(P(CA,-g,0,stA),P(EA,-g,0,stA));for(const p of up)loop.push(p);
+  loop.push(P(CB,-g,0,stB));
+  for(let a=0;a<=18;a++){const th=a/18*Math.PI;loop.push(P(CB,-g*Math.cos(th),g*Math.sin(th),stB));}   // tour de la gare d'arrivee
+  loop.push(P(EB,g,0,stB));const dn=strand(1).reverse();for(const p of dn)loop.push(p);loop.push(P(EA,g,0,stA),P(CA,g,0,stA));
+  const cum=[0];for(let i=1;i<loop.length;i++)cum.push(cum[i-1]+Math.hypot(loop[i][0]-loop[i-1][0],loop[i][1]-loop[i-1][1],loop[i][2]-loop[i-1][2]));
+  return {d,N:Math.max(2,Math.floor(cum[cum.length-1]/(d.gap||12))),phi,ux,uz,nx,nz,g,A,B,gA,gB,nseg,ss,y0,yc,px,pz,loop,cum,Ll:cum[cum.length-1],K};
+}
+function liftsBuild(L){
+  LFT.groups=[];LFT.circ=[];LFT.list=[];const K=SB.lift,M0=SB.models||{};if(!K||!L||!L.lifts||!L.lifts.length||!M0.Lift_Station||!M0.Lift_Pole||!M0.Lift_Chair)return;curOwn=LFT.circ;
+  const gs=n=>({geo:SB.propGeo(THREE,M0[n]),mat:SB.propMat(THREE,M0[n])});const S=gs("Lift_Station"),Pl=gs("Lift_Pole"),Ch=gs("Lift_Chair");
+  for(const d of L.lifts){const pl=liftPlan(d);if(!pl)continue;const grp=new THREE.Group();world.add(grp);LFT.groups.push(grp);
+    const st=(p,y,ph)=>{const m=new THREE.Mesh(S.geo,S.mat);m.position.set(p[0],y,p[1]);m.rotation.y=ph;grp.add(m);
+      for(const c of M0.Lift_Station.cc){const co=Math.cos(ph),si=Math.sin(ph);addCircle(p[0]+c[0]*co+c[1]*si,p[1]-c[0]*si+c[1]*co,c[2],"Lift_Station");}};
+    st(pl.A,pl.gA,pl.phi);st(pl.B,pl.gB,pl.phi+Math.PI);
+    for(let i=1;i<pl.nseg;i++){const m=new THREE.Mesh(Pl.geo,Pl.mat),x=pl.px(i),z=pl.pz(i),hp=pl.yc[i]-pl.y0[i];m.position.set(x,pl.y0[i],z);m.rotation.y=pl.phi;m.scale.set(pl.g/K.pole.half,hp/K.pole.cableY,hp/K.pole.cableY);grp.add(m);addCircle(x,z,0.6,"Lift_Pole");}
+    // cable : deux rubans croises le long de la boucle (brins + tours dans les gares)
+    {const pts=pl.loop,n=pts.length,pos=new Float32Array((n-1)*2*12),w=0.06;let k=0;
+      for(let i=0;i<n-1;i++){const a=pts[i],b=pts[i+1];for(const o of [[w,0,0],[0,w,0]]){const ox=o[0]*pl.nx,oz=o[0]*pl.nz,oy=o[1];
+        pos.set([a[0]-ox,a[1]-oy,a[2]-oz,a[0]+ox,a[1]+oy,a[2]+oz,b[0]+ox,b[1]+oy,b[2]+oz,b[0]-ox,b[1]-oy,b[2]-oz],k);k+=12;}}
+      const idx=[];for(let q=0;q<(n-1)*2;q++){const o=q*4;idx.push(o,o+1,o+2,o,o+2,o+3);}
+      const gm=new THREE.BufferGeometry();gm.setAttribute("position",new THREE.BufferAttribute(pos,3));gm.setIndex(idx);const cm=new THREE.Mesh(gm,new THREE.MeshBasicMaterial({color:0x2c2e33,side:THREE.DoubleSide,fog:true}));cm.frustumCulled=false;grp.add(cm);}
+    const N=pl.N,im=new THREE.InstancedMesh(Ch.geo,Ch.mat,N);im.frustumCulled=false;grp.add(im);
+    pl.im=im;pl.sp=d.speed||5;pl.t0=Math.random()*100;LFT.list.push(pl);}
+  curOwn=null;liftsTick(performance.now());
+}
+const _LFq=new THREE.Quaternion(),_LFe=new THREE.Euler(),_LFp=new THREE.Vector3(),_LFs=new THREE.Vector3(1,1,1),_LFm=new THREE.Matrix4();
+function liftsTick(now){
+  if(!LFT.list.length)return;const t=now/1000;
+  for(const pl of LFT.list){const loop=pl.loop,cum=pl.cum,Ll=pl.Ll,N=pl.N,sp=N>0?Ll/N:1;let j=0;
+    for(let i=0;i<N;i++){let s=((t*pl.sp+pl.t0+i*sp)%Ll+Ll)%Ll;   // abscisse sur la boucle
+      while(j>0&&cum[j]>s)j--;while(j<cum.length-2&&cum[j+1]<s)j++;
+      const a=loop[j],b=loop[j+1],l=cum[j+1]-cum[j]||1,u=(s-cum[j])/l,tx=b[0]-a[0],ty=b[1]-a[1],tz=b[2]-a[2],tl=Math.hypot(tx,tz)||1;
+      const yaw=Math.atan2(tx,tz)+(SB.lift.chair.flip?Math.PI:0),pit=-Math.atan2(ty,tl),sw=0.05*Math.sin(t*1.3+i*2.1),sw2=0.035*Math.sin(t*0.9+i*1.7);
+      _LFe.set(pit+sw2,yaw,sw,"YXZ");_LFq.setFromEuler(_LFe);_LFp.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);_LFm.compose(_LFp,_LFq,_LFs);pl.im.setMatrixAt(i,_LFm);}
+    pl.im.count=N;pl.im.instanceMatrix.needsUpdate=true;}
+}
+/* ================= fin telesieges ================= */
 /* ================= oiseaux : groupes en vol libre (modele glTF "Birds", animation de battement cuite en images de sommets, models/birds.js) =================
    quelques groupes en formation en V qui errent au-dessus de la carte (virages lents, planeur / battements), reapparaissent autour du joueur quand ils s'en eloignent ; ?birds=0 les desactive, ?birds=2 double le nombre. */
 const BIRDK=(()=>{try{const v=new URLSearchParams(location.search).get("birds");return v===null||v===""?1:clamp(+v,0,3);}catch(e){return 1;}})();
@@ -1391,7 +1460,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={BRD,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
@@ -1402,7 +1471,7 @@ function frame(now){
   for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pAge[i]=Math.min(1,1-pLife[i]/pMax[i]);pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;pVel[i*3+1]-=24*dt;if(pLife[i]<=0||(pVel[i*3+1]<0&&pPos[i*3+1]<height(pPos[i*3],pPos[i*3+2])+0.02))pPos[i*3+1]=-9999,pLife[i]=0;}}
   pg.attributes.position.needsUpdate=true;pg.attributes.aAge.needsUpdate=true;pg.attributes.aVel.needsUpdate=true;PU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];
   if(!window.__hold){updateRider(dt);updateCamera(dt);}audioUpdate();hud();
-  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);renderer.render(scene,camera);requestAnimationFrame(frame);
+  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 setRider();
 let start="alpine_easy";try{const s=localStorage.getItem("sb_level");if(LIST.some(l=>l[0]===s))start=s;}catch(e){}
