@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v34 (16/12/2026)
+- Skybox Forest Night remplace (cubemap lune, neige et sapins).
+- Projecteurs (Valo_Tolppa / Valo_Tolppa_Big) : lumiere et halo remontes en tete de mat (~20 m), rayon d'eclairage elargi.
+- Sources lumineuses : portee d'activation 50 m -> 170 m avec fondu progressif, on ne les voit plus s'allumer.
+
 ## v33 (16/12/2026)
 - Rampes (Ramp_Snowy / Ramp_Wooden) : correction, la surface des rampes est reellement un sol praticable (tremplin). En v32 elle n'etait pas prise en compte (geometrie indexee mal lue).
 
