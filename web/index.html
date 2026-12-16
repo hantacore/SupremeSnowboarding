@@ -404,7 +404,7 @@ function buildWorld(L){
         uSpan:{value:new THREE.Vector2(W*C,H*C)},uHas:{value:GR?1:0},uSh:{value:new THREE.Vector4(1,0,0,0)}};
       if(GR){U.tSplat={value:lm(GR.splat)};U.tMask=U.tMask||{value:lm(GR.mask)};U.tMask.value.magFilter=THREE.NearestFilter;U.tShA={value:lm(GR.sh)};U.tShB={value:lm(GR.shc)};if(GR.pw)U.tPw={value:lm(GR.pw)};if(GR.urban){U.tUrban={value:lm(GR.urban)};U.tAsph={value:lt(TX.ground_asphalt||TX.ground_rock)};U.tConc0={value:lt(TX.ground_concrete00||TX.ground_rock)};U.tConc1={value:lt(TX.ground_concrete01||TX.ground_concrete00||TX.ground_rock)};}}
       if(!L.pisteMap&&L.path&&L.path.length>1){L.pisteMap=autoPiste(L);L._autoPiste=true;}   // trace de la piste en jeu (largeur 2 x la trace de la planche), non enregistre dans le niveau
-      if(L.pisteMap){U.tPiste={value:gdTex(L.pisteMap)};U.uPiste={value:pisteOn?1:0};const dk=/hard/.test(L.id)?[1,0.18,0.12]:/medium/.test(L.id)?[1,0.58,0.1]:[0.18,0.9,0.32];U.uPisteCol={value:new THREE.Color(dk[0],dk[1],dk[2])};}
+      if(L.pisteMap){U.tPiste={value:gdTex(L.pisteMap)};U.uPiste={value:pisteOn?1:0};const dk=/hard/.test(L.id)?[1,0.18,0.12]:/medium/.test(L.id)?[1,0.58,0.1]:[0.42,0.92,0.1];U.uPisteCol={value:new THREE.Color(dk[0],dk[1],dk[2])};}
       groundU=U;groundMat=mat;mat.customProgramCacheKey=()=>(U.tHeat?'h':'n')+(U.tPiste?'p':'n')+(U.tUrban?'u':'n');mat.extensions={derivatives:true};if(L.gd)useGD(L,U);else loadMats(GR,U.uSpan.value);loadUrb(GR);
       mat.onBeforeCompile=sh=>{
         Object.assign(sh.uniforms,U);
@@ -435,7 +435,7 @@ function buildWorld(L){
           #endif
           diffuseColor.rgb*=gc;
           #ifdef PISTE
-          diffuseColor.rgb=mix(diffuseColor.rgb,uPisteCol,clamp(texture2D(tPiste,uvm).r*uPiste*0.3,0.0,0.34));   // trace de la piste : peinture legere et transparente (vert facile, orange moyen, rouge difficile)
+          diffuseColor.rgb*=mix(vec3(1.0),uPisteCol*1.25,clamp(texture2D(tPiste,uvm).r*uPiste*0.42,0.0,0.45));   // trace de la piste : peinture legere et transparente (vert facile, orange moyen, rouge difficile)
           #endif
           #ifdef HEAT
           diffuseColor.rgb=mix(diffuseColor.rgb,uHeatCol,clamp(texture2D(tHeat,uvm).r*uHeatK*0.6,0.0,0.7));   // carte de densite (editeur)

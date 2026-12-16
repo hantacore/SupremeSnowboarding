@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v28 (16/12/2026)
+- Trace de piste en jeu : la teinte est maintenant multipliée sur la neige (au lieu d'un mélange) et le vert de la piste facile est plus jaune. Sur la neige ombrée, froide et bleutée, l'ancien vert tournait au cyan et donnait des aplats bleus.
+
 ## v27 (16/12/2026)
 - Skybox : les rotations de 180° de la v26 sont retirées ; les faces haut et bas sont maintenant en miroir vertical. La transformation a été choisie par calcul : sur les arêtes communes avec les 4 faces latérales, l'écart de pixels passe de 27 à 0,5 (haut) et de 78 à 12 (bas, texture 256 px).
 - Neige qui tombe par temps nuageux : 4 x plus dense (au lieu de 2,2), flocons 1,4 x plus gros et plus contrastés sur le ciel clair.
