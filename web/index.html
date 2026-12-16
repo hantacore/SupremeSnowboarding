@@ -138,7 +138,7 @@ let renderer;
 C_.fog_pars_vertex="#ifdef USE_FOG\n varying float fogDepth;\n #ifdef FOG_EXP2\n varying vec3 vFW;\n #endif\n#endif";
 C_.fog_vertex="#ifdef USE_FOG\n fogDepth=-mvPosition.z;\n #ifdef FOG_EXP2\n vFW=(vec4(mvPosition.xyz,0.0)*viewMatrix).xyz+cameraPosition;\n #endif\n#endif";
 C_.fog_pars_fragment="#ifdef USE_FOG\n uniform vec3 fogColor;\n varying float fogDepth;\n #ifdef FOG_EXP2\n uniform float fogDensity;\n varying vec3 vFW;\n float fgh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\n float fgn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(fgh(i),fgh(i+vec3(1,0,0)),f.x),mix(fgh(i+vec3(0,1,0)),fgh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fgh(i+vec3(0,0,1)),fgh(i+vec3(1,0,1)),f.x),mix(fgh(i+vec3(0,1,1)),fgh(i+vec3(1,1,1)),f.x),f.y),f.z);}\n #else\n uniform float fogNear;\n uniform float fogFar;\n #endif\n#endif";
-C_.fog_fragment="#ifdef USE_FOG\n #ifdef FOG_EXP2\n float fgm=0.35+1.5*(fgn(vFW*0.011)*0.65+fgn(vFW*0.031+5.3)*0.35);float fgv=exp(-max(vFW.y-cameraPosition.y,0.0)*0.012);float fogFactor=1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth*fgm*fgm*(0.55+0.45*fgv));\n #else\n float fogFactor=smoothstep(fogNear,fogFar,fogDepth);\n #endif\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif";}
+C_.fog_fragment="#ifdef USE_FOG\n #ifdef FOG_EXP2\n float fgm=0.25+1.9*(fgn(vFW*0.011)*0.65+fgn(vFW*0.031+5.3)*0.35);float fgv=exp(-max(vFW.y-cameraPosition.y,0.0)*0.012);float fogFactor=1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth*fgm*fgm*(0.55+0.45*fgv));\n #else\n float fogFactor=smoothstep(fogNear,fogFar,fogDepth);\n #endif\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif";}
 try{renderer=new THREE.WebGLRenderer({canvas:$("c"),antialias:true});}catch(e){fail("WebGL indisponible dans ce navigateur.");return;}
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
 const scene=new THREE.Scene();
@@ -177,7 +177,7 @@ function applySky(k){
 function setMood(k){
   const L=Lv&&Lv.light[k];if(!L)return;mood=k;if(groundU)groundU.uSh.value.set(k==='day'?1:0,k==='sunset'?1:0,k==='night'?1:0,k==='cloudy'?1:0);
   applyLightMood();const m=MOOD[k];skyU.top.value.setHex(m.top);skyU.bot.value.setHex(m.bot);
-  scene.fog=k==="cloudy"?new THREE.FogExp2(m.bot,0.00085):new THREE.Fog(m.bot,350,1900);
+  scene.fog=k==="cloudy"?new THREE.FogExp2(m.bot,0.0019):new THREE.Fog(m.bot,350,1900);
   amb.color.setRGB(...L.amb);amb.intensity=(k==="night"?0.55:1.05)*Math.min(L.ambI,1.0);
   sun.color.setRGB(...L.sun);sun.intensity=(k==="night"?0.5:0.85)*Math.min(L.sunI,1.5);   // plafond : village avait sunI 5.4 / ambI 1.4 (tout blanc)
   sun.position.set(...L.dir).multiplyScalar(300);
@@ -1270,7 +1270,7 @@ function birdsInit(L){
   BRD.grp=new THREE.Group();scene.add(BRD.grp);
   const rnd=rng32(hashStr(L.id)^0xb1d5),nfl=Math.round(4*BIRDK);
   for(let k=0;k<nfl;k++){
-    const nb=3+Math.floor(rnd()*4),fl={x:0,z:0,y:0,psi:rnd()*6.283,v:9+rnd()*5,om:0,omT:0,omC:0,h:45+rnd()*60,gl:0,glT:0,ph:rnd(),birds:[],sc:2+rnd()*0.8};
+    const nb=3+Math.floor(rnd()*4),fl={x:0,z:0,y:0,psi:rnd()*6.283,v:24+rnd()*10,pit:0,loop:null,loopT:8+rnd()*20,om:0,omT:0,omC:0,h:45+rnd()*60,gl:0,glT:0,ph:rnd(),birds:[],sc:2+rnd()*0.8};
     for(let i=0;i<nb;i++){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(dd.n*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute("color",new THREE.BufferAttribute(dd.col,3));g.setIndex(new THREE.BufferAttribute(dd.ix,1));
       const m=new THREE.Mesh(g,BRD.mat);m.frustumCulled=false;m.scale.setScalar(fl.sc);BRD.grp.add(m);
       const r=Math.ceil(i/2),sd=i===0?0:(i%2?1:-1);fl.birds.push({m,ox:sd*r*2.6*fl.sc*0.5+(rnd()-.5)*1.2,oz:-r*2.4*fl.sc*0.5+(rnd()-.5)*1.0,oy:(rnd()-.5)*1.5,ph:rnd(),sp:0.9+rnd()*0.25});}
@@ -1284,15 +1284,21 @@ function birdsTick(now){
     fl.omT-=dt;if(fl.omT<=0){fl.omT=3+Math.random()*6;fl.omC=(Math.random()-.5)*0.5;}
     const edge=Math.min(fl.x,XMAX-fl.x,fl.z,ZMAX-fl.z);if(edge<60){const tp=Math.atan2(XMAX/2-fl.x,ZMAX/2-fl.z);let df=tp-fl.psi;df=Math.atan2(Math.sin(df),Math.cos(df));fl.omC=clamp(df,-0.5,0.5);}
     fl.om+=(fl.omC-fl.om)*Math.min(1,dt*0.8);fl.psi+=fl.om*dt;fl.x+=Math.sin(fl.psi)*fl.v*dt;fl.z+=Math.cos(fl.psi)*fl.v*dt;
-    const ty=height(clamp(fl.x,0,XMAX),clamp(fl.z,0,ZMAX))+fl.h+Math.sin(t*0.2+fl.ph*6)*10;fl.y+=(ty-fl.y)*Math.min(1,dt*0.5);
+    let ahead=0;for(let k=1;k<=4;k++){const hx=clamp(fl.x+Math.sin(fl.psi)*fl.v*1.2*k,0,XMAX),hz=clamp(fl.z+Math.cos(fl.psi)*fl.v*1.2*k,0,ZMAX);ahead=Math.max(ahead,height(hx,hz));}
+    const ty=Math.max(ahead,height(clamp(fl.x,0,XMAX),clamp(fl.z,0,ZMAX)))+fl.h+Math.sin(t*0.3+fl.ph*6)*14;
+    if(fl.loop){const lp=fl.loop;lp.t+=dt;const th=Math.min(1,lp.t/lp.T)*6.2832;fl.pit=th;fl.y+=Math.sin(th)*fl.v*dt*1.1;
+      const hv=Math.cos(th)*0.6+0.4;fl.x+=Math.sin(fl.psi)*fl.v*dt*(hv-1);fl.z+=Math.cos(fl.psi)*fl.v*dt*(hv-1);
+      if(lp.t>=lp.T){fl.loop=null;fl.pit=0;fl.loopT=25+Math.random()*50;}}
+    else{const py=fl.y;fl.y+=(ty-fl.y)*Math.min(1,dt*1.6);const tp=Math.atan2(fl.y-py,fl.v*dt);fl.pit+=(clamp(-tp,-0.6,0.6)-fl.pit)*Math.min(1,dt*3);
+      fl.loopT-=dt;if(fl.loopT<=0&&fl.y-ty>-30&&Math.random()<0.5){fl.loop={t:0,T:4+Math.random()*2};}else if(fl.loopT<=0)fl.loopT=10;}
     fl.glT-=dt;if(fl.glT<=0){fl.glT=2+Math.random()*5;fl.glG=Math.random()<0.4?1:0;}fl.gl+=((fl.glG||0)-fl.gl)*Math.min(1,dt*1.5);
     if(Math.hypot(fl.x-P.x,fl.z-P.z)>800)birdsRespawn(fl,false);
     const cs=Math.cos(fl.psi),sn=Math.sin(fl.psi),bank=clamp(-fl.om*1.4,-0.5,0.5);
     for(const b of fl.birds){
-      b.ph+=dt*b.sp/dd.dur*(1-0.85*fl.gl);const u=((b.ph%1)+1)%1*dd.nf,f0=Math.floor(u)%dd.nf,f1=(f0+1)%dd.nf,w=u-Math.floor(u),n3=dd.n*3,A=dd.F,pos=b.m.geometry.attributes.position.array,go=dd.nf/4*n3,g=fl.gl;
+      b.ph+=dt*b.sp/dd.dur*(1-0.85*fl.gl);const u=((b.ph%1)+1)%1*dd.nf,f0=Math.floor(u)%dd.nf,f1=(f0+1)%dd.nf,w=u-Math.floor(u),n3=dd.n*3,A=dd.F,pos=b.m.geometry.attributes.position.array,go=dd.nf/4*n3,g=fl.loop?0:fl.gl;
       const o0=f0*n3,o1=f1*n3;for(let i=0;i<n3;i++){const v=A[o0+i]*(1-w)+A[o1+i]*w;pos[i]=g>0.01?v*(1-g)+A[go+i]*g:v;}
       b.m.geometry.attributes.position.needsUpdate=true;
-      const lx=b.ox,lz=b.oz;b.m.position.set(fl.x+lx*cs+lz*sn,fl.y+b.oy+Math.sin(t*1.3+b.ph*9)*0.4,fl.z-lx*sn+lz*cs);b.m.rotation.set(0,fl.psi,bank,"YXZ");}}
+      const lx=b.ox,lz=b.oz;b.m.position.set(fl.x+lx*cs+lz*sn,fl.y+b.oy+Math.sin(t*1.3+b.ph*9)*0.4,fl.z-lx*sn+lz*cs);b.m.rotation.set(fl.loop?-fl.pit:fl.pit,fl.psi,bank,"YXZ");}}
 }
 /* ================= fin oiseaux ================= */
 /* ================= ombres portees dynamiques (remplacent les cartes d'ombres precalculees) =================

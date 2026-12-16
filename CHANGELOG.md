@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v50 (16/12/2026)
+- Oiseaux : vol 2,5x plus rapide (24-34 m/s), anticipation du relief (ils montent avant les cretes et suivent les pentes, tangage), boucles aleatoires de temps en temps.
+- Brouillard volumetrique "Nuageux" plus dense (x2,2) avec des nappes plus contrastees.
+- Depot / GitHub Pages : les textures (textures/ : terrain, objets, personnages, planches) n'etaient jamais versionnees ; elles le sont maintenant, ce qui corrige l'absence de textures sur Pages. Le zip les contient aussi.
+
 ## v49 (16/12/2026)
 - Oiseaux : groupes de 3 a 6 oiseaux en formation en V qui survolent la carte (virages lents, battements ou vol plane), reapparaissent autour du joueur quand ils s'eloignent ; modele "Birds" (Zacxophone, Sketchfab), animation cuite en 16 images (tools/build_birds.py -> models/birds.js). ?birds=0 les desactive, ?birds=2 double leur nombre.
 - Nouvel objet Tree_Fir_New (sapin 15,5 m, 438 faces, texture fir_tree/basecolor, collision tronc), selectionnable dans l'editeur ; ne remplace pas encore les sapins d'origine (tools/build_fir.py).
