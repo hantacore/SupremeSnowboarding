@@ -130,6 +130,13 @@ LIST.forEach(([id,n])=>{const o=document.createElement("option");o.value=id;o.te
 
 /* ================= rendu persistant ================= */
 let renderer;
+
+/* brouillard volumetrique leger (ambiance "cloudy" = FogExp2) : la densite varie avec une texture de bruit 3D en coordonnees monde et diminue avec l'altitude au-dessus de la camera -> nappes de brume que l'on traverse */
+{const C_=THREE.ShaderChunk;
+C_.fog_pars_vertex="#ifdef USE_FOG\n varying float fogDepth;\n #ifdef FOG_EXP2\n varying vec3 vFW;\n #endif\n#endif";
+C_.fog_vertex="#ifdef USE_FOG\n fogDepth=-mvPosition.z;\n #ifdef FOG_EXP2\n vFW=(vec4(mvPosition.xyz,0.0)*viewMatrix).xyz+cameraPosition;\n #endif\n#endif";
+C_.fog_pars_fragment="#ifdef USE_FOG\n uniform vec3 fogColor;\n varying float fogDepth;\n #ifdef FOG_EXP2\n uniform float fogDensity;\n varying vec3 vFW;\n float fgh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\n float fgn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(fgh(i),fgh(i+vec3(1,0,0)),f.x),mix(fgh(i+vec3(0,1,0)),fgh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fgh(i+vec3(0,0,1)),fgh(i+vec3(1,0,1)),f.x),mix(fgh(i+vec3(0,1,1)),fgh(i+vec3(1,1,1)),f.x),f.y),f.z);}\n #else\n uniform float fogNear;\n uniform float fogFar;\n #endif\n#endif";
+C_.fog_fragment="#ifdef USE_FOG\n #ifdef FOG_EXP2\n float fgm=0.35+1.5*(fgn(vFW*0.011)*0.65+fgn(vFW*0.031+5.3)*0.35);float fgv=exp(-max(vFW.y-cameraPosition.y,0.0)*0.012);float fogFactor=1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth*fgm*fgm*(0.55+0.45*fgv));\n #else\n float fogFactor=smoothstep(fogNear,fogFar,fogDepth);\n #endif\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif";}
 try{renderer=new THREE.WebGLRenderer({canvas:$("c"),antialias:true});}catch(e){fail("WebGL indisponible dans ce navigateur.");return;}
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
 const scene=new THREE.Scene();
@@ -165,7 +172,7 @@ function applySky(k){
 function setMood(k){
   const L=Lv&&Lv.light[k];if(!L)return;mood=k;if(groundU)groundU.uSh.value.set(k==='day'?1:0,k==='sunset'?1:0,k==='night'?1:0,k==='cloudy'?1:0);
   applyLightMood();const m=MOOD[k];skyU.top.value.setHex(m.top);skyU.bot.value.setHex(m.bot);
-  scene.fog=new THREE.Fog(m.bot,350,1900);
+  scene.fog=k==="cloudy"?new THREE.FogExp2(m.bot,0.00085):new THREE.Fog(m.bot,350,1900);
   amb.color.setRGB(...L.amb);amb.intensity=(k==="night"?0.55:1.05)*Math.min(L.ambI,1.0);
   sun.color.setRGB(...L.sun);sun.intensity=(k==="night"?0.5:0.85)*Math.min(L.sunI,1.5);   // plafond : village avait sunI 5.4 / ambI 1.4 (tout blanc)
   sun.position.set(...L.dir).multiplyScalar(300);

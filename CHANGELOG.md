@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v47 (16/12/2026)
+- Test : leger brouillard volumetrique en ambiance Nuageux (densite modulee par un bruit 3D en coordonnees monde, plus dense en dessous de la camera). Les autres ambiances gardent le brouillard lineaire.
+
 ## v46 (16/12/2026)
 - Supprime le relevement automatique des bords de carte (+55 m) et l'ajout de congeres (bruit) sur le relief : le terrain est desormais celui des donnees, retouchable dans l'editeur.
 
