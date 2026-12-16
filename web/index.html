@@ -245,8 +245,8 @@ const LT=[   // [rayon, hauteur lumiere, halo (m), flamme (m, 0 = aucune), {coul
  {r:6.1, h:3,    fy:1.0,  halo:6,  fl:1.8, n:{c:[1,.3,0],i:30},     s:{c:[1,.3,0],i:30}},        // 1 Light_Stand : brasero
  {r:7.9, h:3,    halo:3.5,fl:0,   n:{c:[1,.5,.2],i:50},    s:{c:[1,.5,.2],i:50}},       // 2 Lamp
  {r:7.9, h:5.3,  halo:5,  fl:0,   n:{c:[1,.5,.1],i:50},    s:{c:[1,.5,.1],i:50}},       // 3 Streetlight_3
- {r:30,  h:20,   halo:5,  fl:0,   n:{c:[.4,.7,1],i:150},   s:{c:[.4,.7,1],i:150}},      // 4 Valo_Tolppa (projecteur : tete de mat ~21 m)
- {r:45,  h:21,   halo:14, fl:0,   n:{c:[.4,.7,1],i:300},   s:{c:[.4,.7,1],i:300}},      // 5 Valo_Tolppa_Big (tetes de projecteurs ~19-22 m)
+ {r:30,  h:20,   halo:5,  fl:0,   n:{c:[.4,.7,1],i:55},    s:{c:[.4,.7,1],i:55}},      // 4 Valo_Tolppa (projecteur : tete de mat ~21 m)
+ {r:45,  h:21,   halo:14, fl:0,   n:{c:[.4,.7,1],i:110},   s:{c:[.4,.7,1],i:110}},      // 5 Valo_Tolppa_Big (tetes de projecteurs ~19-22 m)
  {r:6.1, h:5.75, halo:5,  fl:0,   n:{c:[1,.3,0],i:30},     s:{c:[1,.3,0],i:30}}];       // 6 Tolppa
 const LK=3;   // gain de l'eclairage reel (intensite d'origine / 20)
 let LS=null,lightMood=null;
@@ -272,7 +272,7 @@ function applyLightMood(){
   lightMood=mood==="night"?"n":mood==="sunset"?"s":null;
   lightUni.uOn.value=lightMood?1:0;if(!LS)return;
   for(const k of ["halo","flame"]){const {pt,items}=LS[k],a=pt.geometry.attributes.aCol;
-    items.forEach((o,i)=>{const c=LT[o.t][lightMood||"n"].c,w=k==="halo"?0.85:1;a.array.set([c[0]*w,c[1]*w,c[2]*w],i*3);});a.needsUpdate=true;pt.visible=!!lightMood;}
+    items.forEach((o,i)=>{const c=LT[o.t][lightMood||"n"].c,w=k==="halo"?(o.t===4||o.t===5?0.35:0.85):1;a.array.set([c[0]*w,c[1]*w,c[2]*w],i*3);});a.needsUpdate=true;pt.visible=!!lightMood;}
 }
 const _lq=[];
 function updateLights(tt){
@@ -466,7 +466,7 @@ function buildWorld(L){
   path=L.path;cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));ptotal=Math.max(1,cum[cum.length-1]);
   buildPipe(L);
   // objets : vrais modeles .hx (couleurs deduites des noms de materiaux, pas de textures) ; formes simples pour le reste
-  const GEN=scatterDecor(L);GEN.forEach(o=>{o._g=1;});L._gen=GEN;const O=L.objects.concat(GEN),SUBST={Tree_Fir_Cross:"Tree_Fir_1",Tree_Fir_Cross_2:"Tree_Fir_2"},MODELS=SB.models||{};
+  const GEN=scatterDecor(L);GEN.forEach(o=>{o._g=1;});L._gen=GEN;const O=L.objects.concat(GEN),SUBST={Tree_Fir_Cross:"Tree_Fir_1",Tree_Fir_Cross_2:"Tree_Fir_2",Tree_Snow_P1:"Tree_Alpine02",Tree_Snow_P2:"Tree",Tree_Snow_P3:"Tree_Alpine02",Tree_Snow_B1:"Tree_Fir_2",Tree_Snow_B2:"Tree_Fir_1",Tree_Snow_B3:"Tree_Fir_2"},MODELS=SB.models||{};
   // base posee sur le point le plus bas du terrain sous l'emprise du modele (grille 4x4 de l'emprise basse, tournee/echelonnee)
   function groundLow(m,x,z,s,r){const f=m.fp;if(!f)return height(x,z);const cr=Math.cos(r),sr=Math.sin(r);let lo=1e9;
     for(let i=0;i<=3;i++)for(let j=0;j<=3;j++){const px=(f[0]+(f[2]-f[0])*i/3)*s,pz=(f[1]+(f[3]-f[1])*j/3)*s;lo=Math.min(lo,height(x+cr*px+sr*pz,z-sr*px+cr*pz));}
@@ -553,7 +553,6 @@ function buildWorld(L){
     const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setIndex(I);
     const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:true,opacity}));world.add(m);return m;
   }
-  fenceMesh(L.fences.filter(f=>!f.safe),0xff7a1a,0.9);
   safetyMesh=fenceMesh(L.fences.filter(f=>f.safe),0x33c3ff,0.25);safetyMesh.visible=false;
   // ligne IA + portiques
   aiLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path.map(p=>new THREE.Vector3(p[0],height(p[0],p[1])+0.5,p[1]))),new THREE.LineBasicMaterial({color:0xff8c00}));aiLine.visible=false;world.add(aiLine);

@@ -2,6 +2,13 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v35 (16/12/2026)
+- Sapins : nouvelle texture branch_snowy (branche + tronc givre) pour Tree_Fir_1 / Tree_Fir_2.
+- Tree_Snow_P1..P3 / B1..B3 (sans modele d'origine) : affichees avec les modeles textures Tree_Alpine02 / Tree / Tree_Fir_1 / Tree_Fir_2.
+- Projecteurs : lumiere et halo nettement reduits (les blancs ne brulent plus).
+- Skybox Forest Night : version assombrie.
+- Barrieres orange sans texture supprimees : plus de rendu, et retirees des donnees des niveaux (354 segments).
+
 ## v34 (16/12/2026)
 - Skybox Forest Night remplace (cubemap lune, neige et sapins).
 - Projecteurs (Valo_Tolppa / Valo_Tolppa_Big) : lumiere et halo remontes en tete de mat (~20 m), rayon d'eclairage elargi.
