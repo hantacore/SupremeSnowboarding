@@ -646,13 +646,13 @@ function matAt(x,z){MS.pw=MS.ice=MS.rk=0;MS.ur=0;MS.fr=1;
 /* trace dans la neige (SNOW_EFFECT/board_trail_config.txt : largeur 1,8, 25 polygones, duree 5 s, decalage 0,05 ; snowmark.tga = bande avec bourrelets lateraux) */
 const TR={N:110,pts:[],off:false,life:5,w:1.8*0.55,yoff:0.05,mesh:null,pos:null,uv:null,al:null,g:null};
 function trailInit(){if(TR.mesh||!SB.tex||!SB.tex.snowmark)return;const N=TR.N,g=new THREE.BufferGeometry(),idx=[];
-  TR.pos=new Float32Array(N*6);TR.uv=new Float32Array(N*4);TR.al=new Float32Array(N*2);
+  TR.pos=new Float32Array(N*6);TR.uv=new Float32Array(N*4);TR.al=new Float32Array(N*2);TR.sf=new Float32Array(N*2);
   for(let i=0;i<N-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
-  g.setIndex(idx);g.setAttribute("position",new THREE.BufferAttribute(TR.pos,3));g.setAttribute("uv",new THREE.BufferAttribute(TR.uv,2));g.setAttribute("aA",new THREE.BufferAttribute(TR.al,1));{const nn=new Float32Array(N*6);for(let i=0;i<N*2;i++)nn[i*3+1]=1;g.setAttribute("normal",new THREE.BufferAttribute(nn,3));}g.setDrawRange(0,0);
+  g.setIndex(idx);g.setAttribute("position",new THREE.BufferAttribute(TR.pos,3));g.setAttribute("uv",new THREE.BufferAttribute(TR.uv,2));g.setAttribute("aA",new THREE.BufferAttribute(TR.al,1));g.setAttribute("aF",new THREE.BufferAttribute(TR.sf,1));{const nn=new Float32Array(N*6);for(let i=0;i<N*2;i++)nn[i*3+1]=1;g.setAttribute("normal",new THREE.BufferAttribute(nn,3));}g.setDrawRange(0,0);
   const tex=new THREE.TextureLoader().load(SB.tex.snowmark);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;
   const m=new THREE.MeshLambertMaterial({map:tex,color:0xf2f5fa,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});
-  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aA;varying float vA;").replace("#include <begin_vertex>","#include <begin_vertex>\nvA=aA;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying float vA;").replace("#include <map_fragment>","#include <map_fragment>\ndiffuseColor.a*=vA*0.5;");};
+  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aA;attribute float aF;varying float vA;varying float vF;").replace("#include <begin_vertex>","#include <begin_vertex>\nvA=aA;vF=aF;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying float vA;varying float vF;").replace("#include <map_fragment>","#include <map_fragment>\ndiffuseColor.a*=vA*0.5;diffuseColor.a*=mix(1.0,smoothstep(0.0,0.75,min(vMapUv.x,1.0-vMapUv.x)*2.0),vF);   /* poudreuse : bords estompes */");};
   TR.g=g;TR.mesh=new THREE.Mesh(g,m);TR.mesh.frustumCulled=false;TR.mesh.renderOrder=2;scene.add(TR.mesh);}
 function trailAdd(dt){const T=TR;for(const p of T.pts)p.t+=dt;while(T.pts.length&&T.pts[0].t>T.life)T.pts.shift();
   const on=S.grounded&&S.fall<=0&&S.v.length()>1.5;
@@ -661,16 +661,16 @@ function trailAdd(dt){const T=TR;for(const p of T.pts)p.t+=dt;while(T.pts.length
   if(T.off){T.off=false;T.pts.push({x:S.p.x,z:S.p.z,t:0,a:0,w:T.w});return;}
   if(l&&Math.hypot(S.p.x-l.x,S.p.z-l.z)<0.7)return;
   const m=matAt(S.p.x,S.p.z),sn=Math.max(0,1-m.rk-m.ice-m.pw);
-  T.pts.push({x:S.p.x,z:S.p.z,t:0,a:Math.min(1,0.15*sn+0.95*m.pw),w:T.w*(1+0.7*m.pw)*(1-0.75*m.pw)});   // dans la poudreuse la trace est 4 fois plus etroite
+  T.pts.push({x:S.p.x,z:S.p.z,t:0,a:Math.min(1,0.15*sn+0.62*m.pw),f:m.pw,w:T.w*(1+0.7*m.pw)*(1-0.75*m.pw)*(1-0.33*m.pw)});   /* poudreuse : trace 1/3 plus fine, plus transparente, bords estompes */
   if(T.pts.length>T.N-1)T.pts.shift();}
 function trailBuild(){const T=TR;if(!T.mesh)trailInit();if(!T.mesh)return;const P=T.pts.slice(),n0=P.length;
-  if(n0&&S.grounded&&!T.off){const l=P[n0-1];P.push({x:S.p.x,z:S.p.z,t:l.t,a:l.a,w:l.w});}
+  if(n0&&S.grounded&&!T.off){const l=P[n0-1];P.push({x:S.p.x,z:S.p.z,t:l.t,a:l.a,w:l.w,f:l.f});}
   const n=P.length;if(n<2){T.g.setDrawRange(0,0);return;}
   let d=0;for(let i=0;i<n;i++){const p=P[i],a=P[Math.max(0,i-1)],b=P[Math.min(n-1,i+1)];let dx=b.x-a.x,dz=b.z-a.z;const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
     if(i)d+=Math.hypot(p.x-P[i-1].x,p.z-P[i-1].z);const hw=p.w*0.5,lx=-dz*hw,lz=dx*hw;
     for(let k=0;k<2;k++){const sg=k?1:-1,x=p.x+sg*lx,z=p.z+sg*lz,j=i*2+k;T.pos[j*3]=x;T.pos[j*3+1]=height(x,z)+T.yoff;T.pos[j*3+2]=z;T.uv[j*2]=k;T.uv[j*2+1]=d/3;
-      T.al[j]=p.a*clamp((T.life-p.t)/2,0,1);}}
-  T.g.attributes.position.needsUpdate=T.g.attributes.uv.needsUpdate=T.g.attributes.aA.needsUpdate=true;T.g.setDrawRange(0,(n-1)*6);}
+      T.al[j]=p.a*clamp((T.life-p.t)/2,0,1);T.sf[j]=p.f||0;}}
+  T.g.attributes.position.needsUpdate=T.g.attributes.uv.needsUpdate=T.g.attributes.aA.needsUpdate=T.g.attributes.aF.needsUpdate=true;T.g.setDrawRange(0,(n-1)*6);}
 S.Qa=new THREE.Quaternion();S.U0=new THREE.Vector3(0,1,0);S.X0=new THREE.Vector3(1,0,0);S.tiltUp=new THREE.Vector3(0,1,0);S.rb=false;
 const _rw=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rm=new THREE.Matrix4(),_rt=new THREE.Vector3(),_rx=new THREE.Vector3(),_rQT=new THREE.Quaternion(),_rQ2=new THREE.Quaternion(),_rY=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
 const PUSH_KICK=3.1,PUSH_PERIOD=0.85,PUSH_AT=0.55,PUSH_FLAT=5.5,PUSH_MAX=50/3.6;   // coup de poussee : +3,1 m/s (11 km/h), un cycle de 0,85 s ; plafond 20 km/h a plat, 50 km/h dans la pente
@@ -732,7 +732,7 @@ function step(dt){
       if(hd.y>0.03&&fwd>0)S.v.addScaledVector(hd,-clamp(hd.y/0.1,0,1)*5.5*dt);   // en montee, la gravite ralentit beaucoup plus
     }
     let sp=S.v.length();
-    if(sp>1e-3){const dn=S.tuck,decel=P.mu*P.g*n.y*(1-0.55*S.icd)*S.frm+1.5*S.pwd+(brake?6:0)+4.5*S.dwn*Math.min(1,sp/5)+(5.5*S.dwn*Math.abs(S.steer)+17*clamp(S.hold/1.1,0,1)+0.32*sp*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.6,0,1))*Math.min(1,sp/3)+P.k*sp*sp*(1-0.38*dn)+1.2*dn*Math.abs(S.steer)*Math.min(1,sp/12);S.v.multiplyScalar(Math.max(0,sp-decel*dt)/sp);}
+    if(sp>1e-3){const dn=S.tuck,decel=P.mu*P.g*n.y*(1-0.55*S.icd)*S.frm+1.5*S.pwd*(0.5+0.9*S.pdp)+(brake?6:0)+4.5*S.dwn*Math.min(1,sp/5)+(5.5*S.dwn*Math.abs(S.steer)+17*clamp(S.hold/1.1,0,1)+0.32*sp*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.6,0,1))*Math.min(1,sp/3)+P.k*sp*sp*(1-0.38*dn)+1.2*dn*Math.abs(S.steer)*Math.min(1,sp/12);S.v.multiplyScalar(Math.max(0,sp-decel*dt)/sp);}
     const vf=S.v.dot(hd),vl=S.v.dot(lat),grip=Math.max(1.2,((brake?9:4.5)+5*Math.abs(S.steer)+4*S.tuck*Math.abs(S.steer)-2.6*S.dwn*Math.abs(S.steer))*(1-0.45*S.icd)),vl2=vl*Math.exp(-grip*dt),lost=Math.abs(vl)-Math.abs(vl2),vf2=vf+Math.sign(vf||1)*lost*0.65*(1-0.95*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.7,0,1)*0.6);
     S.skid+=((sp>2?clamp(Math.abs(vl)/6,0,1):0)-S.skid)*Math.min(1,dt*6);
     S.v.copy(n).multiplyScalar(Math.max(0,S.v.dot(n))).addScaledVector(hd,vf2).addScaledVector(lat,vl2);
@@ -745,7 +745,7 @@ function step(dt){
     S.tuck+=(((tuck&&sp>5&&S.dwn<0.3)?1:0)-S.tuck)*Math.min(1,dt*8);
     {// particules : (1) quelques flocons qui retombent vite derriere la planche, uniquement dans la poudreuse ; (2) gerbes projetees cote exterieur du virage (opposé a la direction du virage) par la friction du carre
       const sfac=Math.pow(clamp((sp-3)/16,0,1),1.25),mfac=clamp(0.6+0.4*S.pwd-0.57*S.icd,0.03,1)*(1-0.85*S.urd);   // vitesse (0 a ~108 km/h) x qualite de neige (glace ~0, normale 0.5, poudreuse 1)
-      const pwb=S.pwd*S.pwd;   // poudreuse : panache beaucoup plus fourni (trainee derriere la planche + nuage devant le surfeur), flocons plus gros et plus durables
+      const pwb=S.pwd*S.pwd*(0.3+0.7*S.pdp);   // poudreuse : panache beaucoup plus fourni (trainee derriere la planche + nuage devant le surfeur), flocons plus gros et plus durables
       if(sp>3&&S.pwd>0.25){let nn=S.pwd*sfac*dt*(160+900*pwb);let k=Math.floor(nn);if(Math.random()<nn-k)k++;
         for(let q=0;q<Math.min(k,40);q++){const bk=0.3+Math.random()*1.1,sw=(Math.random()-.5)*(0.9+0.7*pwb);emit(S.p.x-hd.x*bk+lat.x*sw,S.p.y+0.1,S.p.z-hd.z*bk+lat.z*sw,S.v.x*0.12+(Math.random()-.5)*(1+1.6*pwb),0.8+Math.random()*(1.4+2.6*pwb),S.v.z*0.12+(Math.random()-.5)*(1+1.6*pwb),0.4+Math.random()*(0.3+0.5*pwb));}}
       PU.uSize.value=0.1*(1+1.1*pwb);
@@ -1021,7 +1021,7 @@ function updateRider(dt){
   X.crossVectors(up,hd).normalize();mb2.makeBasis(X,up,hd);rider.quaternion.setFromRotationMatrix(mb2);if(S.rb&&!S.grounded)rider.quaternion.copy(S.Qa);if(S.yo)rider.quaternion.multiply(qa.setFromAxisAngle(Y,S.yo));
   if(S.fall>0&&!(R&&R.hasAnim))rider.quaternion.multiply(qa.setFromAxisAngle(ax,S.tumble));
   else if(!S.grounded&&S.flip&&!S.rb)rider.quaternion.multiply(qa.setFromAxisAngle(ax,S.flip));
-  S.sink+=((S.grounded&&S.fall<=0?S.pwd*0.42*(1-0.4*clamp(S.v.length()/25,0,1)):0)-S.sink)*Math.min(1,dt*5);   // le surfeur s'enfonce legerement dans la poudreuse
+  S.pdp=clamp((S.pwd-0.35)/0.45,0,1);S.sink+=((S.grounded&&S.fall<=0?S.pwd*(0.17+0.31*S.pdp)*(1-0.4*clamp(S.v.length()/25,0,1)):0)-S.sink)*Math.min(1,dt*5);   // le surfeur s'enfonce legerement dans la poudreuse
   rider.position.copy(S.p);rider.position.y-=S.sink;trailBuild();
   S.roll+=((-S.steer*0.35)-S.roll)*Math.min(1,dt*8);
   if(R){
@@ -1043,11 +1043,11 @@ let camYaw=0,camLift=0;const cp=new THREE.Vector3(),look=new THREE.Vector3();
 function updateCamera(dt){
   const cm=CAMS[S.cam],sp=S.v.length(),hv2=Math.hypot(S.v.x,S.v.z),target=hv2>3&&S.fall<=0?Math.atan2(S.v.x,S.v.z):S.yaw;
   camYaw=target;   // pas d'inertie : suit exactement la direction de la vitesse
-  camLift+=(clamp((sp-9)/24,0,1)*(S.fall>0?0:1)-camLift)*Math.min(1,dt*1.6);   // la camera monte et recule avec la vitesse (anticiper les trajectoires), progressivement
-  const d=cm.d+Math.min(sp*cm.dk,6)+camLift*2.5,h=cm.h+Math.min(sp*cm.hk,2)+camLift*(1.7+cm.h*0.35);
-  cp.set(S.p.x-Math.sin(camYaw)*d,0,S.p.z-Math.cos(camYaw)*d);cp.y=Math.max(S.p.y+h,height(cp.x,cp.z)+1.4);
+  camLift+=(clamp((sp-5)/20,0,1)*(S.fall>0?0:1)-camLift)*Math.min(1,dt*1.8);   /* 0 a l'arret -> 1 vers 25 m/s (90 km/h) : la camera monte par rapport au sol et recule, toujours braquee sur le surfeur */
+  const d=cm.d*(1+0.55*camLift)+Math.min(sp*cm.dk,4),h=cm.h*(1+2.6*camLift)+Math.min(sp*cm.hk,1.5);
+  cp.set(S.p.x-Math.sin(camYaw)*d,0,S.p.z-Math.cos(camYaw)*d);cp.y=Math.max(S.p.y+h,height(cp.x,cp.z)+1.4+h*0.75);   /* altitude au-dessus du sol AU POINT DE LA CAMERA (en descente, le terrain derriere est plus haut) */
   camera.position.copy(cp);
-  look.set(S.p.x+Math.sin(camYaw)*(cm.la+camLift*9),S.p.y+1.3-camLift*0.6,S.p.z+Math.cos(camYaw)*(cm.la+camLift*9));camera.lookAt(look);
+  look.set(S.p.x+Math.sin(camYaw)*cm.la*(1-0.7*camLift),S.p.y+1.2,S.p.z+Math.cos(camYaw)*cm.la*(1-0.7*camLift));camera.lookAt(look);
   const fov=66+Math.min(sp,40)*0.45;if(Math.abs(camera.fov-fov)>0.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
   followSky();
 }

@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v38 (16/12/2026)
+- Editeur : clic droit (sans glisser) pendant la pose d'un objet = annule l'ajout ; changer d'objet (fleches / liste) pendant la pose remplace l'objet en cours.
+- Camera : l'altitude par rapport au sol augmente avec la vitesse (de ~2,8 m a ~11 m en Poursuite vers 90 km/h), elle recule un peu, et reste braquee sur le surfeur.
+- Poudreuse a 2 niveaux : legere (valeur peinte 128) et profonde (255, comme avant). Enfoncement, ralentissement et projections de neige plus faibles en legere. Nouveau pinceau « Poudreuse legere » dans l'editeur (touche 6 ; Auto/piste/effacer passent en 7, 8, 9).
+- Trace de planche en poudreuse : 1/3 plus fine, plus transparente et bords estompes.
+
 ## v37 (16/12/2026)
 - Projecteurs : les tetes de lampes (Valo_Tolppa_Big) flottaient sans support. Le mat en treillis (Valo_Tolppa) est maintenant ajoute sous chaque tete, comme decor non editable.
 
