@@ -1043,11 +1043,11 @@ let camYaw=0,camLift=0;const cp=new THREE.Vector3(),look=new THREE.Vector3();
 function updateCamera(dt){
   const cm=CAMS[S.cam],sp=S.v.length(),hv2=Math.hypot(S.v.x,S.v.z),target=hv2>3&&S.fall<=0?Math.atan2(S.v.x,S.v.z):S.yaw;
   camYaw=target;   // pas d'inertie : suit exactement la direction de la vitesse
-  camLift+=(clamp((sp-5)/20,0,1)*(S.fall>0?0:1)-camLift)*Math.min(1,dt*1.8);   /* 0 a l'arret -> 1 vers 25 m/s (90 km/h) : la camera monte par rapport au sol et recule, toujours braquee sur le surfeur */
-  const d=cm.d*(1+0.55*camLift)+Math.min(sp*cm.dk,4),h=cm.h*(1+2.6*camLift)+Math.min(sp*cm.hk,1.5);
-  cp.set(S.p.x-Math.sin(camYaw)*d,0,S.p.z-Math.cos(camYaw)*d);cp.y=Math.max(S.p.y+h,height(cp.x,cp.z)+1.4+h*0.75);   /* altitude au-dessus du sol AU POINT DE LA CAMERA (en descente, le terrain derriere est plus haut) */
+  camLift+=(clamp((sp-9)/24,0,1)*(S.fall>0?0:1)-camLift)*Math.min(1,dt*1.6);   // la camera monte et recule avec la vitesse (anticiper les trajectoires), progressivement
+  const d=cm.d+Math.min(sp*cm.dk,6)+camLift*2.5,h=cm.h+Math.min(sp*cm.hk,2)+camLift*(1.7+cm.h*0.35);
+  cp.set(S.p.x-Math.sin(camYaw)*d,0,S.p.z-Math.cos(camYaw)*d);cp.y=Math.max(S.p.y+h,height(cp.x,cp.z)+1.4);
   camera.position.copy(cp);
-  look.set(S.p.x+Math.sin(camYaw)*cm.la*(1-0.7*camLift),S.p.y+1.2,S.p.z+Math.cos(camYaw)*cm.la*(1-0.7*camLift));camera.lookAt(look);
+  look.set(S.p.x+Math.sin(camYaw)*(cm.la+camLift*9),S.p.y+1.3-camLift*0.6,S.p.z+Math.cos(camYaw)*(cm.la+camLift*9));camera.lookAt(look);
   const fov=66+Math.min(sp,40)*0.45;if(Math.abs(camera.fov-fov)>0.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
   followSky();
 }
