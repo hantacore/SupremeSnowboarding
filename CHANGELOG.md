@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v44 (16/12/2026)
+- Ombres de nuages : taches de 10 a 15 m maximum, qui se deplacent visiblement.
+- Plus de repositionnement automatique quand le joueur est arrete (seule une chute ou une sortie de carte repositionne).
+
 ## v43 (16/12/2026)
 - Ombres de nuages nettement plus visibles (plus contrastees, taches plus petites).
 - Textures des pins / branches / buissons enneiges (snowpack) externalisees dans textures/objects/ comme les autres.
