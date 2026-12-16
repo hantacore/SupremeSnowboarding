@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v42 (16/12/2026)
+- Ombres portees dynamiques : plus de cartes precalculees ; la texture d'ombre est recalculee (relief + objets) au chargement, au changement d'ambiance et apres chaque ajout / deplacement / suppression d'objet dans l'editeur.
+- Editeur : curseurs Soleil / lune (azimut, hauteur) pour l'ambiance courante, sauvegardes avec le niveau.
+- Ombres de nuages dynamiques sur le sol (derivent dans le temps, assombrissent les textures).
+- Lumieres liees a leur objet : elles suivent la position / hauteur du projecteur ou lampadaire, et une lumiere est creee automatiquement pour tout nouvel objet source.
+
 ## v41 (16/12/2026)
 - Camera : retour au comportement d'avant la v38 (les autres modifications de la v38 sont conservees).
 

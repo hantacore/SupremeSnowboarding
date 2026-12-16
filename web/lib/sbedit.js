@@ -79,6 +79,7 @@ function render(){
   else h+=`<div class="k">Clic gauche sur un objet pour le sélectionner.</div>`;
   const names=A.obj.models().sort();
   h+=`<h4>Ajouter un objet</h4><div id="edpv"></div><div class="row"><button data-a="cprev">◀</button><button data-a="cnext">▶</button></div><select id="edcat">${names.map(n=>`<option${n===(E.cat||"Tree")?" selected":""}>${n}</option>`).join("")}</select><div class="row"><button data-a="add">Poser (clic pour placer, Maj = en série)</button></div>`;
+  {const sg=A.sunGet?A.sunGet():null;if(sg)h+=`<h4>Soleil / lune (ambiance : ${({day:"jour",sunset:"coucher",night:"nuit",cloudy:"nuageux"})[sg.mood]||sg.mood})</h4><div class="k">Direction de la lumière : les ombres portées des objets et du relief sont recalculées automatiquement (ambiance courante : touches 1–4 en jeu).</div><div class="row">Azimut <input type="range" id="edsa" min="0" max="360" step="1" value="${Math.round(sg.az)}" style="flex:1"><span id="edsav">${Math.round(sg.az)}°</span></div><div class="row">Hauteur <input type="range" id="edse" min="5" max="85" step="1" value="${Math.max(5,Math.min(85,Math.round(sg.el)))}" style="flex:1"><span id="edsev">${Math.round(sg.el)}°</span></div>`;}
   if(gen)h+=`<h4>Décor généré</h4><div class="k">${gen} objets (arbres, buissons, rochers) sont gérés par les cartes de densité : masqués dans l'éditeur, visibles en jeu.</div>`;
   }
   h+=`<h4>Fichier</h4><input type="text" id="edname" value="${(E.name||L.id).replace(/"/g,"")}" title="Identifiant du niveau (lettres, chiffres, _)"><div class="row"><button data-a="export">Exporter (.zip)</button><button data-a="import">Importer…</button></div><input type="file" id="edfile" accept=".zip" style="display:none">`;
@@ -88,6 +89,7 @@ function render(){
   h+=`<h4>Aide</h4><div class="k">Clic droit maintenu : regarder. ZQSD : voler. Espace / C : monter / descendre. Maj : vite. Molette : tourner l'objet (Maj : taille). R / F ou PgUp / PgDn : monter / descendre l'objet (Maj : par 2 m). Suppr : supprimer. Ctrl+Z / Ctrl+Y : annuler / refaire. Ctrl+S : exporter.</div>`;
   const keepCat=$("edcat")&&$("edcat").value;panel.innerHTML=h;if(keepCat&&$("edcat"))$("edcat").value=keepCat;
   if($("edcat"))$("edcat").onchange=e=>{E.cat=e.target.value;prevCls=null;swapGrab();};attachPreview();if($("edname"))$("edname").oninput=e=>{E.name=e.target.value;};
+  if($("edsa")){const up=()=>{$("edsav").textContent=$("edsa").value+"°";$("edsev").textContent=$("edse").value+"°";A.sunSet(+$("edsa").value,+$("edse").value);};$("edsa").oninput=up;$("edse").oninput=up;}
 }
 function bar(t){const b=$("edb");if(!b)return;b.style.display=t?"block":"none";if(t)b.textContent=t;}
 
