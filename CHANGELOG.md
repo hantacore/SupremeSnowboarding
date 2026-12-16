@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v54 (16/12/2026)
+- A pied : on peut deshabiller la planche (touche U ou bouton botte en haut a gauche) quand on est a l'arret (sous 1,2 m/s, au sol). Sequence de dechaussage (~1,9 s : le surfeur s'accroupit, s'affaire sur les fixations, souleve la planche, se releve et se tourne dans le sens de la marche), puis la planche est portee sous le bras sur la tranche, pointe vers l'avant. Meme touche pour rechausser (sequence inverse, pente maximale ~45 deg), le chrono repart au rechaussage.
+- Marche : fleches / ZQSD (gauche-droite = tourner, haut = avancer a 1,45 m/s, bas = reculer lentement), suit le relief, s'enfonce dans la poudreuse, collisions avec arbres / poteaux / gares, montees tres raides bloquees, limites de la carte. Camera TPS rapprochee pendant la marche (fondu avec la camera choisie). Le chrono est en pause (indicateur "A pied" dans le bandeau).
+- Animations : aucun clip d'origine ne contient de marche ni de dechaussage, elles sont generees par le code (rider.js, R.puppet) : une pose cible (bassin, torse, chevilles, poignets) est convertie en rotations d'os du squelette d'origine (jambes et bras en cinematique inverse a 2 segments, cycle de marche a pas fixes sans glissement, balancement des bras, planche attachee au poignet). Fondu avec les clips d'origine au debut du dechaussage et a la fin du rechaussage.
+- Ghosts : une course avec marche (chrono en pause) n'est pas enregistree comme ghost ; l'enregistrement est suspendu pendant la marche.
+
 ## v53 (16/12/2026)
 - Ghosts : a chaque arrivee, la course est enregistree (20 Hz : position, orientation, miroir/switch, calques d'animation donc grabs, spins, flips, receptions) et sauvegardee dans le navigateur (localStorage "sb_ghosts_<niveau>", ~75 octets par image, 8 ghosts max par niveau, les plus anciens supprimes si le stockage est plein). Le modele (personnage + planche) est celui du debut de la course.
 - Lecture : chaque ghost actif rejoue sa course en boucle (translucide, pastille de couleur, point sur la minimap), de facon independante et non synchronisee avec le joueur ni entre eux ; plusieurs en meme temps possibles. Pendant une chute (ragdoll) le ghost glisse en gardant sa derniere pose.

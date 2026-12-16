@@ -85,12 +85,12 @@ body.touch #mini{top:8px}
   <div class="bar"><i id="prog"></i></div></div>
 <div class="hud panel" id="mini"><canvas id="mm" width="110" height="242"></canvas></div>
 <div class="hud" id="modes"></div>
-<div class="hud panel" id="help"><b>Au sol</b> : <kbd>&larr;</kbd><kbd>&rarr;</kbd> (ou QD) virage, <kbd>&uarr;</kbd>/Z pousser (a l'arret) puis schuss accroupi, <kbd>&darr;</kbd>/S freiner en derapant = virages plus serres, <kbd>Maj</kbd> freinage fort, <kbd>X</kbd> changement force du sens de glisse (pivot 180 deg). Glisser en arriere fait pivoter automatiquement le surfeur.<br>
+<div class="hud panel" id="help"><b>Au sol</b> : <kbd>&larr;</kbd><kbd>&rarr;</kbd> (ou QD) virage, <kbd>&uarr;</kbd>/Z pousser (a l'arret) puis schuss accroupi, <kbd>&darr;</kbd>/S freiner en derapant = virages plus serres, <kbd>Maj</kbd> freinage fort, <kbd>U</kbd> (ou bouton &#129406;) dechausser a l'arret puis marcher / rechausser, <kbd>X</kbd> changement force du sens de glisse (pivot 180 deg). Glisser en arriere fait pivoter automatiquement le surfeur.<br>
 <b>Saut</b> : <kbd>Espace</kbd> maintenu remplit 3 jauges : force (temps), rotation horizontale (<kbd>&larr;</kbd>/<kbd>&rarr;</kbd>), rotation verticale (<kbd>&uarr;</kbd> avant / <kbd>&darr;</kbd> arriere). Au relachement : impulsion de saut + rotations lancees, elles ne s'arretent pas en vol (frottement faible). Reception : redresse-toi avant de toucher le sol !<br>
 <b>En l'air</b> (grabs, table d'origine) : <kbd>Droite</kbd> Mute | <kbd>Haut+Droite</kbd> Slob | <kbd>Haut</kbd> Nosegrab | <kbd>Haut+Gauche</kbd> Method | <kbd>Gauche</kbd> Melancholie | <kbd>Gauche+Bas</kbd> Stalefish | <kbd>Bas</kbd> Tailgrab | <kbd>Bas+Droite</kbd> Indy ; avec <kbd>Alt</kbd> (ou <kbd>E</kbd>/<kbd>F</kbd>/<kbd>G</kbd>) : Japan, Backside Shifty, Nosebone, Frontside Shifty, Lien, Roastbeef, Stiffy, Candle.<br>
 <b>Manette</b> : stick/croix = virage (haut pousse, bas freine) | <kbd>RT</kbd> changement force du sens de glisse | <kbd>LT</kbd>/<kbd>B</kbd> freiner | <kbd>A</kbd> saut (jauges) | <kbd>X</kbd>/<kbd>B</kbd>/<kbd>Y</kbd> = Alt des grabs | <kbd>Menu</kbd> recommencer | <kbd>Vue</kbd> niveau suivant | <kbd>LB</kbd>/<kbd>RB</kbd> ambiance | <kbd>Y</kbd> camera (au sol) | <kbd>L3</kbd>/<kbd>R3</kbd> personnage/planche<br>
 <u><kbd>R</kbd> recommencer - <kbd>T</kbd> demo auto - <kbd>C</kbd> camera - <kbd>N</kbd> niveau suivant - <kbd>V</kbd> personnage - <kbd>K</kbd> planche - <kbd>1</kbd>-<kbd>4</kbd> ambiance - <kbd>M</kbd> son - <kbd>O</kbd> trace de piste, <kbd>L</kbd> neige - <kbd>P</kbd> ligne IA - <kbd>B</kbd> barrieres - <kbd>H</kbd> aide</u></div>
-<div id="topbar"><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
+<div id="topbar"><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="bwalk" title="Dechausser / rechausser (U)" aria-label="Dechausser" style="font-size:18px">&#129406;</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
 <div id="tc"><div id="joy"><i></i></div><div class="tb" id="bj">SAUT</div><div class="tb" id="ba">GRAB<br>(Alt)</div><div class="tb" id="bf">FREIN</div><div class="tb" id="bs">SWITCH</div></div>
 <div class="hud" id="msg"></div>
 
@@ -620,7 +620,7 @@ const pathYaw=i=>{const a=path[Math.min(i,path.length-2)],b=path[Math.min(i+4,pa
    Parametres repris de plrgencnf.txt : normal_friction_coeff, player_init_speed, start_push_speed_limit,
    jump_max_load_time, fall_wait_time, jump_move_up. Le reste est une approximation, pas la physique d'origine. */
 const P={mu:0.075,k:0.0095,g:9.81,initSpeed:3.5,pushLimit:9.7,jumpLoad:0.85,fallWait:2.5,jumpUp:0.3,spinScale:1,flipScale:2.5,squatCtl:0.4};
-const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,steer:0,grounded:true,charge:0,fall:0,t:0,running:false,done:false,cp:0,cpOk:0,pdp:0,spin:0,flip:0,flipV:0,grab:0,grabT:0,tuck:0,auto:false,roll:0,tumble:0,skid:0,score:0,cam:0,rank:0,stall:0,bestP:0,wYaw:0,wFlip:0,gH:0,gV:0,yo:0,bk:0,fkLock:false,pivReq:false,pivT:9,fakie:false,upAir:new THREE.Vector3(0,1,0),dwn:0,sw:false,cl:0,gl:[],curG:null,curGT:0,lastFigure:"",cH:0,cV:0,low:false,airRf:1,jumped:false,lF:0,lH:0,lV:0,nH:0,nV:0,pwd:0,icd:0,urd:0,frm:1,sink:0,push:false,trk:null,lastTrk:null,goofy:false};
+const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,steer:0,grounded:true,charge:0,fall:0,t:0,running:false,done:false,cp:0,cpOk:0,pdp:0,spin:0,flip:0,flipV:0,grab:0,grabT:0,tuck:0,auto:false,roll:0,tumble:0,skid:0,score:0,cam:0,rank:0,stall:0,bestP:0,wYaw:0,wFlip:0,gH:0,gV:0,yo:0,bk:0,fkLock:false,pivReq:false,pivT:9,fakie:false,upAir:new THREE.Vector3(0,1,0),dwn:0,sw:false,cl:0,gl:[],curG:null,curGT:0,lastFigure:"",cH:0,cV:0,low:false,airRf:1,jumped:false,lF:0,lH:0,lV:0,nH:0,nV:0,pwd:0,icd:0,urd:0,frm:1,sink:0,push:false,trk:null,lastTrk:null,goofy:false,walked:false};
 const n=new THREE.Vector3(),hd=new THREE.Vector3(),lat=new THREE.Vector3(),f=new THREE.Vector3(),tmp=new THREE.Vector3();
 
 /* Materiaux du sol (Material_Configs d'origine) : Powder00 = friction 3, enfoncement 0,6 m, poussiere 0,8 ; Snow00 = friction 1 ; Ice00 = friction 0,3.
@@ -704,7 +704,7 @@ function place(x,z,yaw,speed){
   normal(x,z,n);f.set(Math.sin(yaw),0,Math.cos(yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();S.v.copy(hd).multiplyScalar(speed);
 }
 function reset(){
-  GH.rec=null;pidx=0;place(Lv.start[0],Lv.start[1],pathYaw(0),0);S.t=0;S.running=false;S.done=false;S.cp=0;S.cpOk=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;
+  wkReset();S.walked=false;GH.rec=null;pidx=0;place(Lv.start[0],Lv.start[1],pathYaw(0),0);S.t=0;S.running=false;S.done=false;S.cp=0;S.cpOk=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;
   rider.rotation.set(0,0,0);if(R)R.mesh.rotation.set(0,0,0);camYaw=S.yaw;camera.position.set(S.p.x-Math.sin(S.yaw)*8,S.p.y+3,S.p.z-Math.cos(S.yaw)*8);
   toast(Lv.name+"\nPousse pour partir (haut / RT)",2200);
 }
@@ -714,7 +714,47 @@ function toast(m,ms=1600){const e=$("msg");e.textContent=m;e.classList.add("show
 const fmt=t=>Math.floor(t/60)+":"+(t%60).toFixed(1).padStart(4,"0");
 function crash(why,stop){if(S.fall>0)return;LOG.push([+S.t.toFixed(1),why,S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),HIT]);HIT=null;S.fall=P.fallWait;S.grounded=true;S.jumped=false;S.rb=false;S.charge=0;S.gH=S.gV=0;if(stop)S.v.set(0,0,0);else S.v.multiplyScalar(0.55);toast(why);sfx("crash");rumble(.9,.6,350);}
 
+/* ================= a pied : on dechausse (planche sous le bras), on marche en vue TPS, on rechausse. Le chrono est en pause. Aucun clip d'origine : poses generees par le rider (R.puppet) ================= */
+const WK={st:0,t:0,tau:0,mix:0,ph:0,amp:0,v:0,cb:0,key:null};   /* st : 0 chausse, 1 dechausse (sequence), 2 a pied, 3 rechausse (sequence) */
+const WK_UNV=1.2,WK_DUR=1.9,WK_V=1.45,WK_VB=0.7,WK_TURN=2.3;
+function wkReset(){WK.st=0;WK.t=0;WK.tau=0;WK.mix=0;WK.amp=0;WK.v=0;if(R&&R.stand)R.stand();wkUi();}
+function wkUi(){const b=document.getElementById("bwalk");if(b)b.classList.toggle("on",WK.st>0);}
+function wkToggle(){
+  if(!R||!R.puppet||!R.hasAnim){toast("A pied : indisponible avec ce personnage",1800);return;}
+  if(WK.st===0){
+    if(S.auto||S.done||S.fall>0||!S.grounded||S.v.length()>WK_UNV){toast("Arrete-toi (au sol) pour dechausser",1600);return;}
+    WK.st=1;WK.t=0;WK.tau=0;WK.mix=0;WK.amp=0;WK.v=0;S.charge=0;S.walked=true;toast("Dechaussage - le chrono est en pause",1800);
+  }else if(WK.st===2){
+    normal(S.p.x,S.p.z,n);if(n.y<0.7){toast("Pente trop raide pour rechausser",1600);return;}
+    WK.st=3;WK.t=0;WK.tau=1;WK.v=0;
+  }
+  wkUi();
+}
+function walkStep(dt){
+  const W=WK;W.t+=dt;S.grounded=true;S.fall=0;S.push=false;S.pushing=false;S.charge=0;S.dwn=0;S.tuck=0;S.steer=0;S.trk=null;S.pivT+=dt;S.cl=0;
+  if(W.st===1){W.tau=Math.min(1,W.t/WK_DUR);W.mix=sm01(W.t/0.25);S.v.multiplyScalar(Math.exp(-9*dt));if(W.tau>=1){W.st=2;W.t=0;W.mix=0;toast("A pied : fleches / ZQSD - U pour rechausser",2600);wkUi();}}
+  else if(W.st===3){W.tau=Math.max(0,1-W.t/WK_DUR);W.mix=sm01(W.tau/0.13);W.mix=1-(1-W.mix);S.v.multiplyScalar(Math.exp(-9*dt));if(W.tau<=0){wkReset();S.v.set(0,0,0);return;}}
+  else{
+    S.yaw-=INP.steer*WK_TURN*dt;
+    const vt=INP.fy>0.1?WK_V*Math.min(1,INP.fy):INP.fy<-0.1?WK_VB*Math.min(1,-INP.fy):0;
+    normal(S.p.x,S.p.z,n);const hx=Math.sin(S.yaw),hz=Math.cos(S.yaw),dh=-(n.x*hx+n.z*hz)/Math.max(0.2,n.y);   /* dh : montee par metre dans le sens de la marche */
+    let tv=vt;if(tv>0?dh>0.9:-dh>0.9)tv*=Math.max(0,1-(Math.abs(dh)-0.9)*4);
+    W.v+=(tv-W.v)*Math.min(1,dt*7);
+    S.p.x+=hx*W.v*dt;S.p.z+=hz*W.v*dt;
+    const cx=Math.floor(S.p.x/CELL),cz=Math.floor(S.p.z/CELL);
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=grid.get((cx+a)+","+(cz+b));if(!l)continue;
+      for(const o of l){const dx=S.p.x-o.x,dz=S.p.z-o.z,R2=o.r+0.3,d2=dx*dx+dz*dz;if(d2<R2*R2){const d=Math.sqrt(d2)||1e-3;S.p.x=o.x+dx/d*R2;S.p.z=o.z+dz/d*R2;}}}
+    S.p.x=clamp(S.p.x,3,XMAX-3);S.p.z=clamp(S.p.z,3,ZMAX-3);
+    const cyc=(R&&R.wkCycle?R.wkCycle():0.95);W.ph=(W.ph+Math.abs(W.v)*dt/cyc*(W.v<0?-1:1)+1)%1;
+    W.amp+=((Math.abs(W.v)>0.05?Math.min(1,Math.abs(W.v)/WK_V+0.25):0)-W.amp)*Math.min(1,dt*8);
+  }
+  S.p.y=height(S.p.x,S.p.z);
+  {const mt=matAt(S.p.x,S.p.z);S.pwd+=(mt.pw-S.pwd)*Math.min(1,dt*4);S.pdp=clamp((S.pwd-0.35)/0.45,0,1);}
+  hd.set(Math.sin(S.yaw),0,Math.cos(S.yaw));S.v.x=hd.x*W.v;S.v.z=hd.z*W.v;S.v.y=0;
+}
+const sm01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 function step(dt){
+  if(WK.st){walkStep(dt);return;}
   let steer=INP.steer,push=INP.push,tuck=INP.tuck,brake=INP.brake,down=INP.down;const jumpKey=INP.jump;let fy=INP.fy;
   if(S.auto){const i=pidx,t=path[Math.min(i+2+Math.round(S.v.length()/9),path.length-1)];
     const want=S.grounded?Math.atan2(t[0]-S.p.x,t[1]-S.p.z):Math.atan2(S.v.x,S.v.z);let e=want-S.yaw;e=Math.atan2(Math.sin(e),Math.cos(e));
@@ -904,7 +944,7 @@ let R=null,charIdx=0,boardIdx=0;
 try{charIdx=Math.max(0,SB.RIDERS.indexOf(localStorage.getItem("sb_char")));boardIdx=Math.max(0,BOARDS.indexOf(localStorage.getItem("sb_board")));}catch(e){}
 function setRider(){
   if(R){rider.remove(R.root);R.dispose();}
-  R=SB.makeRider(THREE,SB.RIDERS[charIdx],BOARDS[boardIdx]);R.root.rotation.y=-Math.PI/2;rider.add(R.root);if(typeof animReset==='function')animReset();
+  R=SB.makeRider(THREE,SB.RIDERS[charIdx],BOARDS[boardIdx]);R.root.rotation.y=-Math.PI/2;rider.add(R.root);if(typeof animReset==='function')animReset();WK.st=0;WK.t=0;WK.mix=0;WK.amp=0;WK.v=0;wkUi();
   try{localStorage.setItem("sb_char",SB.RIDERS[charIdx]);localStorage.setItem("sb_board",BOARDS[boardIdx]);}catch(e){}
   $("who").textContent=SB.riderName(SB.RIDERS[charIdx])+" - "+SB.boards[BOARDS[boardIdx]].name;
 }
@@ -1033,7 +1073,8 @@ function animRider(dt){
   if(A.prev&&A.k<1){const kk=A.k*A.k*(3-2*A.k);fin=A.prev.map(l=>Object.assign({},l,{w:l.w*(1-kk)})).concat(layers.map(l=>Object.assign({},l,{w:l.w*kk})));
     if(fin.length>7){fin.sort((x,y)=>y.w-x.w);fin.length=7;}}
   A.last=fin.map(l=>Object.assign({},l));
-  R.anim(fin,{roll:1,dt:dt});
+  if(WK.st&&R.puppet)R.puppet({tau:WK.tau,ph:WK.ph,amp:WK.amp,from:fin,mix:WK.st===2?1:WK.mix,dt:dt});   // a pied : pose generee (fondu depuis / vers les clips en debut et fin de sequence)
+  else R.anim(fin,{roll:1,dt:dt});
 }
 function updateRider(dt){
   {const w=Math.atan2(Math.sin(S.cl),Math.cos(S.cl));S.cl-=w*Math.min(1,dt*7);}   // le torse rejoint sa nouvelle orientation (pivot sur la planche)
@@ -1071,7 +1112,7 @@ function ghStore(id,list){
   for(;;){try{localStorage.setItem(ghKey(id),JSON.stringify({v:1,list:L}));return L;}catch(e){if(L.length<=1){toast("Ghosts : stockage local plein",2500);return L;}L.shift();}}}   // quota depasse : les plus anciens sont supprimes
 function ghFmtDate(t){const d=new Date(t),p=n=>String(n).padStart(2,"0");return p(d.getDate())+"/"+p(d.getMonth()+1)+" "+p(d.getHours())+":"+p(d.getMinutes());}
 function ghostRecord(dt){
-  if(!R||!R.hasAnim)return;
+  if(!R||!R.hasAnim||WK.st)return;
   if(!(S.running&&!S.done&&!S.auto)){return;}
   if(!GH.rec)GH.rec={char:SB.RIDERS[charIdx],board:BOARDS[boardIdx],cn:[],f:[],acc:1/GH.HZ};   // modele fige au depart
   const r=GH.rec;r.acc+=dt;if(r.acc<1/GH.HZ)return;r.acc-=1/GH.HZ;if(r.acc>1/GH.HZ)r.acc=0;
@@ -1080,7 +1121,7 @@ function ghostRecord(dt){
   r.f.push(fr);
 }
 function ghostSave(){
-  const r=GH.rec;GH.rec=null;if(!r||r.f.length<40||S.t<5||S.auto||!Lv)return;
+  const r=GH.rec;GH.rec=null;if(!r||r.f.length<40||S.t<5||S.auto||S.walked||!Lv)return;   /* une course avec marche (chrono en pause) n'est pas enregistree */
   const g={id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),T:Math.round(S.t*1000)/1000,date:Date.now(),char:r.char,board:r.board,hz:GH.HZ,cn:r.cn,on:true,f:r.f};
   const list=ghLoad(Lv.id);list.push(g);while(list.length>8)list.shift();GH.list=ghStore(Lv.id,list);ghostsRebuild();ghostsUi();toast("Ghost enregistre ("+fmt(g.T)+")",2500);
 }
@@ -1130,7 +1171,7 @@ function ghostsAct(t){
 const CAMS=[{d:7,h:2.8,dk:.12,hk:.04,la:6,name:"Poursuite"},{d:14,h:7,dk:.1,hk:.05,la:10,name:"Large"},{d:3.4,h:1.7,dk:.05,hk:.02,la:8,name:"Basse"}];
 let camYaw=0,camLift=0;const cp=new THREE.Vector3(),look=new THREE.Vector3();
 function updateCamera(dt){
-  const cm=CAMS[S.cam],sp=S.v.length(),hv2=Math.hypot(S.v.x,S.v.z),target=hv2>3&&S.fall<=0?Math.atan2(S.v.x,S.v.z):S.yaw;
+  const cm0=CAMS[S.cam],sp=S.v.length();WK.cb+=((WK.st?1:0)-WK.cb)*Math.min(1,dt*3);const cmW={d:3.8,h:1.9,dk:0,hk:0,la:3.5},cm=WK.cb>0.002?{d:cm0.d+(cmW.d-cm0.d)*WK.cb,h:cm0.h+(cmW.h-cm0.h)*WK.cb,dk:cm0.dk*(1-WK.cb),hk:cm0.hk*(1-WK.cb),la:cm0.la+(cmW.la-cm0.la)*WK.cb}:cm0,hv2=Math.hypot(S.v.x,S.v.z),target=hv2>3&&S.fall<=0?Math.atan2(S.v.x,S.v.z):S.yaw;
   camYaw=target;   // pas d'inertie : suit exactement la direction de la vitesse
   camLift+=(clamp((sp-9)/24,0,1)*(S.fall>0?0:1)-camLift)*Math.min(1,dt*1.6);   // la camera monte et recule avec la vitesse (anticiper les trajectoires), progressivement
   const d=cm.d+Math.min(sp*cm.dk,6)+camLift*2.5,h=cm.h+Math.min(sp*cm.hk,2)+camLift*(1.7+cm.h*0.35);
@@ -1237,7 +1278,7 @@ const tch={steer:0,fy:0,down:0,jump:false,alt:false,brake:false};
   const isTouch=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window||/[?&]touch=1/.test(location.search);
   if(isTouch){document.body.classList.add("touch","hidehud");$("bhud").classList.add("on");}
   $("bhud").onclick=()=>{const h=document.body.classList.toggle("hidehud");$("bhud").classList.toggle("on",h);};
-  $("brst").onclick=()=>{audioInit();reset();};$("bcam").onclick=()=>{S.cam=(S.cam+1)%CAMS.length;};$("bgh").onclick=()=>{GH.open=!GH.open;$("gmenu").style.display=GH.open?"block":"none";$("bgh").classList.toggle("on",GH.open);if(GH.open)ghostsUi();};
+  $("brst").onclick=()=>{audioInit();reset();};$("bcam").onclick=()=>{S.cam=(S.cam+1)%CAMS.length;};$("bwalk").onclick=()=>{audioInit();wkToggle();};$("bgh").onclick=()=>{GH.open=!GH.open;$("gmenu").style.display=GH.open?"block":"none";$("bgh").classList.toggle("on",GH.open);if(GH.open)ghostsUi();};
   const joy=$("joy"),knob=joy.firstElementChild;let jid=null;
   function jmove(e){const r=joy.getBoundingClientRect(),R=r.width/2;let dx=(e.clientX-(r.left+R))/R,dy=(e.clientY-(r.top+R))/R;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
     knob.style.transform="translate("+dx*R*0.62+"px,"+dy*R*0.62+"px)";const dz=v=>Math.abs(v)<0.12?0:(v-Math.sign(v)*0.12)/0.88;
@@ -1270,7 +1311,7 @@ addEventListener("keydown",e=>{
   if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","AltLeft","AltRight"].includes(e.code))e.preventDefault();
   keys[e.code]=true;audioInit();if(e.repeat)return;
   if(e.code==="KeyR")reset();else if(e.code==="KeyT")S.auto=!S.auto;else if(e.code==="KeyP"&&aiLine)aiLine.visible=!aiLine.visible;
-  else if(e.code==="KeyB"&&safetyMesh)safetyMesh.visible=!safetyMesh.visible;else if(e.code==="KeyX")S.pivReq=true;else if(e.code==="KeyH")toggleHelp();else if(e.code==="KeyC")S.cam=(S.cam+1)%CAMS.length;
+  else if(e.code==="KeyB"&&safetyMesh)safetyMesh.visible=!safetyMesh.visible;else if(e.code==="KeyX")S.pivReq=true;else if(e.code==="KeyU")wkToggle();else if(e.code==="KeyH")toggleHelp();else if(e.code==="KeyC")S.cam=(S.cam+1)%CAMS.length;
   else if(e.code==="KeyV"){charIdx=(charIdx+1)%SB.RIDERS.length;setRider();}else if(e.code==="KeyK"){boardIdx=(boardIdx+1)%BOARDS.length;setRider();}
   else if(e.code==="KeyN"){nextLevel();$("lvl").blur();}else if(e.code==="KeyO"){pisteOn=!pisteOn;try{localStorage.setItem("sb_piste",pisteOn?"1":"0");}catch(e){}toast("Trace de piste : "+(pisteOn?"oui":"non"),900);}else if(e.code==="KeyL"){snowSet(snowLvl+1);toast("Neige : "+["off","legere","normale","forte"][snowLvl],900);}else if(e.code==="KeyM"){AU.on=!AU.on;toast(AU.on?"Son active":"Son coupe",900);}
   else if(/^Digit[1-4]$/.test(e.code)){const k=Object.keys(MOODNAME)[+e.code.slice(5)-1];if(Lv.light[k])setMood(k);}
@@ -1299,7 +1340,7 @@ function hud(){
   gauges();$("sw").style.display=(S.sw&&S.grounded&&S.fall<=0)?"block":"none";
   $("kmh").textContent=Math.round(S.v.length()*3.6);$("alt").textContent=Math.round(S.p.y-M.hmin);
   $("dist").textContent=Math.max(0,Math.round(ptotal-cum[pidx]));$("prog").style.width=clamp(cum[pidx]/ptotal*100,0,100)+"%";$("tm").textContent=fmt(S.t);
-  $("ts").textContent=S.done?"Termine":S.fall>0?"Chute...":S.charge>0?"Saut "+Math.round(S.charge/P.jumpLoad*100)+"%":S.auto?"Demo auto (T pour reprendre)":S.running?(S.cpOk+"/"+cpIdx.length+" checkpoints"):"Pret";
+  $("ts").textContent=WK.st?"A pied - chrono en pause (U : rechausser)":S.done?"Termine":S.fall>0?"Chute...":S.charge>0?"Saut "+Math.round(S.charge/P.jumpLoad*100)+"%":S.auto?"Demo auto (T pour reprendre)":S.running?(S.cpOk+"/"+cpIdx.length+" checkpoints"):"Pret";
   const rk=$("rank");rk.style.display=rivals.length||S.score?"block":"none";
   $("rk").textContent=rivals.length?S.rank+"/"+(rivals.length+1):"-";$("sc").textContent="Score vrilles : "+S.score;const bst=getBest();$("bst").textContent=bst?"Record : "+fmt(bst):"";
   const mm=$("mm");mctx.drawImage(mbg,0,0);
@@ -1528,7 +1569,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
