@@ -356,7 +356,9 @@ function addDrifts(L){ // congeres : bosses allongees (suivant les courbes de ni
   }
 }
 function popEnv(L){const tn=new THREE.Vector3(),hr=M.hmax-M.hmin;return{XMAX,ZMAX,Rc:DEC.Rc,dPath,k:DECOR,models:SB.models||{},existing:L.objects,normalY:(x,z)=>{normal(x,z,tn);return tn.y;},hn:(x,z)=>(height(x,z)-M.hmin)/hr};}
-function scatterDecor(L){ // sapins + rochers : liste d'objets au meme format que L.objects, hors couloir de la piste
+/* Valo_Tolppa_Big n'est que la tete de lampes du projecteur : dans les donnees d'origine le mat (treillis Valo_Tolppa) n'est pas place avec elle -> un mat compagnon (decor non editable) est ajoute sous chaque tete */
+function scatterDecor(L){const g=scatterDecor0(L);for(const o of L.objects)if(o[0]==="Valo_Tolppa_Big"&&!L.objects.some(v=>v[0]==="Valo_Tolppa"&&Math.abs(v[1]-o[1])<3&&Math.abs(v[3]-o[3])<3)){const c=o.slice();c[0]="Valo_Tolppa";g.push(c);}return g;}
+function scatterDecor0(L){ // sapins + rochers : liste d'objets au meme format que L.objects, hors couloir de la piste
   if(L.noGen)return[];   // decor deja fige en objets (editeur)
   if(L.pop&&SB.pop){if(DECOR<=0||/_(pipe|ramp)$/.test(L.id))return[];return SB.pop.generate(L,popEnv(L));}   // niveau a cartes de densite (level.json "pop")
   if(DECOR<=0||/_(pipe|ramp)$/.test(L.id))return[];const rnd=rng32(hashStr(L.id)^0x7ee5),w=DEC.world,out=[],MODELS=SB.models||{},g=w==="forest"?8:9;
