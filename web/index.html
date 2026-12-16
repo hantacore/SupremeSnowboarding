@@ -245,8 +245,8 @@ const LT=[   // [rayon, hauteur lumiere, halo (m), flamme (m, 0 = aucune), {coul
  {r:6.1, h:3,    fy:1.0,  halo:6,  fl:1.8, n:{c:[1,.3,0],i:30},     s:{c:[1,.3,0],i:30}},        // 1 Light_Stand : brasero
  {r:7.9, h:3,    halo:3.5,fl:0,   n:{c:[1,.5,.2],i:50},    s:{c:[1,.5,.2],i:50}},       // 2 Lamp
  {r:7.9, h:5.3,  halo:5,  fl:0,   n:{c:[1,.5,.1],i:50},    s:{c:[1,.5,.1],i:50}},       // 3 Streetlight_3
- {r:30,  h:20,   halo:5,  fl:0,   n:{c:[.4,.7,1],i:55},    s:{c:[.4,.7,1],i:55}},      // 4 Valo_Tolppa (projecteur : tete de mat ~21 m)
- {r:45,  h:21,   halo:14, fl:0,   n:{c:[.4,.7,1],i:110},   s:{c:[.4,.7,1],i:110}},      // 5 Valo_Tolppa_Big (tetes de projecteurs ~19-22 m)
+ {r:30,  h:20,   halo:5,  fl:0,   n:{c:[.4,.7,1],i:22},    s:{c:[.4,.7,1],i:22}},      // 4 Valo_Tolppa (projecteur : tete de mat ~21 m)
+ {r:45,  h:21,   halo:14, fl:0,   n:{c:[.4,.7,1],i:45},    s:{c:[.4,.7,1],i:45}},      // 5 Valo_Tolppa_Big (tetes de projecteurs ~19-22 m)
  {r:6.1, h:5.75, halo:5,  fl:0,   n:{c:[1,.3,0],i:30},     s:{c:[1,.3,0],i:30}}];       // 6 Tolppa
 const LK=3;   // gain de l'eclairage reel (intensite d'origine / 20)
 let LS=null,lightMood=null;
@@ -272,7 +272,7 @@ function applyLightMood(){
   lightMood=mood==="night"?"n":mood==="sunset"?"s":null;
   lightUni.uOn.value=lightMood?1:0;if(!LS)return;
   for(const k of ["halo","flame"]){const {pt,items}=LS[k],a=pt.geometry.attributes.aCol;
-    items.forEach((o,i)=>{const c=LT[o.t][lightMood||"n"].c,w=k==="halo"?(o.t===4||o.t===5?0.35:0.85):1;a.array.set([c[0]*w,c[1]*w,c[2]*w],i*3);});a.needsUpdate=true;pt.visible=!!lightMood;}
+    items.forEach((o,i)=>{const c=LT[o.t][lightMood||"n"].c,w=k==="halo"?(o.t===4||o.t===5?0.18:0.85):1;a.array.set([c[0]*w,c[1]*w,c[2]*w],i*3);});a.needsUpdate=true;pt.visible=!!lightMood;}
 }
 const _lq=[];
 function updateLights(tt){
@@ -595,7 +595,7 @@ const pathYaw=i=>{const a=path[Math.min(i,path.length-2)],b=path[Math.min(i+4,pa
    Parametres repris de plrgencnf.txt : normal_friction_coeff, player_init_speed, start_push_speed_limit,
    jump_max_load_time, fall_wait_time, jump_move_up. Le reste est une approximation, pas la physique d'origine. */
 const P={mu:0.075,k:0.0095,g:9.81,initSpeed:3.5,pushLimit:9.7,jumpLoad:0.85,fallWait:2.5,jumpUp:0.3,spinScale:1,flipScale:2.5,squatCtl:0.4};
-const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,steer:0,grounded:true,charge:0,fall:0,t:0,running:false,done:false,cp:0,spin:0,flip:0,flipV:0,grab:0,grabT:0,tuck:0,auto:false,roll:0,tumble:0,skid:0,score:0,cam:0,rank:0,stall:0,bestP:0,wYaw:0,wFlip:0,gH:0,gV:0,yo:0,bk:0,fkLock:false,pivReq:false,pivT:9,fakie:false,upAir:new THREE.Vector3(0,1,0),dwn:0,sw:false,cl:0,gl:[],curG:null,curGT:0,lastFigure:"",cH:0,cV:0,low:false,airRf:1,jumped:false,lF:0,lH:0,lV:0,nH:0,nV:0,pwd:0,icd:0,urd:0,frm:1,sink:0,push:false,trk:null,lastTrk:null,goofy:false};
+const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,steer:0,grounded:true,charge:0,fall:0,t:0,running:false,done:false,cp:0,cpOk:0,spin:0,flip:0,flipV:0,grab:0,grabT:0,tuck:0,auto:false,roll:0,tumble:0,skid:0,score:0,cam:0,rank:0,stall:0,bestP:0,wYaw:0,wFlip:0,gH:0,gV:0,yo:0,bk:0,fkLock:false,pivReq:false,pivT:9,fakie:false,upAir:new THREE.Vector3(0,1,0),dwn:0,sw:false,cl:0,gl:[],curG:null,curGT:0,lastFigure:"",cH:0,cV:0,low:false,airRf:1,jumped:false,lF:0,lH:0,lV:0,nH:0,nV:0,pwd:0,icd:0,urd:0,frm:1,sink:0,push:false,trk:null,lastTrk:null,goofy:false};
 const n=new THREE.Vector3(),hd=new THREE.Vector3(),lat=new THREE.Vector3(),f=new THREE.Vector3(),tmp=new THREE.Vector3();
 
 /* Materiaux du sol (Material_Configs d'origine) : Powder00 = friction 3, enfoncement 0,6 m, poussiere 0,8 ; Snow00 = friction 1 ; Ice00 = friction 0,3.
@@ -679,7 +679,7 @@ function place(x,z,yaw,speed){
   normal(x,z,n);f.set(Math.sin(yaw),0,Math.cos(yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();S.v.copy(hd).multiplyScalar(speed);
 }
 function reset(){
-  pidx=0;place(Lv.start[0],Lv.start[1],pathYaw(0),0);S.t=0;S.running=false;S.done=false;S.cp=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;
+  pidx=0;place(Lv.start[0],Lv.start[1],pathYaw(0),0);S.t=0;S.running=false;S.done=false;S.cp=0;S.cpOk=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;
   rider.rotation.set(0,0,0);if(R)R.mesh.rotation.set(0,0,0);camYaw=S.yaw;camera.position.set(S.p.x-Math.sin(S.yaw)*8,S.p.y+3,S.p.z-Math.cos(S.yaw)*8);
   toast(Lv.name+"\nPousse pour partir (haut / RT)",2200);
 }
@@ -842,7 +842,7 @@ function ringAlong(r){return (S.p.x-r.x)*r.nx+(S.p.z-r.z)*r.nz;}
 function ringsUpdate(dt,tt){
   const r=RINGS[S.cp];
   if(r&&S.running&&!r.hit){const a=ringAlong(r);
-    if(r.prev!==null&&r.prev<0&&a>=0){const rx=S.p.x-r.x,rz=S.p.z-r.z,lat=rx*r.nz-rz*r.nx,dy=S.p.y+1-r.y;if(lat*lat+dy*dy<r.R*r.R)r.hit=true;}
+    if(r.prev!==null&&r.prev<0&&a>=0){const rx=S.p.x-r.x,rz=S.p.z-r.z,lat=rx*r.nz-rz*r.nx,dy=S.p.y+1-r.y;if(lat*lat+dy*dy<4*r.R*r.R)r.hit=true; /* tolerance : 2x le rayon */}
     r.prev=a;}
   RINGS.forEach(q=>{
     if(q.done){q.fx+=dt;if(q.hit){q.g.scale.setScalar(1+q.fx*1.6);q.mt.opacity=Math.max(0,.95-q.fx*1.5);q.md.opacity=Math.max(0,.45-q.fx*.8);if(q.fx>0.7)q.g.visible=false;}
@@ -853,7 +853,7 @@ function raceLogic(){ // une fois par image : progression, checkpoints, arrivee
   pidx=nearestPath(S.p.x,S.p.z);
   ringsUpdate(1/60,performance.now()/1000);
   while(S.running&&S.cp<cpIdx.length&&pidx>=cpIdx[S.cp]){const rg=RINGS[S.cp];if(rg&&!rg.hit&&ringAlong(rg)<0&&pidx<cpIdx[S.cp]+3)break;   // on attend de franchir le plan de l'anneau (ou 3 points de piste plus loin)
-    if(rg)rg.done=true;S.cp++;toast("Checkpoint "+S.cp+(rg&&!rg.hit?" (anneau manque)":"")+"\n"+fmt(S.t),1800);sfx("cp");}
+    if(rg)rg.done=true;S.cp++;if(rg&&rg.hit){S.cpOk++;toast("Checkpoint "+S.cpOk+"/"+cpIdx.length+"\n"+fmt(S.t),1800);sfx("cp");}else toast("Checkpoint manque",1400);}
   if(!S.done&&S.running&&(pidx>=path.length-3)){
     S.done=true;const ts=rivals.map(r=>r.T),rank=1+ts.filter(t=>t<S.t).length,best=getBest();
     let extra="";if(!best||S.t<best){setBest(S.t);extra="\nNouveau record !";}
@@ -1208,7 +1208,7 @@ function hud(){
   gauges();$("sw").style.display=(S.sw&&S.grounded&&S.fall<=0)?"block":"none";
   $("kmh").textContent=Math.round(S.v.length()*3.6);$("alt").textContent=Math.round(S.p.y-M.hmin);
   $("dist").textContent=Math.max(0,Math.round(ptotal-cum[pidx]));$("prog").style.width=clamp(cum[pidx]/ptotal*100,0,100)+"%";$("tm").textContent=fmt(S.t);
-  $("ts").textContent=S.done?"Termine":S.fall>0?"Chute...":S.charge>0?"Saut "+Math.round(S.charge/P.jumpLoad*100)+"%":S.auto?"Demo auto (T pour reprendre)":S.running?(S.cp+"/"+cpIdx.length+" checkpoints"):"Pret";
+  $("ts").textContent=S.done?"Termine":S.fall>0?"Chute...":S.charge>0?"Saut "+Math.round(S.charge/P.jumpLoad*100)+"%":S.auto?"Demo auto (T pour reprendre)":S.running?(S.cpOk+"/"+cpIdx.length+" checkpoints"):"Pret";
   const rk=$("rank");rk.style.display=rivals.length||S.score?"block":"none";
   $("rk").textContent=rivals.length?S.rank+"/"+(rivals.length+1):"-";$("sc").textContent="Score vrilles : "+S.score;const bst=getBest();$("bst").textContent=bst?"Record : "+fmt(bst):"";
   const mm=$("mm");mctx.drawImage(mbg,0,0);

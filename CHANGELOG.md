@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v36 (16/12/2026)
+- Projecteurs : lumiere et halo encore reduits.
+- Checkpoints : 4x plus nombreux (8 par piste, un tous les ~130 a 330 m selon la piste). Un checkpoint n'est valide que si on traverse l'anneau (tolerance : 2x son rayon) ; sinon il est marque manque (anneau rouge) et le compteur ne le compte pas.
+
 ## v35 (16/12/2026)
 - Sapins : nouvelle texture branch_snowy (branche + tronc givre) pour Tree_Fir_1 / Tree_Fir_2.
 - Tree_Snow_P1..P3 / B1..B3 (sans modele d'origine) : affichees avec les modeles textures Tree_Alpine02 / Tree / Tree_Fir_1 / Tree_Fir_2.
