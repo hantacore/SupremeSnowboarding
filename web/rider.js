@@ -295,7 +295,7 @@ function propGeo(THREE,m){
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("color",new THREE.BufferAttribute(C,3));g.computeVertexNormals();
   if(!SB.flatProps)smoothNormals(g,i,n,p.length/3);
   if(m.uv&&SB.ptex){ // textures d'origine : UV par coin de face, un groupe par materiau
-    const u=dec(m.uv,Int16Array),U=new Float32Array(n*6);for(let k=0;k<n*6;k++)U[k]=u[k]/(m.us||2048);
+    const u=dec(m.uv,Int16Array),U=new Float32Array(n*6),fl=m.flipU?-1:1;for(let k=0;k<n*6;k++)U[k]=((k&1)?1:fl)*u[k]/(m.us||2048);   // flipU : motif a lire dans le bon sens (U miroir)
     g.setAttribute("uv",new THREE.BufferAttribute(U,2));for(const [mi,st,cnt] of m.g)g.addGroup(st*3,cnt*3,mi);}
   return m._g=g;
 }
@@ -335,10 +335,23 @@ function riderStatic(THREE,m){
   m._rs={geo:g,mats};R.dispose&&0;return m._rs;
 }
 /* entrees de catalogue decor "Rider_<cle>" pour chaque personnage / habillage */
+/* textures a texte / sens (panneaux, fleches, bannieres) : etaient en miroir -> U inverse */
+SB.fixModelTex=function(){for(const k in SB.models||{})if(/^(Sign_|Slope_Arrow|Banner_)/.test(k))SB.models[k].flipU=true;};
+SB.fixModelTex();
 SB.registerRiderModels=function(){
   SB.models=SB.models||{};
   for(const k of SB.RIDERS){const nm="Rider_"+k;if(SB.models[nm])continue;
     SB.models[nm]={rider:k,n:1,g:[],tx:[],p:"",i:"",c:"",b:[-0.9,0,-0.45,0.9,1.9,0.45],r:1.1,t:0,ctr:[0,0],fp:[-0.9,-0.3,0.9,0.3],cc:[[0,0,0.4]]};}};
 SB.riderName=k=>(SB.skins&&SB.skins[k]&&SB.skins[k].name)||(SB.chars&&SB.chars[k]&&SB.chars[k].name)||k;
+/* geometrie bi-face (bannieres) : copie inversee (ordre des triangles, normales) avec U miroir pour que le motif se lise dans le bon sens des deux cotes */
+SB.twoSided=function(THREE,g){
+  if(g._two)return g._two;
+  const pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv,ca=g.attributes.color,n=pa.count,P=new Float32Array(n*6),N=new Float32Array(n*6),U=ua?new Float32Array(n*4):null,C=ca?new Float32Array(n*6):null,out=new THREE.BufferGeometry();
+  P.set(pa.array);N.set(na.array);if(U)U.set(ua.array);if(C)C.set(ca.array);
+  for(let t=0;t<n/3;t++)for(let k=0;k<3;k++){const si=t*3+k,di=n+t*3+(2-k);
+    P.set([pa.getX(si),pa.getY(si),pa.getZ(si)],di*3);N.set([-na.getX(si),-na.getY(si),-na.getZ(si)],di*3);if(U)U.set([1-ua.getX(si),ua.getY(si)],di*2);if(C)C.set([ca.getX(si),ca.getY(si),ca.getZ(si)],di*3);}
+  out.setAttribute("position",new THREE.BufferAttribute(P,3));out.setAttribute("normal",new THREE.BufferAttribute(N,3));if(U)out.setAttribute("uv",new THREE.BufferAttribute(U,2));if(C)out.setAttribute("color",new THREE.BufferAttribute(C,3));
+  for(const gr of g.groups){out.addGroup(gr.start,gr.count,gr.materialIndex);out.addGroup(n+gr.start,gr.count,gr.materialIndex);}
+  return g._two=out;};
 SB.makeRider=make;SB.propGeo=propGeo;SB.propMat=propMat;SB.RIDERS=["mike","akiko","karl","keith","ulrika","vincent"].concat(Object.keys(SB.skins||{}));SB.registerRiderModels();
 })();

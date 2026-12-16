@@ -2,6 +2,14 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v32 (16/12/2026)
+- Varoitus_Aita : textures `warning_fence` / `warning_fence_side` ajoutees (plus de barriere orange translucide).
+- Bannieres (Banner_Flag / Slow / Wide) : maintenant affichees, bi-face (meme texture des deux cotes).
+- Buissons (Bush_Bare / Bush_Snow) et rampes : plus de collision bloquante.
+- Flammes des braseros (Light_Stand) et flares (Light_Flare) : abaissees au niveau du modele.
+- Ramp_Snowy / Ramp_Wooden : deviennent un sol praticable (rampes de saut).
+- Textures en miroir corrigees : panneaux (Sign_*), fleches (Slope_Arrow_Left/Right), bannieres.
+
 ## v31 (16/12/2026)
 - Textures des sapins remplacées par les nouvelles images fournies (redimensionnées en 512 px) : `tree_alpine02` et `tree_alpine03` (feuillage en mosaïque), `tree_fir_1/branch_snowy` (branche), `tree_fir_cross/cross` et `tree_fir_cross_2/cross` (croix de deux sapins). Les fonds blancs des sapins ont été détourés en transparence. Intégrées via `models/override.js` (`pack_textures.py`).
 
