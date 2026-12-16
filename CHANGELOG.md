@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v51 (16/12/2026)
+- Ambiance Nuageux : vrai brouillard en nappes. Le moteur integre la densite de bancs de nuages (bruit 3D en coordonnees monde, ~150-300 m) le long de chaque rayon de vue : on traverse des passages nuageux a tres faible visibilite (quelques dizaines de metres), entre des zones degagees ; leger voile de distance conserve.
+- Oiseaux : 2 groupes seulement sur Alpine (haute altitude), inchange ailleurs.
+
 ## v50 (16/12/2026)
 - Oiseaux : vol 2,5x plus rapide (24-34 m/s), anticipation du relief (ils montent avant les cretes et suivent les pentes, tangage), boucles aleatoires de temps en temps.
 - Brouillard volumetrique "Nuageux" plus dense (x2,2) avec des nappes plus contrastees.

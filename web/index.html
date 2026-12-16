@@ -138,7 +138,7 @@ let renderer;
 C_.fog_pars_vertex="#ifdef USE_FOG\n varying float fogDepth;\n #ifdef FOG_EXP2\n varying vec3 vFW;\n #endif\n#endif";
 C_.fog_vertex="#ifdef USE_FOG\n fogDepth=-mvPosition.z;\n #ifdef FOG_EXP2\n vFW=(vec4(mvPosition.xyz,0.0)*viewMatrix).xyz+cameraPosition;\n #endif\n#endif";
 C_.fog_pars_fragment="#ifdef USE_FOG\n uniform vec3 fogColor;\n varying float fogDepth;\n #ifdef FOG_EXP2\n uniform float fogDensity;\n varying vec3 vFW;\n float fgh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\n float fgn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(fgh(i),fgh(i+vec3(1,0,0)),f.x),mix(fgh(i+vec3(0,1,0)),fgh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fgh(i+vec3(0,0,1)),fgh(i+vec3(1,0,1)),f.x),mix(fgh(i+vec3(0,1,1)),fgh(i+vec3(1,1,1)),f.x),f.y),f.z);}\n #else\n uniform float fogNear;\n uniform float fogFar;\n #endif\n#endif";
-C_.fog_fragment="#ifdef USE_FOG\n #ifdef FOG_EXP2\n float fgm=0.25+1.9*(fgn(vFW*0.011)*0.65+fgn(vFW*0.031+5.3)*0.35);float fgv=exp(-max(vFW.y-cameraPosition.y,0.0)*0.012);float fogFactor=1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth*fgm*fgm*(0.55+0.45*fgv));\n #else\n float fogFactor=smoothstep(fogNear,fogFar,fogDepth);\n #endif\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif";}
+C_.fog_fragment="#ifdef USE_FOG\n #ifdef FOG_EXP2\n vec3 fro=cameraPosition;vec3 frd=vFW-fro;float fL=length(frd);float ftau=0.0;for(int fi=0;fi<10;fi++){float fu=(float(fi)+0.5)/10.0;vec3 fp=fro+frd*(fu*fu);float fn=fgn(fp*vec3(0.0055,0.011,0.0055)+vec3(3.1,0.0,7.7))*0.65+fgn(fp*vec3(0.016,0.03,0.016)+5.3)*0.35;float fd=smoothstep(0.47,0.66,fn);ftau+=fd*0.09*fL*2.0*fu/10.0;}float fogFactor=1.0-(1.0-(1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth)))*exp(-ftau);\n #else\n float fogFactor=smoothstep(fogNear,fogFar,fogDepth);\n #endif\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif";}
 try{renderer=new THREE.WebGLRenderer({canvas:$("c"),antialias:true});}catch(e){fail("WebGL indisponible dans ce navigateur.");return;}
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
 const scene=new THREE.Scene();
@@ -177,7 +177,7 @@ function applySky(k){
 function setMood(k){
   const L=Lv&&Lv.light[k];if(!L)return;mood=k;if(groundU)groundU.uSh.value.set(k==='day'?1:0,k==='sunset'?1:0,k==='night'?1:0,k==='cloudy'?1:0);
   applyLightMood();const m=MOOD[k];skyU.top.value.setHex(m.top);skyU.bot.value.setHex(m.bot);
-  scene.fog=k==="cloudy"?new THREE.FogExp2(m.bot,0.0019):new THREE.Fog(m.bot,350,1900);
+  scene.fog=k==="cloudy"?new THREE.FogExp2(m.bot,0.0007):new THREE.Fog(m.bot,350,1900);
   amb.color.setRGB(...L.amb);amb.intensity=(k==="night"?0.55:1.05)*Math.min(L.ambI,1.0);
   sun.color.setRGB(...L.sun);sun.intensity=(k==="night"?0.5:0.85)*Math.min(L.sunI,1.5);   // plafond : village avait sunI 5.4 / ambI 1.4 (tout blanc)
   sun.position.set(...L.dir).multiplyScalar(300);
@@ -1268,7 +1268,7 @@ function birdsInit(L){
     BRD.data={F:f32,ix,col,n:D.n,nf:D.nf,dur:D.dur};}
   const dd=BRD.data;BRD.mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:true});BRD.mat.color.setScalar(BRD.tint);
   BRD.grp=new THREE.Group();scene.add(BRD.grp);
-  const rnd=rng32(hashStr(L.id)^0xb1d5),nfl=Math.round(4*BIRDK);
+  const rnd=rng32(hashStr(L.id)^0xb1d5),nfl=Math.round((skyWorld()==="alpine"?1.5:4)*BIRDK);
   for(let k=0;k<nfl;k++){
     const nb=3+Math.floor(rnd()*4),fl={x:0,z:0,y:0,psi:rnd()*6.283,v:24+rnd()*10,pit:0,loop:null,loopT:8+rnd()*20,om:0,omT:0,omC:0,h:45+rnd()*60,gl:0,glT:0,ph:rnd(),birds:[],sc:2+rnd()*0.8};
     for(let i=0;i<nb;i++){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(dd.n*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute("color",new THREE.BufferAttribute(dd.col,3));g.setIndex(new THREE.BufferAttribute(dd.ix,1));
