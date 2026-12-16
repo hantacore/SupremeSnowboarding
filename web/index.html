@@ -352,8 +352,7 @@ let EDOBJ=null;let EDGEB=null;let TERR=null;   // bord "bas de pente" (cote de l
 function raiseEdges(L){ // les bords lateraux (et le haut de la pente) forment une crete au lieu d'une falaise : +55 m lisse sur la largeur wd ; pas du cote de l'arrivee
   const Wd=DEC.wd,WH=55,fp=L.path&&L.path.length?L.path[L.path.length-1]:[XMAX/2,ZMAX],dd=[fp[0],XMAX-fp[0],fp[1],ZMAX-fp[1]];
   let b=0;for(let i=1;i<4;i++)if(dd[i]<dd[b])b=i;EDGEB=["xmin","xmax","zmin","zmax"][b];
-  for(let r=0;r<H;r++)for(let c=0;c<W;c++){const e=[c*C,(W-1-c)*C,r*C,(H-1-r)*C];let d=1e9;for(let i=0;i<4;i++)if(i!==b)d=Math.min(d,e[i]);
-    if(d<Wd){const t=1-d/Wd;hv[r*W+c]+=WH*t*t*(3-2*t);}}
+  /* relevement des bords supprime (v46) : le relief se retouche dans l'editeur ; seul le cote de l'arrivee (EDGEB) est conserve pour la barriere technique */
 }
 function addDrifts(L){ // congeres : bosses allongees (suivant les courbes de niveau) ajoutees au relief hors piste
   const rnd=rng32(hashStr(L.id)^0x51f15e),area=XMAX*ZMAX,n=Math.min(1400,Math.round(area/5200*DECOR));
@@ -400,7 +399,7 @@ function buildWorld(L){
   M=L.meta;W=M.w;H=M.h;C=M.cell;XMAX=(W-1)*C;ZMAX=(H-1)*C;
   const hq=L.hq,hs=(M.hmax-M.hmin)/65535;hv=new Float32Array(W*H);for(let i=0;i<hv.length;i++)hv[i]=M.hmin+hq[i]*hs;
   SNOWF=null;if(L.snow){const dec=b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};SNOWF={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,ice:L.snow.ice,pw:L.snow.pw};}
-  prepDecor(L);raiseEdges(L);if(DECOR>0)addDrifts(L);
+  prepDecor(L);raiseEdges(L);
   {
     const NW=(W-1)*SUBQ+1,NH=(H-1)*SUBQ+1,cs=C/SUBQ,NV=NW*NH;
     const pos=new Float32Array(NV*3),col=new Float32Array(NV*3),rk=new Float32Array(NV),nrm=new Float32Array(NV*3);

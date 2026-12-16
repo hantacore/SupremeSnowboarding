@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v46 (16/12/2026)
+- Supprime le relevement automatique des bords de carte (+55 m) et l'ajout de congeres (bruit) sur le relief : le terrain est desormais celui des donnees, retouchable dans l'editeur.
+
 ## v45 (16/12/2026)
 - Ombres de nuages : supprimees au coucher du soleil, plus claires et moins denses le jour (inchangees en nuageux).
 - Nouveau skybox Forest Night (6 faces fournies).
