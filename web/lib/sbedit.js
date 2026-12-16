@@ -311,7 +311,7 @@ function trkDelete(){const s=TR.sel;if(!s)return;const before=tsnap(),L=A.L;
 let shiftDown=false;
 addEventListener("keydown",ev=>{if(ev.key==="Shift")shiftDown=true;},true);addEventListener("keyup",ev=>{if(ev.key==="Shift")shiftDown=false;},true);
 /* carte de piste : image a 2 m/pixel (8 bits, canal R), posee en surcouche legere */
-function ensurePiste(){const L=A.L,T=A.ter;if(L.pisteMap){if(!L.pisteMap0)L.pisteMap0=L.pisteMap.d.slice();return true;}
+function ensurePiste(){const L=A.L,T=A.ter;if(L.pisteMap&&L._autoPiste){L._autoPiste=false;}if(L.pisteMap){if(!L.pisteMap0)L.pisteMap0=L.pisteMap.d.slice();return true;}
   const w=Math.ceil(T.W*T.C/2),h=Math.ceil(T.H*T.C/2),d=new Uint8Array(w*h*4);for(let i=3;i<d.length;i+=4)d[i]=255;
   const pm={w,h,d,v:new Uint32Array(d.buffer)};L.pisteMap0=d.slice();const need=A.mat.piste(pm);if(need){rebuildNow();}return true;}
 function genPiste(){if(!ensurePiste())return;const L=A.L,T=A.ter,pm=L.pisteMap,sx=T.W*T.C/pm.w,sz=T.H*T.C/pm.h,Wd=TR.width/2,R=Wd*1.25;const d=pm.d;

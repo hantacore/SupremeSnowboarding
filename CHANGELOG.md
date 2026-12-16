@@ -2,6 +2,14 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v26 (16/12/2026)
+- Skybox : faces haut et bas tournées de 180°.
+- Neige qui tombe : 2,2 x plus dense par temps nuageux.
+- Trace de piste en jeu : bande peinte de façon légère et transparente sur la neige, de largeur 2 x la trace de la planche (3,6 m), verte (facile), orange (moyen), rouge (difficile). Touche G pour l'afficher ou la masquer. Elle suit le tracé du niveau ; si une carte `piste.png` existe, c'est elle qui est utilisée.
+- Poudreuse : projections beaucoup plus fournies (panache derrière la planche, flocons plus gros et plus durables), le personnage s'enfonce environ 2 x plus.
+- Sols urbains retrouvés : asphalte, concrete00 et concrete01 (Village facile et difficile) lus depuis la carte de matériaux d'origine (`sol_urbain.png`, `tools/build_urban.py`). Ils sont affichés au sol, l'asphalte accroche plus (friction d'origine 1,8), le béton glisse un peu plus, et la poudreuse y disparaît.
+- Trace dans la neige : utilise maintenant l'image `snowmark` 64x64 d'origine (« Copie de snowmark.tga ») au lieu de la version 256x256.
+
 ## v25 (15/12/2026)
 - Modèles de décor (arbres, rochers, bâtiments...) : normales lissées (éclairage interpolé entre sommets, comme le jeu d'origine) au lieu d'un aspect facetté. Les arêtes vives (angle > 55°) restent marquées. Ajouter `?flat=1` à l'adresse pour retrouver l'ancien aspect.
 

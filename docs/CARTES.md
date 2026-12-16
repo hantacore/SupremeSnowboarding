@@ -10,6 +10,7 @@
 | `sol_poudreuse.png` | Poudreuse (gris) |
 | `ombres_jour_coucher_nuit.png` | Ombres cuites : R = jour, V = coucher de soleil, B = nuit |
 | `ombres_nuageux.png` | Ombres cuites par temps nuageux |
+| `sol_urbain.png` | Sols urbains (RVB) : R asphalte, V concrete00, B concrete01 (lus de Material_Map d'origine, Village facile/difficile) |
 | `piste.png` | Surcouche de piste (gris), posée légèrement par-dessus les matériaux (visuel uniquement) |
 | `jeu_glace.png`, `jeu_poudreuse.png` | Qualité de neige pour la physique des niveaux de test sans carte de sol |
 | `densite_<nom>.png` | Cartes de densité du décor généré (sapins, buissons, rochers…) |

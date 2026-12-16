@@ -68,9 +68,9 @@ async function zipRead(buf){
 }
 
 /* ---- niveaux ---- */
-const GROUND_KEYS=["splat","mask","pw","sh","shc"];
+const GROUND_KEYS=["splat","mask","pw","sh","shc","urban"];
 /* noms de fichiers lisibles (anciens noms acceptes a la lecture : height, splat, mask, pw, sh, shc, ice, snowpw, pop_*) */
-const NAMES={height:"relief.png",splat:"sol_materiaux.png",mask:"sol_zone_materiaux.png",pw:"sol_poudreuse.png",sh:"ombres_jour_coucher_nuit.png",shc:"ombres_nuageux.png",ice:"jeu_glace.png",snowpw:"jeu_poudreuse.png",piste:"piste.png"};
+const NAMES={height:"relief.png",splat:"sol_materiaux.png",mask:"sol_zone_materiaux.png",pw:"sol_poudreuse.png",sh:"ombres_jour_coucher_nuit.png",shc:"ombres_nuageux.png",ice:"jeu_glace.png",snowpw:"jeu_poudreuse.png",piste:"piste.png",urban:"sol_urbain.png"};
 async function fetchBytes(url){const r=await fetch(url);if(!r.ok)throw new Error(url+" : "+r.status);return new Uint8Array(await r.arrayBuffer());}
 /* Construit l'objet niveau utilisé par le jeu à partir de level.json et d'un lecteur de fichiers (nom -> Uint8Array) */
 async function build(J,read,urlOf){
@@ -118,7 +118,7 @@ async function exportZip(L){
       if(gd&&gd[k]){const q=gd[k],g=new Uint8Array(q.w*q.h*(k==="splat"?3:1));if(k==="splat")for(let i=0,j=0;i<q.w*q.h;i++){g[j++]=q.d[i*4];g[j++]=q.d[i*4+1];g[j++]=q.d[i*4+2];}else for(let i=0;i<q.w*q.h;i++)g[i]=q.d[i*4];
         files[n]=await encodePNG(g,q.w,q.h,8,k==="splat"?3:1);}
       else files[n]=await fetchBytes(L.ground[k]);}}
-  if(L.pisteMap){const pm=L.pisteMap,g=new Uint8Array(pm.w*pm.h);for(let i=0;i<g.length;i++)g[i]=pm.d[i*4];let any=0;for(let i=0;i<g.length;i++)if(g[i]){any=1;break;}
+  if(L.pisteMap&&!L._autoPiste){const pm=L.pisteMap,g=new Uint8Array(pm.w*pm.h);for(let i=0;i<g.length;i++)g[i]=pm.d[i*4];let any=0;for(let i=0;i<g.length;i++)if(g[i]){any=1;break;}
     if(any){J.piste={w:pm.w,h:pm.h,file:NAMES.piste};files[NAMES.piste]=await encodePNG(g,pm.w,pm.h,8);}}
   files["level.json"]=new TextEncoder().encode(JSON.stringify(J));
   // level.js : meme niveau pour le double-clic (file://), PNG en base64
