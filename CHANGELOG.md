@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v33 (16/12/2026)
+- Rampes (Ramp_Snowy / Ramp_Wooden) : correction, la surface des rampes est reellement un sol praticable (tremplin). En v32 elle n'etait pas prise en compte (geometrie indexee mal lue).
+
 ## v32 (16/12/2026)
 - Varoitus_Aita : textures `warning_fence` / `warning_fence_side` ajoutees (plus de barriere orange translucide).
 - Bannieres (Banner_Flag / Slow / Wide) : maintenant affichees, bi-face (meme texture des deux cotes).
