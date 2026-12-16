@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v48 (16/12/2026)
+- Skyboxes externalises : skyboxes/<monde>_<ambiance>/{px,nx,py,ny,pz,nz}.jpg, charges a la volee (comme textures/) via textures/manifest.json (groupe "sky"). Les copies embarquees (models/sky_*.js) restent le repli du double-clic ; pack_textures.py reintegre les faces modifiees (models/override.js).
+
 ## v47 (16/12/2026)
 - Test : leger brouillard volumetrique en ambiance Nuageux (densite modulee par un bruit 3D en coordonnees monde, plus dense en dessous de la camera). Les autres ambiances gardent le brouillard lineaire.
 

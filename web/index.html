@@ -107,7 +107,7 @@ body.touch #mini{top:8px}
 (function(){if(!/^https?:/.test(location.protocol))return;try{const x=new XMLHttpRequest();x.open("GET","textures/manifest.json?"+Date.now(),false);x.send();if(x.status!==200)return;
   const M=JSON.parse(x.responseText),r="?r="+Date.now(),SB=window.SB;SB.tex=SB.tex||{};SB.ptex=SB.ptex||{};
   for(const k in M.tex)SB.tex[k]="textures/"+M.tex[k].f+r;for(const k in M.ptex)SB.ptex[k]="textures/"+M.ptex[k].f+r;
-  for(const k in M.boards)if(SB.boards&&SB.boards[k])SB.boards[k].tex="textures/"+M.boards[k].f+r;SB.extTex=true;}catch(e){}})();</script>
+  for(const k in M.boards)if(SB.boards&&SB.boards[k])SB.boards[k].tex="textures/"+M.boards[k].f+r;SB.skyExt={};for(const w in (M.sky||{}))SB.skyExt[w]=["pz","px","nx","nz","py","ny"].map(n=>M.sky[w][n].f?M.sky[w][n].f+r:null);SB.extTex=true;}catch(e){}})();</script>
 <script src="models/override.js"></script>
 <script src="models/sky.js"></script>
 <script src="models/anims.js"></script>
@@ -162,11 +162,14 @@ const skyWorld=()=>Lv&&(/^alpine/.test(Lv.id)?"alpine":/^village/.test(Lv.id)?"v
 function skyAvail(){return !!(SB.skyGeo&&skyWorld());}
 function applySky(k){
   const on=skyAvail();sky.visible=!on;if(skyBox.mesh)skyBox.mesh.visible=false;if(!on)return;
-  const wk=skyWorld()+"/"+k,T=SB.skyTex&&SB.skyTex[wk];
+  const wk=skyWorld()+"/"+k,ex=SB.extTex&&SB.skyExt&&SB.skyExt[wk],ov=SB.skyOv&&SB.skyOv[wk];let T=SB.skyTex&&SB.skyTex[wk],nat=[0,0,0,0,0,0];
+  /* faces externes (skyboxes/<monde>_<ambiance>/*.jpg, orientation naturelle : pas de miroir) ; faces modifiees embarquees (override.js) prioritaires */
+  if(ex){T=ex.slice();nat=[1,1,1,1,1,1];}
   if(!T){const e=document.createElement("script");e.src="models/sky_"+skyWorld()+"_"+k+".js";e.onload=()=>{if(mood===k)applySky(k);};e.onerror=()=>{sky.visible=true;};document.head.appendChild(e);sky.visible=true;return;}
   if(!skyBox.mesh){const G=SB.skyGeo,g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(G.p,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(G.uv,2));
     for(const [mi,st,n] of G.g)g.addGroup(st,n,mi);skyBox.mesh=new THREE.Mesh(g,[]);skyBox.mesh.scale.setScalar(3000);skyBox.mesh.renderOrder=-10;skyBox.mesh.frustumCulled=false;scene.add(skyBox.mesh);}
-  if(!skyBox.mats[wk])skyBox.mats[wk]=T.map((u,mi)=>{const t=new THREE.TextureLoader().load(u);if(mi>=4){t.repeat.y=-1;t.offset.y=1;}/* haut/bas : miroir vertical (jointures verifiees par calcul) */t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,depthWrite:false,depthTest:false,fog:false});});
+  if(ov){T=T.slice();for(let i=0;i<6;i++)if(ov[i]){T[i]=ov[i];nat[i]=1;}}
+  if(!skyBox.mats[wk])skyBox.mats[wk]=T.map((u,mi)=>{const t=new THREE.TextureLoader().load(u);if(mi>=4&&!nat[mi]){t.repeat.y=-1;t.offset.y=1;}/* haut/bas : miroir vertical (jointures verifiees par calcul) */t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,depthWrite:false,depthTest:false,fog:false});});
   skyBox.mesh.material=skyBox.mats[wk];skyBox.mesh.visible=true;sunDisc.visible=false;stars.visible=false;
 }
 function setMood(k){
