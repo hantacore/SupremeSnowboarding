@@ -89,7 +89,7 @@ body.touch #mini{top:8px}
 <b>Saut</b> : <kbd>Espace</kbd> maintenu remplit 3 jauges : force (temps), rotation horizontale (<kbd>&larr;</kbd>/<kbd>&rarr;</kbd>), rotation verticale (<kbd>&uarr;</kbd> avant / <kbd>&darr;</kbd> arriere). Au relachement : impulsion de saut + rotations lancees, elles ne s'arretent pas en vol (frottement faible). Reception : redresse-toi avant de toucher le sol !<br>
 <b>En l'air</b> (grabs, table d'origine) : <kbd>Droite</kbd> Mute | <kbd>Haut+Droite</kbd> Slob | <kbd>Haut</kbd> Nosegrab | <kbd>Haut+Gauche</kbd> Method | <kbd>Gauche</kbd> Melancholie | <kbd>Gauche+Bas</kbd> Stalefish | <kbd>Bas</kbd> Tailgrab | <kbd>Bas+Droite</kbd> Indy ; avec <kbd>Alt</kbd> (ou <kbd>E</kbd>/<kbd>F</kbd>/<kbd>G</kbd>) : Japan, Backside Shifty, Nosebone, Frontside Shifty, Lien, Roastbeef, Stiffy, Candle.<br>
 <b>Manette</b> : stick/croix = virage (haut pousse, bas freine) | <kbd>RT</kbd> changement force du sens de glisse | <kbd>LT</kbd>/<kbd>B</kbd> freiner | <kbd>A</kbd> saut (jauges) | <kbd>X</kbd>/<kbd>B</kbd>/<kbd>Y</kbd> = Alt des grabs | <kbd>Menu</kbd> recommencer | <kbd>Vue</kbd> niveau suivant | <kbd>LB</kbd>/<kbd>RB</kbd> ambiance | <kbd>Y</kbd> camera (au sol) | <kbd>L3</kbd>/<kbd>R3</kbd> personnage/planche<br>
-<u><kbd>R</kbd> recommencer - <kbd>T</kbd> demo auto - <kbd>C</kbd> camera - <kbd>N</kbd> niveau suivant - <kbd>V</kbd> personnage - <kbd>K</kbd> planche - <kbd>1</kbd>-<kbd>4</kbd> ambiance - <kbd>M</kbd> son - <kbd>G</kbd> trace de piste, <kbd>L</kbd> neige - <kbd>P</kbd> ligne IA - <kbd>B</kbd> barrieres - <kbd>H</kbd> aide</u></div>
+<u><kbd>R</kbd> recommencer - <kbd>T</kbd> demo auto - <kbd>C</kbd> camera - <kbd>N</kbd> niveau suivant - <kbd>V</kbd> personnage - <kbd>K</kbd> planche - <kbd>1</kbd>-<kbd>4</kbd> ambiance - <kbd>M</kbd> son - <kbd>O</kbd> trace de piste, <kbd>L</kbd> neige - <kbd>P</kbd> ligne IA - <kbd>B</kbd> barrieres - <kbd>H</kbd> aide</u></div>
 <div id="topbar"><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
 <div id="tc"><div id="joy"><i></i></div><div class="tb" id="bj">SAUT</div><div class="tb" id="ba">GRAB<br>(Alt)</div><div class="tb" id="bf">FREIN</div><div class="tb" id="bs">SWITCH</div></div>
 <div class="hud" id="msg"></div>
@@ -98,6 +98,7 @@ body.touch #mini{top:8px}
 <script src="models/props.js"></script>
 <script src="models/chars.js"></script>
 <script src="models/textures.js"></script>
+<script src="models/skins.js"></script>
 <script src="models/particle.js"></script>
 <script src="models/fire.js"></script>
 <script src="models/ptex.js"></script>
@@ -416,7 +417,7 @@ function buildWorld(L){
           vec2 uvm=vTP/uSpan;
           vec3 sn=tex2(tSnow,vTP,0.1);   // deux echelles (x1 et x0,37), la 2e tournee : les repetitions ne s'alignent plus
           vec3 rk=texture2D(tRock,vTP*0.05).rgb*0.7+texture2D(tRock,R37*vTP*0.4).rgb*0.3;
-          vec3 ic=tex2(tIce,vTP,0.05);vec3 s1=tex2(tSnow1,vTP,0.1);vec3 pwc=tex2(tPowder,vTP,0.3);
+          vec3 ic=tex2(tIce,vTP,0.05);vec3 s1=tex2(tSnow1,vTP,0.1);ic=mix(vec3(dot(ic,vec3(0.333))),ic,0.45);s1=mix(vec3(dot(s1,vec3(0.333))),s1,0.45);   // glace et neige01 : teinte bleutee de la texture reduite de moitievec3 pwc=tex2(tPowder,vTP,0.3);
           float wr=vRock,wi=0.0,ws=0.0,wp=0.0;vec3 wu=vec3(0.0);
           #ifdef GROUND_MAP
           if(uHas>0.5){vec3 sp=texture2D(tSplat,uvm).rgb;float pm=texture2D(tMask,uvm).r;wr=mix(vRock,sp.r,pm);wi=sp.g*pm;ws=sp.b*pm;
@@ -632,9 +633,9 @@ function trailInit(){if(TR.mesh||!SB.tex||!SB.tex.snowmark)return;const N=TR.N,g
   for(let i=0;i<N-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}
   g.setIndex(idx);g.setAttribute("position",new THREE.BufferAttribute(TR.pos,3));g.setAttribute("uv",new THREE.BufferAttribute(TR.uv,2));g.setAttribute("aA",new THREE.BufferAttribute(TR.al,1));{const nn=new Float32Array(N*6);for(let i=0;i<N*2;i++)nn[i*3+1]=1;g.setAttribute("normal",new THREE.BufferAttribute(nn,3));}g.setDrawRange(0,0);
   const tex=new THREE.TextureLoader().load(SB.tex.snowmark);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=4;
-  const m=new THREE.MeshLambertMaterial({map:tex,color:0xdfe6f4,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});
+  const m=new THREE.MeshLambertMaterial({map:tex,color:0xf2f5fa,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});
   m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aA;varying float vA;").replace("#include <begin_vertex>","#include <begin_vertex>\nvA=aA;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying float vA;").replace("#include <map_fragment>","#include <map_fragment>\ndiffuseColor.a*=vA;");};
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nvarying float vA;").replace("#include <map_fragment>","#include <map_fragment>\ndiffuseColor.a*=vA*0.5;");};
   TR.g=g;TR.mesh=new THREE.Mesh(g,m);TR.mesh.frustumCulled=false;TR.mesh.renderOrder=2;scene.add(TR.mesh);}
 function trailAdd(dt){const T=TR;for(const p of T.pts)p.t+=dt;while(T.pts.length&&T.pts[0].t>T.life)T.pts.shift();
   const on=S.grounded&&S.fall<=0&&S.v.length()>1.5;
@@ -655,7 +656,7 @@ function trailBuild(){const T=TR;if(!T.mesh)trailInit();if(!T.mesh)return;const 
   T.g.attributes.position.needsUpdate=T.g.attributes.uv.needsUpdate=T.g.attributes.aA.needsUpdate=true;T.g.setDrawRange(0,(n-1)*6);}
 S.Qa=new THREE.Quaternion();S.U0=new THREE.Vector3(0,1,0);S.X0=new THREE.Vector3(1,0,0);S.tiltUp=new THREE.Vector3(0,1,0);S.rb=false;
 const _rw=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rm=new THREE.Matrix4(),_rt=new THREE.Vector3(),_rx=new THREE.Vector3(),_rQT=new THREE.Quaternion(),_rQ2=new THREE.Quaternion(),_rY=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
-const PUSH_KICK=30/3.6;
+const PUSH_KICK=3.1,PUSH_PERIOD=0.85,PUSH_AT=0.55,PUSH_FLAT=5.5,PUSH_MAX=50/3.6;   // coup de poussee : +3,1 m/s (11 km/h), un cycle de 0,85 s ; plafond 20 km/h a plat, 50 km/h dans la pente
 const keys={},INP={steer:0,fy:0,down:0,push:false,tuck:false,brake:false,jump:false,g1:false,g2:false,g3:false};
 const LOG=[];let HIT=null;let TKM=0.5;
 function place(x,z,yaw,speed){
@@ -704,10 +705,17 @@ function step(dt){
     let vn=S.v.dot(n);if(vn<0)S.v.addScaledVector(n,-vn);
     {const mt=matAt(S.p.x,S.p.z);S.pwd+=(mt.pw-S.pwd)*Math.min(1,dt*4);S.icd+=(mt.ice-S.icd)*Math.min(1,dt*4);S.urd+=(mt.ur-S.urd)*Math.min(1,dt*4);S.frm+=(mt.fr-S.frm)*Math.min(1,dt*4);}   // poudreuse : friction x3 (Powder00) ; glace : friction x0,3
     S.pushCd=Math.max(0,(S.pushCd||0)-dt);
-    if(push&&S.v.length()<1.6&&S.pushCd<=0&&S.fall<=0){S.v.addScaledVector(hd,PUSH_KICK);S.pushCd=0.8;S.kickT=0.25;}   // depart a l'arret : "haut" donne une impulsion de +30 km/h (repetable toutes les 0,8 s tant qu'on est quasi arrete)
-    if(push&&S.v.length()<P.pushLimit)S.v.addScaledVector(hd,3.2*dt);
+    {// poussee a l'arret : "haut" = coups de baton / de jambe successifs (un coup par cycle de l'animation start_push), plus forts dans le sens de la pente (jusqu'a 50 km/h), nuls en montee
+      const fwd=S.v.dot(hd),lim=PUSH_FLAT+(PUSH_MAX-PUSH_FLAT)*clamp(-hd.y/0.12,0,1);
+      S.pushing=!!(push&&S.fall<=0&&fwd<lim&&!brake&&S.dwn<0.3);
+      if(S.pushing){S.pushPh=(S.pushPh==null?0.3:S.pushPh)+dt/PUSH_PERIOD;
+        if(S.pushPh>=PUSH_AT&&!S.pushHit){S.pushHit=true;const slope=clamp(-hd.y*4,0,0.6),up=clamp(1-hd.y*7,0,1);S.v.addScaledVector(hd,Math.min(PUSH_KICK*(1+slope)*up,Math.max(0,lim-fwd)+0.4));S.kickT=0.25;}
+        if(S.pushPh>=1){S.pushPh-=1;S.pushHit=false;}}
+      else{S.pushPh=null;S.pushHit=false;}
+      if(hd.y>0.03&&fwd>0)S.v.addScaledVector(hd,-clamp(hd.y/0.1,0,1)*5.5*dt);   // en montee, la gravite ralentit beaucoup plus
+    }
     let sp=S.v.length();
-    if(sp>1e-3){const dn=S.tuck,decel=P.mu*P.g*n.y*(1-0.55*S.icd)*S.frm+1.5*S.pwd+(brake?6:0)+4.5*S.dwn*Math.min(1,sp/5)+(2.0*S.dwn*Math.abs(S.steer)+10*clamp(S.hold/3,0,1))*Math.min(1,sp/3)+P.k*sp*sp*(1-0.38*dn)+1.2*dn*Math.abs(S.steer)*Math.min(1,sp/12);S.v.multiplyScalar(Math.max(0,sp-decel*dt)/sp);}
+    if(sp>1e-3){const dn=S.tuck,decel=P.mu*P.g*n.y*(1-0.55*S.icd)*S.frm+1.5*S.pwd+(brake?6:0)+4.5*S.dwn*Math.min(1,sp/5)+(5.5*S.dwn*Math.abs(S.steer)+17*clamp(S.hold/1.1,0,1)+0.32*sp*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.6,0,1))*Math.min(1,sp/3)+P.k*sp*sp*(1-0.38*dn)+1.2*dn*Math.abs(S.steer)*Math.min(1,sp/12);S.v.multiplyScalar(Math.max(0,sp-decel*dt)/sp);}
     const vf=S.v.dot(hd),vl=S.v.dot(lat),grip=Math.max(1.2,((brake?9:4.5)+5*Math.abs(S.steer)+4*S.tuck*Math.abs(S.steer)-2.6*S.dwn*Math.abs(S.steer))*(1-0.45*S.icd)),vl2=vl*Math.exp(-grip*dt),lost=Math.abs(vl)-Math.abs(vl2),vf2=vf+Math.sign(vf||1)*lost*0.65*(1-0.95*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.7,0,1)*0.6);
     S.skid+=((sp>2?clamp(Math.abs(vl)/6,0,1):0)-S.skid)*Math.min(1,dt*6);
     S.v.copy(n).multiplyScalar(Math.max(0,S.v.dot(n))).addScaledVector(hd,vf2).addScaledVector(lat,vl2);
@@ -859,7 +867,7 @@ function setRider(){
   if(R){rider.remove(R.root);R.dispose();}
   R=SB.makeRider(THREE,SB.RIDERS[charIdx],BOARDS[boardIdx]);R.root.rotation.y=-Math.PI/2;rider.add(R.root);if(typeof animReset==='function')animReset();
   try{localStorage.setItem("sb_char",SB.RIDERS[charIdx]);localStorage.setItem("sb_board",BOARDS[boardIdx]);}catch(e){}
-  $("who").textContent=SB.chars[SB.RIDERS[charIdx]].name+" - "+SB.boards[BOARDS[boardIdx]].name;
+  $("who").textContent=SB.riderName(SB.RIDERS[charIdx])+" - "+SB.boards[BOARDS[boardIdx]].name;
 }
 const shadow=new THREE.Mesh(new THREE.CircleGeometry(0.9,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.3,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));scene.add(shadow);
 const NP=7000,pPos=new Float32Array(NP*3),pVel=new Float32Array(NP*3),pLife=new Float32Array(NP),pMax=new Float32Array(NP).fill(1),pAge=new Float32Array(NP),pSeed=new Float32Array(NP);for(let i=0;i<NP;i++)pSeed[i]=Math.random();let pI=0;
@@ -953,9 +961,7 @@ function animRider(dt){
   const turn=w=>[{c:"canting_down0",t:fr,w:w*wHi},{c:"canting_down1",t:fr,w:w*wLo},{c:"canting_squat",t:fr,w:w*wSq}].filter(l=>l.w>0.002);
   if(R.rag&&R.rag.on&&!fall){R.rag.stop();A.key="";A.prev=null;A.last=null;A.k=1;}
   // impulsion de depart (start_push = jump_speed1) : a l'arret, haut pousse ; le clip boucle tant que la poussee dure puis le surfeur se met en schuss
-  if(!S.push)A.stLock=false;
-  if(A.st>=0){if(S.grounded&&!fall&&S.push&&sp<P.pushLimit*0.8&&!A.stLock)A.st+=dt;else A.st=-1;}
-  else if(S.grounded&&!fall&&S.push&&sp<2&&!A.stLock&&A.lt>0.8){A.st=0;}
+  {const c0=R.clip&&R.clip("start_push");A.st=(S.pushing&&S.grounded&&!fall&&c0&&S.pushPh!=null)?S.pushPh*c0.dur:-1;}
   let key,layers,rate=2.1;
   if(fall){ // ragdoll : plus de clip de chute
     if(R.rag&&!R.rag.on){R.rag.start([S.v.x,S.v.y,S.v.z],[Math.random()-.5,Math.random()-.5,Math.random()-.5,Math.random()-.5,Math.random()-.5,Math.random()-.5].map(x=>x*2));A.key="rag";}
@@ -980,7 +986,7 @@ function animRider(dt){
   }else if(S.pivT<(R.clip("stance_simple")?R.clip("stance_simple").dur:0)){
     key="stance";layers=[{c:"stance_simple",t:S.pivT,w:1}];rate=6;
   }else if(A.st>=0&&R.clip("start_push")){
-    const c=R.clip("start_push");if(A.st>c.dur*2.2)A.stLock=true;key="start";layers=[{c:"start_push",t:A.st%c.dur,w:1}];rate=8;
+    const c=R.clip("start_push");key="start";layers=[{c:"start_push",t:Math.min(A.st,c.dur*0.999),w:1}];rate=9;
   }else{key="turn";layers=turn(1);rate=2.1;}
   if(key!==A.key){A.prev=A.last;A.k=A.prev?0:1;A.key=key;A.rate=rate;}
   A.k=Math.min(1,A.k+dt*A.rate);
@@ -1016,14 +1022,15 @@ function updateRider(dt){
 }
 /* ================= camera ================= */
 const CAMS=[{d:7,h:2.8,dk:.12,hk:.04,la:6,name:"Poursuite"},{d:14,h:7,dk:.1,hk:.05,la:10,name:"Large"},{d:3.4,h:1.7,dk:.05,hk:.02,la:8,name:"Basse"}];
-let camYaw=0;const cp=new THREE.Vector3(),look=new THREE.Vector3();
+let camYaw=0,camLift=0;const cp=new THREE.Vector3(),look=new THREE.Vector3();
 function updateCamera(dt){
   const cm=CAMS[S.cam],sp=S.v.length(),hv2=Math.hypot(S.v.x,S.v.z),target=hv2>3&&S.fall<=0?Math.atan2(S.v.x,S.v.z):S.yaw;
   camYaw=target;   // pas d'inertie : suit exactement la direction de la vitesse
-  const d=cm.d+Math.min(sp*cm.dk,6),h=cm.h+Math.min(sp*cm.hk,2);
+  camLift+=(clamp((sp-9)/24,0,1)*(S.fall>0?0:1)-camLift)*Math.min(1,dt*1.6);   // la camera monte et recule avec la vitesse (anticiper les trajectoires), progressivement
+  const d=cm.d+Math.min(sp*cm.dk,6)+camLift*2.5,h=cm.h+Math.min(sp*cm.hk,2)+camLift*(1.7+cm.h*0.35);
   cp.set(S.p.x-Math.sin(camYaw)*d,0,S.p.z-Math.cos(camYaw)*d);cp.y=Math.max(S.p.y+h,height(cp.x,cp.z)+1.4);
   camera.position.copy(cp);
-  look.set(S.p.x+Math.sin(camYaw)*cm.la,S.p.y+1.3,S.p.z+Math.cos(camYaw)*cm.la);camera.lookAt(look);
+  look.set(S.p.x+Math.sin(camYaw)*(cm.la+camLift*9),S.p.y+1.3-camLift*0.6,S.p.z+Math.cos(camYaw)*(cm.la+camLift*9));camera.lookAt(look);
   const fov=66+Math.min(sp,40)*0.45;if(Math.abs(camera.fov-fov)>0.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
   followSky();
 }
@@ -1159,7 +1166,7 @@ addEventListener("keydown",e=>{
   if(e.code==="KeyR")reset();else if(e.code==="KeyT")S.auto=!S.auto;else if(e.code==="KeyP"&&aiLine)aiLine.visible=!aiLine.visible;
   else if(e.code==="KeyB"&&safetyMesh)safetyMesh.visible=!safetyMesh.visible;else if(e.code==="KeyX")S.pivReq=true;else if(e.code==="KeyH")toggleHelp();else if(e.code==="KeyC")S.cam=(S.cam+1)%CAMS.length;
   else if(e.code==="KeyV"){charIdx=(charIdx+1)%SB.RIDERS.length;setRider();}else if(e.code==="KeyK"){boardIdx=(boardIdx+1)%BOARDS.length;setRider();}
-  else if(e.code==="KeyN"){nextLevel();$("lvl").blur();}else if(e.code==="KeyG"){pisteOn=!pisteOn;try{localStorage.setItem("sb_piste",pisteOn?"1":"0");}catch(e){}toast("Trace de piste : "+(pisteOn?"oui":"non"),900);}else if(e.code==="KeyL"){snowSet(snowLvl+1);toast("Neige : "+["off","legere","normale","forte"][snowLvl],900);}else if(e.code==="KeyM"){AU.on=!AU.on;toast(AU.on?"Son active":"Son coupe",900);}
+  else if(e.code==="KeyN"){nextLevel();$("lvl").blur();}else if(e.code==="KeyO"){pisteOn=!pisteOn;try{localStorage.setItem("sb_piste",pisteOn?"1":"0");}catch(e){}toast("Trace de piste : "+(pisteOn?"oui":"non"),900);}else if(e.code==="KeyL"){snowSet(snowLvl+1);toast("Neige : "+["off","legere","normale","forte"][snowLvl],900);}else if(e.code==="KeyM"){AU.on=!AU.on;toast(AU.on?"Son active":"Son coupe",900);}
   else if(/^Digit[1-4]$/.test(e.code)){const k=Object.keys(MOODNAME)[+e.code.slice(5)-1];if(Lv.light[k])setMood(k);}
 });
 addEventListener("keyup",e=>{if(window.__edit&&window.__edit.on&&window.__edit.keyup(e))return;keys[e.code]=false;});
@@ -1227,7 +1234,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={popEnv,TKO,get ed(){return {ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={popEnv,TKO,get S(){return S;},get ed(){return {ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){

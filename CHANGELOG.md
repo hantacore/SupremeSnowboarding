@@ -2,6 +2,16 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v29 (16/12/2026)
+- Freinage « bas + virage » nettement renforcé : le ralentissement monte en 1 s environ (au lieu de 3 s) et devient proportionnel à la vitesse.
+- Poussée à l'arrêt (« haut ») : coups successifs synchronisés sur l'animation `start_push` (un coup tous les 0,85 s, +11 km/h chacun, davantage dans la pente). Vitesse plafonnée à 20 km/h à plat et à 50 km/h dans le sens de la pente ; en montée la poussée devient nulle et la gravité freine fortement. L'animation reste jouée tant que la poussée dure (elle était coupée après le premier coup).
+- 31 nouveaux personnages jouables (touche V, ou manette) : les 30 habillages Bulk_1 à Bulk_30 (veste et pantalon propres sur les maillages d'Akiko, Karl, Keith, Mike, Ulrika et Vincent, avec toutes leurs animations) et « Le guide ». Données : `models/skins.js`, généré par `tools/build_skins.py`.
+- Tous les personnages (37) sont aussi des objets de décor plaçables dans l'éditeur (`Rider_<nom>`), figés en pose debout, avec leur planche.
+- La touche de la trace de piste passe de G à O : G sert déjà aux grabs (Alt + G).
+- Caméra : elle monte, recule et regarde plus loin quand la vitesse augmente (jusqu'à environ +2,5 m de hauteur à 100 km/h).
+- Trace de la planche : plus discrète (opacité divisée par 2) et blanche au lieu de bleutée.
+- Glace et neige01 : teinte bleue de la texture réduite de moitié.
+
 ## v28 (16/12/2026)
 - Trace de piste en jeu : la teinte est maintenant multipliée sur la neige (au lieu d'un mélange) et le vert de la piste facile est plus jaune. Sur la neige ombrée, froide et bleutée, l'ancien vert tournait au cyan et donnait des aplats bleus.
 

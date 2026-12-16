@@ -13,9 +13,10 @@ const PAL={
   vincent:{veste:0x2a9dd8,pantalon:0xdadada,bottes:0x222222,gants:0x333333,peau:0xc99572}};
 const PARENT=[-1,0,0,2,0,4,-1,6,7,-1,9,10]; // thighs : fils du bassin (pseudo-noeud)
 function make(THREE,key,boardKey){
-  const C=SB.chars&&SB.chars[key];if(!C)return null;
+  const skin=SB.skins&&SB.skins[key],bk0=skin?skin.base:key;   // habillage (Bulk_N, guide) : maillage, squelette et animations du personnage de base, textures veste/pantalon propres
+  const C=SB.chars&&SB.chars[bk0];if(!C)return null;
   const V=dec(C.p,Int16Array),BI=dec(C.bi,Uint8Array),BW=dec(C.bw,Uint8Array);
-  const nv=C.nv,nf=C.nf,pal=PAL[key]||PAL.mike,J=C.rig.map(n=>C.joints[n]);
+  const nv=C.nv,nf=C.nf,pal=PAL[bk0]||PAL.mike,J=C.rig.map(n=>C.joints[n]);
   for(const [a,b] of [[2,4],[3,5],[6,9],[7,10],[8,11]]){ // os absent : symetrique de l'os oppose
     if(!J[a]&&J[b])J[a]=[2*J[0][0]-J[b][0],J[b][1],J[b][2]];if(!J[b]&&J[a])J[b]=[2*J[0][0]-J[a][0],J[a][1],J[a][2]];}
   // faces triees par materiau (un groupe par role) + UV, pour les textures
@@ -27,9 +28,9 @@ function make(THREE,key,boardKey){
   const pos=new Float32Array(nf*9),col=new Float32Array(nf*9);
   for(let f=0;f<nf;f++){const c=new THREE.Color(pal[C.roles[FM[f]]]||0xcccccc);for(let k=0;k<3;k++){col[f*9+k*3]=c.r;col[f*9+k*3+1]=c.g;col[f*9+k*3+2]=c.b;}}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("normal",new THREE.BufferAttribute(new Float32Array(nf*9),3));g.setAttribute("color",new THREE.BufferAttribute(col,3));
-  const TX=SB.tex||{},hasTex=!!(UV0&&TX[key+"_veste"]),mats=[];
+  const TX=SB.tex||{},hasTex=!!(UV0&&(TX[key+"_veste"]||TX[bk0+"_veste"])),mats=[];
   if(hasTex){g.setAttribute("uv",new THREE.BufferAttribute(UV,2));
-    const ld=(role)=>{const u=TX[key+"_"+role];if(!u)return null;SB._tc=SB._tc||{};if(SB._tc[u])return SB._tc[u];const t=new THREE.TextureLoader().load(u);t.anisotropy=4;return SB._tc[u]=t;};
+    const ld=(role)=>{const u=TX[key+"_"+role]||TX[bk0+"_"+role];if(!u)return null;SB._tc=SB._tc||{};if(SB._tc[u])return SB._tc[u];const t=new THREE.TextureLoader().load(u);t.anisotropy=4;return SB._tc[u]=t;};
     const ids=[...new Set(groups.map(x=>x.m))];
     for(const gr of groups){const role=C.roles[gr.m],map=ld(role);mats.push(map?new THREE.MeshPhongMaterial({map,shininess:6,specular:0x111111,flatShading:false}):new THREE.MeshPhongMaterial({vertexColors:true,shininess:5,specular:0x111111}));g.addGroup(gr.s*3,gr.n*3,mats.length-1);}}
   const mesh=new THREE.Mesh(g,hasTex?mats:new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:5,specular:0x111111}));mesh.frustumCulled=false;
@@ -94,7 +95,7 @@ function make(THREE,key,boardKey){
     g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;
   }
   // ---------- squelette complet (animations originales .skl) ----------
-  const setN=(key==="akiko"||key==="ulrika")?"1":"2",A=SB.anims&&SB.anims[setN],SK=C.skin;
+  const setN=(bk0==="akiko"||bk0==="ulrika")?"1":"2",A=SB.anims&&SB.anims[setN],SK=C.skin;
   let anim=null,hasAnim=false,lift=0;
   if(A&&SK){
     const nb=A.bones.length,par=A.par,vb=A.vb,vbi=new Int8Array(nb).fill(-1);vb.forEach((b,i)=>vbi[b]=i);
@@ -288,6 +289,7 @@ function smoothNormals(g,idx,n,nvert){
 /* decor : classe -> geometrie (non indexee, couleurs par face) */
 function propGeo(THREE,m){
   if(m._g)return m._g;
+  if(m.rider)return riderStatic(THREE,m).geo;
   const p=dec(m.p,Int16Array),i=dec(m.i,Uint16Array),c=dec(m.c,Uint8Array),n=m.n,P=new Float32Array(n*9),C=new Float32Array(n*9);
   for(let f=0;f<n;f++){for(let k=0;k<3;k++){const v=i[f*3+k]*3;for(let a=0;a<3;a++){P[f*9+k*3+a]=p[v+a]/100;C[f*9+k*3+a]=c[f*3+a]/255;}}}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("color",new THREE.BufferAttribute(C,3));g.computeVertexNormals();
@@ -299,6 +301,7 @@ function propGeo(THREE,m){
 }
 /* materiaux d'un decor : tableau indexe par numero de materiau si textures, sinon un seul materiau a couleurs de sommets */
 function propMat(THREE,m,opt){
+  if(m.rider)return riderStatic(THREE,m).mats;
   const flat=()=>new THREE.MeshPhongMaterial({vertexColors:true,flatShading:!!SB.flatProps,shininess:0,specular:0x000000});
   if(!(m.uv&&SB.ptex))return flat();
   SB._pt=SB._pt||{};const nm=Math.max(...m.g.map(x=>x[0]))+1,out=[];
@@ -309,5 +312,33 @@ function propMat(THREE,m,opt){
     out.push(new THREE.MeshPhongMaterial({map:t,shininess:0,specular:0x000000,alphaTest:al?0.5:0,side:al?THREE.DoubleSide:THREE.FrontSide}));}
   return out;
 }
-SB.makeRider=make;SB.propGeo=propGeo;SB.propMat=propMat;SB.RIDERS=["mike","akiko","karl","keith","ulrika","vincent"];
+/* personnages comme objets de decor : pose figee (canting_down0) du personnage, fusionnee en une geometrie a groupes (corps par materiau + planche) */
+function riderStatic(THREE,m){
+  if(m._rs)return m._rs;
+  const key=m.rider,bks=Object.keys(SB.boards||{}),R=make(THREE,key,bks[(key.length*7+(key.charCodeAt(key.length-1)||0))%bks.length]);
+  if(R.hasAnim&&R.has&&R.has("canting_down0"))R.anim([{c:"canting_down0",t:0.52,w:1}]);   // pose debout de carve (canting_down0)
+  R.root.updateMatrixWorld(true);
+  const parts=[{o:R.mesh,mt:[].concat(R.mesh.material)}];if(R.board)parts.push({o:R.board,mt:[R.board.material]});
+  let tot=0;for(const p of parts)tot+=p.o.geometry.attributes.position.count;
+  const P=new Float32Array(tot*3),N=new Float32Array(tot*3),U=new Float32Array(tot*2),C=new Float32Array(tot*3).fill(1),mats=[],g=new THREE.BufferGeometry(),v=new THREE.Vector3(),nm=new THREE.Matrix3();
+  let off=0;
+  for(const p of parts){const G=p.o.geometry,pa=G.attributes.position,na=G.attributes.normal,ua=G.attributes.uv,ca=G.attributes.color,M4=p.o.matrixWorld;nm.getNormalMatrix(M4);
+    for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(M4);P.set([v.x,v.y,v.z],(off+i)*3);
+      if(na){v.fromBufferAttribute(na,i).applyMatrix3(nm).normalize();N.set([v.x,v.y,v.z],(off+i)*3);}
+      if(ua)U.set([ua.getX(i),ua.getY(i)],(off+i)*2);if(ca&&!(ua&&p.o===R.board))C.set([ca.getX(i),ca.getY(i),ca.getZ(i)],(off+i)*3);}
+    if(G.groups&&G.groups.length)for(const gr of G.groups){g.addGroup(off+gr.start,gr.count,mats.length+gr.materialIndex);}else g.addGroup(off,pa.count,mats.length);
+    for(const mm of p.mt){const c=mm.clone();c.flatShading=false;mats.push(c);}
+    off+=pa.count;}
+  g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("normal",new THREE.BufferAttribute(N,3));g.setAttribute("uv",new THREE.BufferAttribute(U,2));g.setAttribute("color",new THREE.BufferAttribute(C,3));
+  // la figurine est posee a plat sur sa planche : on recale le point le plus bas a y=0
+  g.computeBoundingBox();const bb=g.boundingBox,dy=-bb.min.y;for(let i=0;i<tot;i++)P[i*3+1]+=dy;g.computeBoundingBox();
+  m._rs={geo:g,mats};R.dispose&&0;return m._rs;
+}
+/* entrees de catalogue decor "Rider_<cle>" pour chaque personnage / habillage */
+SB.registerRiderModels=function(){
+  SB.models=SB.models||{};
+  for(const k of SB.RIDERS){const nm="Rider_"+k;if(SB.models[nm])continue;
+    SB.models[nm]={rider:k,n:1,g:[],tx:[],p:"",i:"",c:"",b:[-0.9,0,-0.45,0.9,1.9,0.45],r:1.1,t:0,ctr:[0,0],fp:[-0.9,-0.3,0.9,0.3],cc:[[0,0,0.4]]};}};
+SB.riderName=k=>(SB.skins&&SB.skins[k]&&SB.skins[k].name)||(SB.chars&&SB.chars[k]&&SB.chars[k].name)||k;
+SB.makeRider=make;SB.propGeo=propGeo;SB.propMat=propMat;SB.RIDERS=["mike","akiko","karl","keith","ulrika","vincent"].concat(Object.keys(SB.skins||{}));SB.registerRiderModels();
 })();
