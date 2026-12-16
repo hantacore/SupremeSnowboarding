@@ -103,6 +103,8 @@ body.touch #mini{top:8px}
 <script src="models/fire.js"></script>
 <script src="models/ptex.js"></script>
 <script src="models/trees2.js"></script>
+<script src="models/trees3.js"></script>
+<script src="models/birds.js"></script>
 <script>/* textures externes : si le jeu est servi en http(s) et que textures/manifest.json existe (export_textures.py), les fichiers de textures/ remplacent les versions embarquees (remplacables a la main) */
 (function(){if(!/^https?:/.test(location.protocol))return;try{const x=new XMLHttpRequest();x.open("GET","textures/manifest.json?"+Date.now(),false);x.send();if(x.status!==200)return;
   const M=JSON.parse(x.responseText),r="?r="+Date.now(),SB=window.SB;SB.tex=SB.tex||{};SB.ptex=SB.ptex||{};
@@ -181,7 +183,7 @@ function setMood(k){
   sun.position.set(...L.dir).multiplyScalar(300);
   sunDisc.visible=k!=="cloudy";sunDisc.material.color.setRGB(k==="night"?0.75:1,k==="night"?0.8:k==="sunset"?0.55:0.97,k==="night"?0.95:k==="sunset"?0.3:0.85);
   stars.visible=k==="night";
-  applySky(k);
+  applySky(k);birdsMood(k);
   if(groundU&&groundU.uCl){groundU.uCl.value.y=({day:0.2,cloudy:0.28})[k]||0;groundU.uClT.value=k==="day"?0.585:0.5;groundU.uCl.value.w=k==="cloudy"?0.2:0.12;}
   if(SHD.data){SHD.dirty=true;SHD.touch=0;shRegen();}
   document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));
@@ -583,7 +585,7 @@ function buildWorld(L){
     post(p[0]-cx*14,p[1]+sx*14,5,0x444444,0.2);post(p[0]+cx*14,p[1]-sx*14,5,0x444444,0.2);panel(p[0],p[1],4.6,28,1.2,color,psi);}
   gate(0,0x2faa4a);gate(path.length-2,0xf2f2f2);
   RINGS=[];cpIdx.forEach(i=>makeRing(i));   // checkpoints : anneaux verts semi-transparents a traverser
-  buildLights(L);LDIRTY=false;shRegen();
+  buildLights(L);LDIRTY=false;shRegen();birdsInit(L);
   // rivaux
   rivalGroup=new THREE.Group();world.add(rivalGroup);rivals=[];
   const COL=[0xe63946,0x2a9d8f,0xf4a261,0x8e5ee6,0xe9c46a,0x4cc9f0,0xff6fb5,0x9bde59];
@@ -1252,6 +1254,47 @@ function loadLevel(id){
    L.hm : hauteurs de base en metres (Float32, une par cellule) ; hx : surcouche fixe (murs de bord, congeres) ; hv = hm + hx.
    Au retour de l'editeur (ou a l'export), finalize() requantifie hm vers L.hq (16 bits) en elargissant hmin/hmax si besoin. */
 
+
+/* ================= oiseaux : groupes en vol libre (modele glTF "Birds", animation de battement cuite en images de sommets, models/birds.js) =================
+   quelques groupes en formation en V qui errent au-dessus de la carte (virages lents, planeur / battements), reapparaissent autour du joueur quand ils s'en eloignent ; ?birds=0 les desactive, ?birds=2 double le nombre. */
+const BIRDK=(()=>{try{const v=new URLSearchParams(location.search).get("birds");return v===null||v===""?1:clamp(+v,0,3);}catch(e){return 1;}})();
+const BRD={grp:null,flocks:[],last:0,tint:1,mat:null};
+function birdsDispose(){if(BRD.grp){scene.remove(BRD.grp);BRD.grp.traverse(o=>{if(o.geometry&&o.geometry!==BRD.sharedG)o.geometry.dispose();});BRD.grp=null;}BRD.flocks=[];}
+function birdsMood(k){BRD.tint=({day:1,sunset:0.75,night:0.3,cloudy:0.85})[k]||1;if(BRD.mat)BRD.mat.color.setScalar(BRD.tint);}
+function birdsInit(L){
+  birdsDispose();const D=SB.bird;if(!D||BIRDK<=0||!L)return;
+  if(!BRD.data){const f=new Int16Array(Uint8Array.from(atob(D.f),c=>c.charCodeAt(0)).buffer),f32=new Float32Array(f.length);for(let i=0;i<f.length;i++)f32[i]=f[i]/D.q;
+    const ix=new Uint16Array(Uint8Array.from(atob(D.i),c=>c.charCodeAt(0)).buffer),cl=Uint8Array.from(atob(D.c),c=>c.charCodeAt(0)),col=new Float32Array(cl.length);for(let i=0;i<cl.length;i++)col[i]=Math.pow(cl[i]/255,2.2)*1.0;
+    BRD.data={F:f32,ix,col,n:D.n,nf:D.nf,dur:D.dur};}
+  const dd=BRD.data;BRD.mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:true});BRD.mat.color.setScalar(BRD.tint);
+  BRD.grp=new THREE.Group();scene.add(BRD.grp);
+  const rnd=rng32(hashStr(L.id)^0xb1d5),nfl=Math.round(4*BIRDK);
+  for(let k=0;k<nfl;k++){
+    const nb=3+Math.floor(rnd()*4),fl={x:0,z:0,y:0,psi:rnd()*6.283,v:9+rnd()*5,om:0,omT:0,omC:0,h:45+rnd()*60,gl:0,glT:0,ph:rnd(),birds:[],sc:2+rnd()*0.8};
+    for(let i=0;i<nb;i++){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(dd.n*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute("color",new THREE.BufferAttribute(dd.col,3));g.setIndex(new THREE.BufferAttribute(dd.ix,1));
+      const m=new THREE.Mesh(g,BRD.mat);m.frustumCulled=false;m.scale.setScalar(fl.sc);BRD.grp.add(m);
+      const r=Math.ceil(i/2),sd=i===0?0:(i%2?1:-1);fl.birds.push({m,ox:sd*r*2.6*fl.sc*0.5+(rnd()-.5)*1.2,oz:-r*2.4*fl.sc*0.5+(rnd()-.5)*1.0,oy:(rnd()-.5)*1.5,ph:rnd(),sp:0.9+rnd()*0.25});}
+    birdsRespawn(fl,true);BRD.flocks.push(fl);}
+  BRD.last=performance.now();}
+function birdsRespawn(fl,first){const c=S&&S.p?S.p:{x:XMAX/2,z:ZMAX/2},a=Math.random()*6.283,d=first?100+Math.random()*500:350+Math.random()*250;
+  fl.x=clamp(c.x+Math.sin(a)*d,10,XMAX-10);fl.z=clamp(c.z+Math.cos(a)*d,10,ZMAX-10);fl.psi=Math.atan2(c.x-fl.x,c.z-fl.z)+(Math.random()-.5)*1.6;fl.y=height(fl.x,fl.z)+fl.h;}
+function birdsTick(now){
+  if(!BRD.flocks.length)return;const dt=Math.min(0.1,Math.max(0,(now-BRD.last)/1000));BRD.last=now;if(dt<=0)return;const dd=BRD.data,t=now/1000,P=S&&S.p?S.p:{x:XMAX/2,z:ZMAX/2};
+  for(const fl of BRD.flocks){
+    fl.omT-=dt;if(fl.omT<=0){fl.omT=3+Math.random()*6;fl.omC=(Math.random()-.5)*0.5;}
+    const edge=Math.min(fl.x,XMAX-fl.x,fl.z,ZMAX-fl.z);if(edge<60){const tp=Math.atan2(XMAX/2-fl.x,ZMAX/2-fl.z);let df=tp-fl.psi;df=Math.atan2(Math.sin(df),Math.cos(df));fl.omC=clamp(df,-0.5,0.5);}
+    fl.om+=(fl.omC-fl.om)*Math.min(1,dt*0.8);fl.psi+=fl.om*dt;fl.x+=Math.sin(fl.psi)*fl.v*dt;fl.z+=Math.cos(fl.psi)*fl.v*dt;
+    const ty=height(clamp(fl.x,0,XMAX),clamp(fl.z,0,ZMAX))+fl.h+Math.sin(t*0.2+fl.ph*6)*10;fl.y+=(ty-fl.y)*Math.min(1,dt*0.5);
+    fl.glT-=dt;if(fl.glT<=0){fl.glT=2+Math.random()*5;fl.glG=Math.random()<0.4?1:0;}fl.gl+=((fl.glG||0)-fl.gl)*Math.min(1,dt*1.5);
+    if(Math.hypot(fl.x-P.x,fl.z-P.z)>800)birdsRespawn(fl,false);
+    const cs=Math.cos(fl.psi),sn=Math.sin(fl.psi),bank=clamp(-fl.om*1.4,-0.5,0.5);
+    for(const b of fl.birds){
+      b.ph+=dt*b.sp/dd.dur*(1-0.85*fl.gl);const u=((b.ph%1)+1)%1*dd.nf,f0=Math.floor(u)%dd.nf,f1=(f0+1)%dd.nf,w=u-Math.floor(u),n3=dd.n*3,A=dd.F,pos=b.m.geometry.attributes.position.array,go=dd.nf/4*n3,g=fl.gl;
+      const o0=f0*n3,o1=f1*n3;for(let i=0;i<n3;i++){const v=A[o0+i]*(1-w)+A[o1+i]*w;pos[i]=g>0.01?v*(1-g)+A[go+i]*g:v;}
+      b.m.geometry.attributes.position.needsUpdate=true;
+      const lx=b.ox,lz=b.oz;b.m.position.set(fl.x+lx*cs+lz*sn,fl.y+b.oy+Math.sin(t*1.3+b.ph*9)*0.4,fl.z-lx*sn+lz*cs);b.m.rotation.set(0,fl.psi,bank,"YXZ");}}
+}
+/* ================= fin oiseaux ================= */
 /* ================= ombres portees dynamiques (remplacent les cartes d'ombres precalculees) =================
    Une texture (1 texel = 1 m) est regeneree : ombre du relief (balayage du rayon de soleil sur la carte de hauteurs, calcule par ambiance puis mis en cache)
    + ombre portee de chaque objet (enveloppe convexe de l'empreinte au sol et au sommet, decalee dans la direction opposee au soleil / a la lune).
@@ -1342,7 +1385,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={BRD,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
@@ -1353,7 +1396,7 @@ function frame(now){
   for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pAge[i]=Math.min(1,1-pLife[i]/pMax[i]);pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;pVel[i*3+1]-=24*dt;if(pLife[i]<=0||(pVel[i*3+1]<0&&pPos[i*3+1]<height(pPos[i*3],pPos[i*3+2])+0.02))pPos[i*3+1]=-9999,pLife[i]=0;}}
   pg.attributes.position.needsUpdate=true;pg.attributes.aAge.needsUpdate=true;pg.attributes.aVel.needsUpdate=true;PU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];
   if(!window.__hold){updateRider(dt);updateCamera(dt);}audioUpdate();hud();
-  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);renderer.render(scene,camera);requestAnimationFrame(frame);
+  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 setRider();
 let start="alpine_easy";try{const s=localStorage.getItem("sb_level");if(LIST.some(l=>l[0]===s))start=s;}catch(e){}
