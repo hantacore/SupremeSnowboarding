@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v60 (17/12/2026)
+- Cameras : portage du gestionnaire de cameras d'origine (decompile de Supreme_Game.dll 0x10011c10 + configs `GENERAL/ingamecamera.txt`, `ingamecamera_halfpipe.txt`, `observer_config.txt`). Les 13 vues de suivi du jeu (Behind 1/2/3, Right behind, Right, Side, Front, Heli, Above, first person...) remplacent les 3 vues du proto ; touche C / bouton CAM / manette pour passer de l'une a l'autre (le nom s'affiche).
+- Fonctionnement fidele : direction = vitesse moyennee sur 0,1 s (a l'arret on regarde vers la pente), repere autour de cette direction, decalage `offset` et point vise `target_offset`, filtres passe-bas par axe (pas de 0,01 s) sur la position puis la visee, hauteur mini `min_height` au-dessus du sol, roulis selon le derapage lateral (`roll_scale`/`roll_max`/`filter_coef_roll`), fondu de 0,3 s entre deux vues. Les vues du half-pipe utilisent leur propre fichier.
+- Vue "first person" (tete du pilote, pilote masque) et cameras fixes de bord de piste (type 1, visent le joueur, la plus proche, 3 s mini ; champ = `view_distance`) comme derniere vue du cycle. Donnees : `lib/cameras.js` et `cams` dans chaque `level.json` (outil `tools/build_cameras.py`).
+- Non porte : cameras speciales type 2/4/5 (arrivee, ceremonie), camera_shake des vues Heli/Above, FOV d'origine des vues de suivi (garde le zoom selon la vitesse).
+
 ## v59 (17/12/2026)
 - Bouton PHYS : orientation de la planche ajustee sur un plan a 4 points de contact (nez/talon +-0,55 m, carres +-0,42 m, tailles lues dans la DLL) avec lissage de type ressort (18/s), au lieu de la normale lissee a +-2 m : la planche suit les bosses et les rampes. Verifie numeriquement sur un plan incline.
 - Animations : audit complet par rapport a plrbnecnf (liste des 'handles' lus par le jeu). Les 44 handles (identiques pour les deux jeux de squelette) existent tous dans le proto. Receptions : landing_left / landing_right sont maintenant melangees au centre selon le sens du virage (avant : jamais jouees). Les chutes (fall_*, tumble_*, fall_roll_air) restent remplacees par le ragdoll, par choix. Non resolu : declencheur des variantes canting_down0_tilt / canting_down1_tilt (non retrouve dans le code decompile), non branchees.

@@ -115,6 +115,7 @@ body.touch #mini{top:8px}
 <script src="models/sky.js"></script>
 <script src="models/anims.js"></script>
 <script src="lib/version.js"></script>
+<script src="lib/cameras.js"></script>
 <script src="lib/sbio.js"></script>
 <script src="lib/sbpop.js"></script>
 <script src="lib/sbedit.js"></script>
@@ -702,7 +703,7 @@ const _rw=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rm=new THREE.Matrix4()
 const PUSH_KICK=3.1,PUSH_PERIOD=0.85,PUSH_AT=0.55,PUSH_FLAT=5.5,PUSH_MAX=50/3.6;   // coup de poussee : +3,1 m/s (11 km/h), un cycle de 0,85 s ; plafond 20 km/h a plat, 50 km/h dans la pente
 const keys={},INP={steer:0,fy:0,down:0,push:false,tuck:false,brake:false,jump:false,g1:false,g2:false,g3:false};
 const LOG=[];let HIT=null;let TKM=0.5;
-function place(x,z,yaw,speed){
+function place(x,z,yaw,speed){try{camReset();}catch(e){}
   S.p.set(x,height(x,z),z);S.yaw=yaw;S.grounded=true;S.fall=0;S.charge=0;S.spin=0;S.flip=0;S.flipV=0;S.grab=0;S.grabT=0;S.tumble=0;S.wYaw=0;S.wFlip=0;S.gH=0;S.gV=0;S.yo=0;S.bk=0;S.fkLock=false;S.sw=false;S.cl=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;S.nH=S.nV=0;S.pwd=0;S.icd=0;S.sink=0;TR.pts.length=0;TR.off=false;S.pivT=9;S.trk=null;
   normal(x,z,n);f.set(Math.sin(yaw),0,Math.cos(yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();S.v.copy(hd).multiplyScalar(speed);
 }
@@ -1181,18 +1182,75 @@ function ghostsAct(t){
  m.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.g==="on")ghostsAct(e.target);});m.addEventListener("click",e=>{const b=e.target.closest("button[data-g]");if(b)ghostsAct(b);});
  ["pointerdown","keydown","keyup"].forEach(ev=>m.addEventListener(ev,e=>e.stopPropagation()));}
 /* ================= fin ghosts ================= */
-/* ================= camera ================= */
-const CAMS=[{d:7,h:2.8,dk:.12,hk:.04,la:6,name:"Poursuite"},{d:14,h:7,dk:.1,hk:.05,la:10,name:"Large"},{d:3.4,h:1.7,dk:.05,hk:.02,la:8,name:"Basse"}];
+/* ================= camera =================
+   Port du gestionnaire de cameras du jeu (Supreme_Game.dll 0x10011c10, configs GENERAL/ingamecamera*.txt, observer_config.txt) :
+   - direction = vitesse moyennee sur 0.1 s ; sous "direction_fade" (m/s) elle se fond vers +z (la pente) ; ignoree si quasi verticale ("safe_distance")
+   - repere M = (droite, bas, avance) autour de cette direction ; la camera est placee a P + |offset| * filtre(M*offset normalise), le point vise est P + M*target_offset
+   - filtres passe-bas PAR AXE (coefs par pas de 0.01 s) sur la direction de position puis sur la direction de visee ; hauteur mini au-dessus du sol (min_height)
+   - roulis = derapage lateral (vitesse . droite de la visee) * roll_scale, borne a roll_max, filtre ; fondu de 0.3 s entre deux cameras
+   - le calcul est fait dans le repere du jeu (y vers le bas) puis converti (y -> -y) ; "first person" (parent_bone "fps") : tete du pilote, rider masque ; derniere vue = cameras fixes de bord de piste (type 1 : visent le joueur) */
+const CAMDEF=[{name:"Behind 1",offset:[0,-0.65,-2.5],min_height:0.5,filter_coef_observer:[0.02,0.04,0.02],filter_coef_target:[0.03,0.02,0.02],target_offset:[0,0,10],direction_fade:2.8,roll_scale:-2.5,roll_max:0.4,filter_coef_roll:0.01,camera_default:1}];
+const camList=()=>{const C0=(window.SB&&SB.CAMS)||{};return (PIPE?C0.pipe:C0.track)||CAMDEF;};
+const camTV=()=>Lv&&Lv.cams&&Lv.cams.some(c=>c[0]===1);
+const camCount=()=>camList().length+(camTV()?1:0);
+function camName(i){const l=camList();return i<l.length?l[i].name:"Camera de piste";}
+function camReset(){CAMX.st={};CAMX.vi=false;CAMX.idx=-2;CAMX.fade=0;CAMX.tv=-1;}
+function camNext(){S.cam=(S.cam+1)%camCount();toast("Camera : "+camName(S.cam),1100);}
 let camYaw=0,camLift=0;const cp=new THREE.Vector3(),look=new THREE.Vector3();
+const CAMX={lv:null,va:[0,0,1],vi:false,last:[0,0,1],st:{},idx:-2,fade:0,rel:[0,0,0],d0:[0,0,1],hid:false,tv:-1,tvT:0};
+const cnrm=a=>{const l=Math.hypot(a[0],a[1],a[2]);return l>1e-9?[a[0]/l,a[1]/l,a[2]/l]:[0,0,1];};
+const ccrs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function cflt(key,c,v,dt){const st=CAMX.st;if(!st[key]){st[key]=v.slice();return v.slice();}const o=st[key];for(let i=0;i<3;i++){const a=1-Math.pow(1-c[i],dt/0.01);o[i]+=(v[i]-o[i])*a;}return o.slice();}
 function updateCamera(dt){
-  const cm0=CAMS[S.cam],sp=S.v.length();WK.cb+=((WK.st?1:0)-WK.cb)*Math.min(1,dt*3);const cmW={d:3.8,h:1.9,dk:0,hk:0,la:3.5},cm=WK.cb>0.002?{d:cm0.d+(cmW.d-cm0.d)*WK.cb,h:cm0.h+(cmW.h-cm0.h)*WK.cb,dk:cm0.dk*(1-WK.cb),hk:cm0.hk*(1-WK.cb),la:cm0.la+(cmW.la-cm0.la)*WK.cb}:cm0,hv2=Math.hypot(S.v.x,S.v.z),target=hv2>3&&S.fall<=0?Math.atan2(S.v.x,S.v.z):S.yaw;
-  camYaw=target;   // pas d'inertie : suit exactement la direction de la vitesse
-  camLift+=(clamp((sp-9)/24,0,1)*(S.fall>0?0:1)-camLift)*Math.min(1,dt*1.6);   // la camera monte et recule avec la vitesse (anticiper les trajectoires), progressivement
-  const d=cm.d+Math.min(sp*cm.dk,6)+camLift*2.5,h=cm.h+Math.min(sp*cm.hk,2)+camLift*(1.7+cm.h*0.35);
-  cp.set(S.p.x-Math.sin(camYaw)*d,0,S.p.z-Math.cos(camYaw)*d);cp.y=Math.max(S.p.y+h,height(cp.x,cp.z)+1.4);
-  camera.position.copy(cp);
-  look.set(S.p.x+Math.sin(camYaw)*(cm.la+camLift*9),S.p.y+1.3-camLift*0.6,S.p.z+Math.cos(camYaw)*(cm.la+camLift*9));camera.lookAt(look);
-  const fov=66+Math.min(sp,40)*0.45;if(Math.abs(camera.fov-fov)>0.1){camera.fov+=(fov-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}
+  const list=camList(),nl=list.length,n=camCount();
+  if(CAMX.lv!==Lv){CAMX.lv=Lv;S.cam=Math.max(0,list.findIndex(c=>c.camera_default));CAMX.idx=-2;CAMX.tv=-1;}
+  if(S.cam>=n)S.cam=0;
+  WK.cb+=((WK.st?1:0)-WK.cb)*Math.min(1,dt*3);
+  const P=[S.p.x,-S.p.y,S.p.z],sp=S.v.length();
+  /* vitesse moyennee (jeu : moyenne glissante sur observer_config velocity_filter = 0.1 s) */
+  if(!CAMX.vi){CAMX.va=[S.v.x,-S.v.y,S.v.z];CAMX.vi=true;}else{const a=1-Math.exp(-dt/0.05);CAMX.va[0]+=(S.v.x-CAMX.va[0])*a;CAMX.va[1]+=(-S.v.y-CAMX.va[1])*a;CAMX.va[2]+=(S.v.z-CAMX.va[2])*a;}
+  if(S.cam!==CAMX.idx){   /* changement de camera : filtres remis a zero, fondu de camera_fade_time depuis la vue actuelle */
+    CAMX.st={};if(CAMX.idx!==-2){CAMX.fade=0.3;CAMX.rel=[camera.position.x-S.p.x,camera.position.y-S.p.y,camera.position.z-S.p.z];const w=new THREE.Vector3();camera.getWorldDirection(w);CAMX.d0=[w.x,w.y,w.z];}
+    CAMX.idx=S.cam;}
+  let pos,fwd,up=[0,-1,0],fov=66+Math.min(sp,40)*0.45,fps=false;
+  if(S.cam<nl){
+    const cfg=list[S.cam],off=cfg.offset||[0,0,0],to=cfg.target_offset||[0,0,0];fps=cfg.parent_bone==="fps";
+    let v=CAMX.va.slice();const s=Math.hypot(v[0],v[1],v[2]),df=cfg.direction_fade||0.1;
+    if(s<df){const w=s/df,vn=s>1e-4?[v[0]/s,v[1]/s,v[2]/s]:[0,0,1];v=[vn[0]*w,vn[1]*w,vn[2]*w+(1-w)];}   /* a l'arret : on regarde vers +z (la pente) */
+    v=cnrm(v);const sd=cfg.safe_distance||0.1;if(v[0]*v[0]+v[2]*v[2]>=sd*sd)CAMX.last=v;else v=CAMX.last;
+    const rt=cnrm(ccrs(v,[0,-1,0])),dn=ccrs(v,rt),M=o=>[rt[0]*o[0]+dn[0]*o[1]+v[0]*o[2],rt[1]*o[0]+dn[1]*o[1]+v[1]*o[2],rt[2]*o[0]+dn[2]*o[1]+v[2]*o[2]];
+    const co=cfg.filter_coef_observer||[1,1,1],ct=cfg.filter_coef_target||[1,1,1],L=Math.hypot(off[0],off[1],off[2]);
+    if(fps){
+      const yd=[Math.sin(S.yaw),0,Math.cos(S.yaw)],hh=Math.hypot(CAMX.va[0],CAMX.va[2]);
+      pos=[P[0]+yd[0]*0.12,P[1]-1.62,P[2]+yd[2]*0.12];
+      const t=cflt("t",ct,cnrm([yd[0],Math.max(-0.6,Math.min(0.6,CAMX.va[1]/Math.max(hh,1)))*0.8,yd[2]]),dt);fwd=cnrm(t);
+    }else{
+      const d=cnrm(M(off)),f=cflt("o",co,d,dt);pos=[P[0]+L*f[0],P[1]+L*f[1],P[2]+L*f[2]];
+      const gl=-height(pos[0],pos[2])-(cfg.min_height||0);if(pos[1]>gl)pos[1]=gl;   /* au moins min_height au-dessus du sol (y vers le bas) */
+      const T=M(to),dT=cnrm([P[0]+T[0]-pos[0],P[1]+T[1]-pos[1],P[2]+T[2]-pos[2]]);fwd=cnrm(cflt("t",ct,dT,dt));
+      const rr=cnrm(ccrs(fwd,[0,-1,0])),lat=(rr[0]*v[0]+rr[1]*v[1]+rr[2]*v[2])*(cfg.roll_scale||0),rm=cfg.roll_max||0,rc=cfg.filter_coef_roll==null?1:cfg.filter_coef_roll;
+      const r=cflt("r",[rc,rc,rc],[Math.max(-rm,Math.min(rm,lat)),0,0],dt)[0],u0=ccrs(rr,fwd),cs=Math.cos(r),sn=Math.sin(r);
+      up=[u0[0]*cs-rr[0]*sn,u0[1]*cs-rr[1]*sn,u0[2]*cs-rr[2]*sn];
+    }
+  }else{   /* cameras fixes de bord de piste (type 1 : visent le joueur ; la plus proche, 3 s mini par camera) */
+    const cs=Lv.cams;let best=-1,bd=1e30,cur=CAMX.tv,dc=1e30;
+    for(let i=0;i<cs.length;i++){if(cs[i][0]!==1)continue;const d=Math.hypot(cs[i][1]-P[0],cs[i][2]-P[1],cs[i][3]-P[2]);if(d<bd){bd=d;best=i;}if(i===cur)dc=d;}
+    CAMX.tvT+=dt;if(cur<0||(best!==cur&&(CAMX.tvT>3||dc>600))){CAMX.tv=cur=best;CAMX.tvT=0;CAMX.fade=0.3;CAMX.rel=[camera.position.x-S.p.x,camera.position.y-S.p.y,camera.position.z-S.p.z];{const w=new THREE.Vector3();camera.getWorldDirection(w);CAMX.d0=[w.x,w.y,w.z];}}
+    const c=cs[cur];pos=[c[1],c[2],c[3]];fwd=cnrm([P[0]-pos[0],P[1]-1-pos[1],P[2]-pos[2]]);
+    const h=c[4]>=20?c[4]:90;fov=2*Math.atan(Math.tan(h*Math.PI/360)*0.75)*180/Math.PI;
+  }
+  if(!(S.cam<nl)){camera.fov=fov;camera.updateProjectionMatrix();}
+  /* fondu entre deux cameras */
+  let px=pos[0],py=-pos[1],pz=pos[2],fx=fwd[0],fy=-fwd[1],fz=fwd[2];
+  if(CAMX.fade>0){CAMX.fade=Math.max(0,CAMX.fade-dt);const k=1-CAMX.fade/0.3,e=k*k*(3-2*k);px=S.p.x+CAMX.rel[0]*(1-e)+(px-S.p.x)*e;py=S.p.y+CAMX.rel[1]*(1-e)+(py-S.p.y)*e;pz=S.p.z+CAMX.rel[2]*(1-e)+(pz-S.p.z)*e;
+    const d1=cnrm([CAMX.d0[0]*(1-e)+fx*e,CAMX.d0[1]*(1-e)+fy*e,CAMX.d0[2]*(1-e)+fz*e]);fx=d1[0];fy=d1[1];fz=d1[2];}
+  /* a pied : camera de marche (comme avant), fondue par-dessus */
+  if(WK.cb>0.002){const sy=Math.sin(S.yaw),cy=Math.cos(S.yaw),wx=S.p.x-sy*3.8,wz=S.p.z-cy*3.8,wy=Math.max(S.p.y+1.9,height(wx,wz)+1.4),b=WK.cb;
+    const lx=S.p.x+sy*3.5,ly=S.p.y+1.3,lz=S.p.z+cy*3.5,d=cnrm([lx-wx,-(ly-wy),lz-wz]);px+=(wx-px)*b;py+=(wy-py)*b;pz+=(wz-pz)*b;const d2=cnrm([fx*(1-b)+d[0]*b,-fy*(1-b)+d[1]*b,fz*(1-b)+d[2]*b]);fx=d2[0];fy=-d2[1];fz=d2[2];}
+  camera.position.set(px,py,pz);camera.up.set(up[0],-up[1],up[2]);look.set(px+fx,py+fy,pz+fz);camera.lookAt(look);camera.up.set(0,1,0);
+  camYaw=Math.atan2(fx,fz);
+  if(fps!==CAMX.hid){CAMX.hid=fps;rider.visible=!fps;}
+  if(S.cam<nl){const f2=66+Math.min(sp,40)*0.45;if(Math.abs(camera.fov-f2)>0.1){camera.fov+=(f2-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}}
   followSky();
 }
 function followSky(){sky.position.copy(camera.position);stars.position.copy(camera.position);if(skyBox.mesh)skyBox.mesh.position.copy(camera.position);
@@ -1280,7 +1338,7 @@ function pollPad(){
   pad.g1=c("alt1")>0.5&&!ground;pad.g2=c("alt2")>0.5&&!ground;pad.g3=c("alt3")>0.5&&!ground;
   const pv=pad.prev,cur={};PADACT.forEach(([k])=>{cur[k]=c(k)>0.5;});
   const pressed=k=>cur[k]&&!pv[k];if(pressed("pivot"))S.pivReq=true;
-  if(pressed("reset"))reset();if(pressed("next"))nextLevel();if(pressed("cam")&&ground)S.cam=(S.cam+1)%CAMS.length;
+  if(pressed("reset"))reset();if(pressed("next"))nextLevel();if(pressed("cam")&&ground)camNext();
   const pr=i=>b(i)>0.5&&!pv["b"+i];if(std||true){if(pr(4))cycleMood(-1);if(pr(5))cycleMood(1);if(pr(10)){charIdx=(charIdx+1)%SB.RIDERS.length;setRider();}if(pr(11)){boardIdx=(boardIdx+1)%BOARDS.length;setRider();}}
   for(let i=0;i<g.buttons.length;i++)if(pr(i)){audioInit();break;}
   PADACT.forEach(([k])=>{pv[k]=cur[k];});for(let i=0;i<g.buttons.length;i++)pv["b"+i]=b(i)>0.5;
@@ -1292,7 +1350,7 @@ const tch={steer:0,fy:0,down:0,jump:false,alt:false,brake:false};
   const isTouch=matchMedia("(pointer:coarse)").matches||"ontouchstart" in window||/[?&]touch=1/.test(location.search);
   if(isTouch){document.body.classList.add("touch","hidehud");$("bhud").classList.add("on");}
   $("bhud").onclick=()=>{const h=document.body.classList.toggle("hidehud");$("bhud").classList.toggle("on",h);};
-  $("brst").onclick=()=>{audioInit();reset();};$("bcam").onclick=()=>{S.cam=(S.cam+1)%CAMS.length;};$("bwalk").onclick=()=>{audioInit();wkToggle();};$("brg").classList.toggle("on",RG);$("brg").onclick=()=>{RG=!RG;try{localStorage.setItem("sb_rg",RG?"1":"0");}catch(e){}$("brg").classList.toggle("on",RG);};$("bgh").onclick=()=>{GH.open=!GH.open;$("gmenu").style.display=GH.open?"block":"none";$("bgh").classList.toggle("on",GH.open);if(GH.open)ghostsUi();};
+  $("brst").onclick=()=>{audioInit();reset();};$("bcam").onclick=()=>{camNext();};$("bwalk").onclick=()=>{audioInit();wkToggle();};$("brg").classList.toggle("on",RG);$("brg").onclick=()=>{RG=!RG;try{localStorage.setItem("sb_rg",RG?"1":"0");}catch(e){}$("brg").classList.toggle("on",RG);};$("bgh").onclick=()=>{GH.open=!GH.open;$("gmenu").style.display=GH.open?"block":"none";$("bgh").classList.toggle("on",GH.open);if(GH.open)ghostsUi();};
   const joy=$("joy"),knob=joy.firstElementChild;let jid=null;
   function jmove(e){const r=joy.getBoundingClientRect(),R=r.width/2;let dx=(e.clientX-(r.left+R))/R,dy=(e.clientY-(r.top+R))/R;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
     knob.style.transform="translate("+dx*R*0.62+"px,"+dy*R*0.62+"px)";const dz=v=>Math.abs(v)<0.12?0:(v-Math.sign(v)*0.12)/0.88;
@@ -1325,7 +1383,7 @@ addEventListener("keydown",e=>{
   if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","AltLeft","AltRight"].includes(e.code))e.preventDefault();
   keys[e.code]=true;audioInit();if(e.repeat)return;
   if(e.code==="KeyR")reset();else if(e.code==="KeyT")S.auto=!S.auto;else if(e.code==="KeyP"&&aiLine)aiLine.visible=!aiLine.visible;
-  else if(e.code==="KeyB"&&safetyMesh)safetyMesh.visible=!safetyMesh.visible;else if(e.code==="KeyX")S.pivReq=true;else if(e.code==="KeyU")wkToggle();else if(e.code==="KeyH")toggleHelp();else if(e.code==="KeyC")S.cam=(S.cam+1)%CAMS.length;
+  else if(e.code==="KeyB"&&safetyMesh)safetyMesh.visible=!safetyMesh.visible;else if(e.code==="KeyX")S.pivReq=true;else if(e.code==="KeyU")wkToggle();else if(e.code==="KeyH")toggleHelp();else if(e.code==="KeyC")camNext();
   else if(e.code==="KeyV"){charIdx=(charIdx+1)%SB.RIDERS.length;setRider();}else if(e.code==="KeyK"){boardIdx=(boardIdx+1)%BOARDS.length;setRider();}
   else if(e.code==="KeyN"){nextLevel();$("lvl").blur();}else if(e.code==="KeyO"){pisteOn=!pisteOn;try{localStorage.setItem("sb_piste",pisteOn?"1":"0");}catch(e){}toast("Trace de piste : "+(pisteOn?"oui":"non"),900);}else if(e.code==="KeyL"){snowSet(snowLvl+1);toast("Neige : "+["off","legere","normale","forte"][snowLvl],900);}else if(e.code==="KeyM"){AU.on=!AU.on;toast(AU.on?"Son active":"Son coupe",900);}
   else if(/^Digit[1-4]$/.test(e.code)){const k=Object.keys(MOODNAME)[+e.code.slice(5)-1];if(Lv.light[k])setMood(k);}
