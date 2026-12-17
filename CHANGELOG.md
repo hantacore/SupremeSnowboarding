@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v58 (17/12/2026)
+- Bouton PHYS : couple de direction et courbe de vitesse retrouves dans la DLL. Courbe de vitesse = 1 jusqu'a 17 m/s (canting_damping_start_speed) puis decroissance lineaire jusqu'a 0,15 a 60 m/s (canting_damping_end_speed / max_canting_damping) ; elle multiplie l'adherence laterale et le couple de direction. Direction : couple cible = masse 50 x turning_factor 0,16 x board_dir_scale 0,7 x direction x courbe, passe par un accumulateur lisse (x0,95 par 0,01 s) puis un moment cinetique amorti (x0,95 par 0,01 s), vitesse de lacet = moment / (masse/12). A 10 m/s plein braquage : ~1,3 rad/s, comme l'ancien modele, mais le virage ne se reduit qu'au-dela de 17 m/s.
+- Limite : l'inertie (masse/12) est une lecture du code d'init, non confirmee. Orientation 3D complete de la planche toujours pas portee.
+
 ## v57 (17/12/2026)
 - Bouton PHYS (barre du haut, memorise) : physique d'origine en beta, desactivee par defaut. Active, l'adherence laterale de la planche suit la DLL : taux = (board_canting_friction 0,5 x sin(angle de carre) + board_friction 0,5) x board_friction_scale 3,3 x direction_friction du sol (neige/poudreuse 1,2, glace 0,3), angle de carre = 0,5 x direction (x squat_control_factor 0,4 accroupi). La planche glisse donc plus de travers qu'avec le modele precedent.
 - La boucle de jeu tourne deja a pas fixe de 1/120 s (l'original : 0,01 s), donc pas de changement de ce cote.
