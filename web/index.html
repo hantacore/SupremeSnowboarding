@@ -619,7 +619,7 @@ const pathYaw=i=>{const a=path[Math.min(i,path.length-2)],b=path[Math.min(i+4,pa
 /* ================= joueur / physique =================
    Parametres repris de plrgencnf.txt : normal_friction_coeff, player_init_speed, start_push_speed_limit,
    jump_max_load_time, fall_wait_time, jump_move_up. Le reste est une approximation, pas la physique d'origine. */
-const P={mu:0.075,k:0.0095,g:9.81,initSpeed:3.5,pushLimit:9.7,jumpLoad:0.85,fallWait:2.5,jumpUp:0.3,spinScale:1,flipScale:2.5,squatCtl:0.4};
+const P={mu:0.075,k:0.0095,g:9.81,mass:50,fluid:3,airFl:4,fallN:8,fallFl:7.5,jumpImp:250,jumpInit:0.4,sqFl:0.5,initSpeed:3.5,pushLimit:9.7,jumpLoad:0.85,fallWait:2.5,jumpUp:0.3,spinScale:1,flipScale:2.5,squatCtl:0.4};
 const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,steer:0,grounded:true,charge:0,fall:0,t:0,running:false,done:false,cp:0,cpOk:0,pdp:0,spin:0,flip:0,flipV:0,grab:0,grabT:0,tuck:0,auto:false,roll:0,tumble:0,skid:0,score:0,cam:0,rank:0,stall:0,bestP:0,wYaw:0,wFlip:0,gH:0,gV:0,yo:0,bk:0,fkLock:false,pivReq:false,pivT:9,fakie:false,upAir:new THREE.Vector3(0,1,0),dwn:0,sw:false,cl:0,gl:[],curG:null,curGT:0,lastFigure:"",cH:0,cV:0,low:false,airRf:1,jumped:false,lF:0,lH:0,lV:0,nH:0,nV:0,pwd:0,icd:0,urd:0,frm:1,sink:0,push:false,trk:null,lastTrk:null,goofy:false,walked:false};
 const n=new THREE.Vector3(),hd=new THREE.Vector3(),lat=new THREE.Vector3(),f=new THREE.Vector3(),tmp=new THREE.Vector3();
 
@@ -771,7 +771,7 @@ function step(dt){
   S.hold=(S.dwn>0.5&&Math.abs(S.steer)>0.25)?Math.min(3.5,(S.hold||0)+dt):Math.max(0,(S.hold||0)-dt*2.5);   // temps passe en 'bas + direction' : le freinage augmente tant que c'est tenu
   normal(S.p.x,S.p.z,n);const speed=S.v.length();
   if(S.fall>0){
-    S.fall-=dt;S.v.multiplyScalar(Math.exp(-2.2*dt));S.v.addScaledVector(tmp.set(0,-P.g,0).addScaledVector(n,P.g*n.y),dt);
+    S.fall-=dt;{const fs=S.v.length();if(fs>1e-3)S.v.multiplyScalar(Math.max(0,fs-(P.fallN*P.mu*P.g+(P.fallFl*P.fluid/P.mass)*fs)*dt)/fs);}S.v.addScaledVector(tmp.set(0,-P.g,0).addScaledVector(n,P.g*n.y),dt);
     S.p.addScaledVector(S.v,dt);S.p.y=height(S.p.x,S.p.z);S.tumble+=dt*7;S.skid=0;
     if(S.fall<=0){respawn();S.tumble=0;}return;
   }
@@ -794,14 +794,14 @@ function step(dt){
       if(hd.y>0.03&&fwd>0)S.v.addScaledVector(hd,-clamp(hd.y/0.1,0,1)*5.5*dt);   // en montee, la gravite ralentit beaucoup plus
     }
     let sp=S.v.length();
-    if(sp>1e-3){const dn=S.tuck,decel=P.mu*P.g*n.y*(1-0.55*S.icd)*S.frm+1.5*S.pwd*(0.5+0.9*S.pdp)+(brake?6:0)+4.5*S.dwn*Math.min(1,sp/5)+(5.5*S.dwn*Math.abs(S.steer)+17*clamp(S.hold/1.1,0,1)+0.32*sp*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.6,0,1))*Math.min(1,sp/3)+P.k*sp*sp*(1-0.38*dn)+1.2*dn*Math.abs(S.steer)*Math.min(1,sp/12);S.v.multiplyScalar(Math.max(0,sp-decel*dt)/sp);}
+    if(sp>1e-3){const dn=S.tuck,fm=S.frm*(1+2*S.pwd)*(1-0.7*S.icd),decel=P.mu*P.g*fm+(P.fluid/P.mass)*sp*fm*(1-(1-P.sqFl)*dn)+(brake?6:0)+4.5*S.dwn*Math.min(1,sp/5)+(5.5*S.dwn*Math.abs(S.steer)+17*clamp(S.hold/1.1,0,1)+0.32*sp*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.6,0,1))*Math.min(1,sp/3)+1.2*dn*Math.abs(S.steer)*Math.min(1,sp/12);S.v.multiplyScalar(Math.max(0,sp-decel*dt)/sp);}
     const vf=S.v.dot(hd),vl=S.v.dot(lat),grip=Math.max(1.2,((brake?9:4.5)+5*Math.abs(S.steer)+4*S.tuck*Math.abs(S.steer)-2.6*S.dwn*Math.abs(S.steer))*(1-0.45*S.icd)),vl2=vl*Math.exp(-grip*dt),lost=Math.abs(vl)-Math.abs(vl2),vf2=vf+Math.sign(vf||1)*lost*0.65*(1-0.95*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.7,0,1)*0.6);
     S.skid+=((sp>2?clamp(Math.abs(vl)/6,0,1):0)-S.skid)*Math.min(1,dt*6);
     S.v.copy(n).multiplyScalar(Math.max(0,S.v.dot(n))).addScaledVector(hd,vf2).addScaledVector(lat,vl2);
     sp=S.v.length();S.yaw-=S.steer*(2.3/(1+sp/14))*(1-(1-P.squatCtl)*S.tuck+0.5*S.dwn*Math.min(1,0.3+sp/9))*(S.charge>0?0.3:1)*dt;
     if(jumpKey){S.charge=Math.min(P.jumpLoad,S.charge+dt);   // jauges : force (temps), rotation horizontale (gauche/droite), rotation verticale (haut/bas)
       if(Math.abs(S.steer)>0.3){S.gH=clamp(S.gH+S.steer*dt/0.6,-Math.abs(S.steer),Math.abs(S.steer));S.nH=0;}else if((S.nH+=dt)>0.3)S.gH=0;if(Math.abs(fy)>0.3){S.gV=clamp(S.gV+fy*dt/0.6,-Math.abs(fy),Math.abs(fy));S.nV=0;}else if((S.nV+=dt)>0.3)S.gV=0;}   // joystick relache plus de 0,3 s : la charge de rotation correspondante repart de zero (delai de grace pour preparer le grab)
-    else if(S.charge>0){const gf=S.charge/P.jumpLoad,j=(2.4+3.1*gf)*(0.5+0.5*clamp(S.v.length()/10,0,1));S.v.addScaledVector(n,j);S.p.y+=P.jumpUp;S.grounded=false;S.charge=0;S.spin=0;S.flip=0;S.flipV=0;S.grab=0;S.grabT=0;S.trk=null;S.gl=[];S.curG=null;S.curGT=0;S.airRf=(S.goofy!==S.sw)?0:1;S.cH=0;S.cV=0;   // pied avant fige a l'impulsion : le mapping des grabs ne change plus pendant les rotations
+    else if(S.charge>0){const gf=S.charge/P.jumpLoad,j=(P.jumpImp/P.mass)*(P.jumpInit+(1-P.jumpInit)*gf);S.v.addScaledVector(n,j);S.p.y+=P.jumpUp;S.grounded=false;S.charge=0;S.spin=0;S.flip=0;S.flipV=0;S.grab=0;S.grabT=0;S.trk=null;S.gl=[];S.curG=null;S.curGT=0;S.airRf=(S.goofy!==S.sw)?0:1;S.cH=0;S.cV=0;   // pied avant fige a l'impulsion : le mapping des grabs ne change plus pendant les rotations
       S.wYaw=S.gH*7*(0.75+0.25*gf);S.wFlip=S.gV*6.5*(0.75+0.25*gf);S.lF=gf;S.lH=S.gH;S.lV=S.gV;S.jumped=true;S.rb=true;S.U0.copy(n);S.X0.copy(lat);S.Qa.setFromRotationMatrix(_rm.makeBasis(lat,n,hd));S.gH=0;S.gV=0;S.nH=S.nV=0;sfx("jump");}   // impulsion de rotation appliquee au decollage ; ne s'arrete pas en vol (frottement faible)
     else{S.gH=0;S.gV=0;S.nH=S.nV=0;}
     S.tuck+=(((tuck&&sp>5&&S.dwn<0.3)?1:0)-S.tuck)*Math.min(1,dt*8);
@@ -823,7 +823,7 @@ function step(dt){
           emit(px,py,pz,lat.x*sd*sdp*(1+0.5*pwb)+S.v.x*0.25,(0.5+Math.random()*(0.7+0.9*str*Math.min(1,sp/20)))*(1+0.8*pwb),lat.z*sd*sdp*(1+0.5*pwb)+S.v.z*0.25,(0.3+Math.random()*0.25)*(1+0.9*pwb));}}
     }
   }else{
-    S.v.y-=P.g*dt;const sp=S.v.length();S.v.multiplyScalar(Math.max(0,sp-P.k*0.35*sp*sp*dt)/Math.max(sp,1e-3));
+    S.v.y-=P.g*dt;const sp=S.v.length();S.v.multiplyScalar(Math.max(0,sp-(P.airFl/P.mass)*sp*dt)/Math.max(sp,1e-3));
     S.skid*=Math.max(0,1-dt*8);
     {const k=Math.exp(-0.18*dt);S.wYaw*=k;S.wFlip*=k;
       if(S.rb){   // corps rigide : vrille autour de la normale du decollage + salto autour de l'axe lateral du decollage, composes en une seule rotation (moment cinetique conserve)

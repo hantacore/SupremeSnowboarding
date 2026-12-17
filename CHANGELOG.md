@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v55 (17/12/2026)
+- Physique : premiere passe de fidelite issue de la decompilation de Supreme_Game.dll (voir claude/analyse_physique_dll.md dans le projet). Frottement au sol = Coulomb constant (normal_friction_coeff x 9,81 x facteur matiere : neige 1, poudreuse 3, glace 0,3) + frottement fluide LINEAIRE (fluid_friction_coeff 3 / masse 50 x vitesse x facteur matiere, divise par 2 en position accroupie), au lieu de l'ancienne trainee en v2 : on atteint des vitesses plus elevees.
+- En l'air : frottement fluide lineaire air_fluid_friction_coeff 4 / masse 50 (au lieu de v2). Chute : frottement sec 8 x 0,075 x g + fluide 7,5 x 3 / 50 (le rider glisse plus loin avant de se relever).
+- Saut : impulsion = max_jump_impulse 250 / masse 50 = 5 m/s x (0,4 + 0,6 x charge), sans l'ancienne dependance a la vitesse.
+- Pas encore porte : corps rigide oriente, sous-pas de 0,01 s, force de carre, collisions balayees (prevus v56-v57).
+
 ## v54 (16/12/2026)
 - A pied : on peut deshabiller la planche (touche U ou bouton botte en haut a gauche) quand on est a l'arret (sous 1,2 m/s, au sol). Sequence de dechaussage (~1,9 s : le surfeur s'accroupit, s'affaire sur les fixations, souleve la planche, se releve et se tourne dans le sens de la marche), puis la planche est portee sous le bras sur la tranche, pointe vers l'avant. Meme touche pour rechausser (sequence inverse, pente maximale ~45 deg), le chrono repart au rechaussage.
 - Marche : fleches / ZQSD (gauche-droite = tourner, haut = avancer a 1,45 m/s, bas = reculer lentement), suit le relief, s'enfonce dans la poudreuse, collisions avec arbres / poteaux / gares, montees tres raides bloquees, limites de la carte. Camera TPS rapprochee pendant la marche (fondu avec la camera choisie). Le chrono est en pause (indicateur "A pied" dans le bandeau).
