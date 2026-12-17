@@ -1,0 +1,285 @@
+# Supreme Snowboarding (Housemarque, 1999) — Reverse-engineering notes
+
+Everything learned while porting the game to the web (three.js), written to be reusable in other projects: file formats, coordinate conventions, physics, animation system, engine architecture and the tooling used.
+
+Source material: `Data_cleared.zip` (game data without textures), extra texture zips, and the original binaries (`Supreme.exe`, `Supreme_Game.dll`, `HMG_*.dll`). Original binaries are never redistributed; this document only describes them.
+
+Confidence tags: **[verified]** checked against data or by running code, **[decompiled]** read from decompiled code but not validated at runtime, **[guess]** hypothesis.
+
+Contents
+1. Engine and file layout
+2. Coordinate conventions
+3. Text config format
+4. Terrain (heightmap, material map, shadows)
+5. Level data (objects, lights, AI paths, replays)
+6. Meshes (.hx), skins (.skn), skeleton animations (.skl)
+7. Textures and sky
+8. Character, board and material configs
+9. Physics (config values + decompiled model)
+10. Animation system
+11. Gameplay logic and controls
+12. Tooling and method
+13. Open questions
+
+---
+
+## 1. Engine and file layout
+
+Housemarque "Game Construction Kit", C++ (MSVC 6, STL MSVCP60), PE32 x86, Windows 9x era. Namespaces `Housemarque::` (engine) and `Supreme_Snowboarding` (game).
+
+| Binary | Role |
+|---|---|
+| `Supreme.exe` | launcher, loads the DLLs below |
+| `Supreme_Game.dll` | the game: player, physics, camera, HUD, AI, level objects (image base 0x10000000, only ~71 exports, none useful) |
+| `Supreme_Server.dll` | multiplayer networking |
+| `Main_Menu.dll`, `UIT.dll` | menus, UI toolkit (`.vue` templates) |
+| `HMG_Kernel` | base, time, error handling |
+| `HMG_HTL_2` | template library: `Config_Base`, vectors, matrices, config parser |
+| `HMG_Grandma` | text parser/formatter for the `key = value;` format |
+| `HMG_BNI` | Bone_Import: skin file, hierarchy, sequence, frame |
+| `HMG_3DE` | Threedee_Engine: Trimesh, Morphing_Mesh, Morph_Data, Skin_Mesh, textures |
+| `HMG_Cetsup*` | input (keyboard/mouse/joystick, DirectInput, Win32) |
+| `HMG_Sound` | sound (MIDAS player; ADPCM `.adp` music, `.au`/`.wav` samples) |
+| `HMG_Tenor*` | networking (Winsock) |
+| `hmsDecod` | video codec "HMS" (LZSS + macroblocks), files `*.hms` |
+| `sr.dll` (absent) | SurRender 3D library (Glide/OpenGL/DDraw backends) |
+
+Data tree expected by the code (`Data/`): `Boards/`, `Characters/` (+ `Bone_Player*/` skeleton animations), `Levels/<World>/Tracks/<Difficulty>/`, `Material_Configs/`, `General/` (Object_Classes, HUD, day/night configs, ground textures, flares), `Objects/` (~100 mesh folders with `*.hx`, `Tricnf.txt`, `matlist.txt`), `Snow_Effect/`, `Music/`, `Snd/`, `Main_Menu/`, `Anims/*.hms`.
+
+Worlds: Alpine, Village (Easy/Medium/Hard + halfpipe + ramp), Forest (halfpipe/ramp, textures but no heightmaps in the dump), PRACTICE, SPECIAL. Ambiances per level: day, sunset, night, cloudy.
+
+## 2. Coordinate conventions
+
+- **The game's vertical axis points DOWN (−Y is up).** Height above ground in code is `ground_height − y`. Gravity is `+9.81` along +Y. **[decompiled]**
+- Meshes are exported from 3ds max: **centimetres, Z up, right-handed** **[verified]**. Mesh vertex scale is `0.01` in `Tricnf.txt`.
+- Conversion used for the web (Y up): mesh `(x, y, z) → (x, z, y) · 0.01` and reverse triangle winding **[verified]**. World positions from `Object_Data.txt` are in game space; the web world uses `Y = −y_game` (a reflection).
+- Object rotation: quaternion `{w,{x,y,z}}`; yaw is `rotY = 2·atan2(qy, qw)` applied as-is on converted models **[verified on arches]**.
+- Character (Mike): 185 cm, faces −Y in mesh space, board along X, left foot at +X (3ds max Biped frame: x = left, forward = −y, z up).
+- Always place level objects on the **terrain height at their x,z** — the altitude stored in `Object_Data.txt` can be ~60 m off (trees floated). Exceptions: airplane/zeppelin/helicopter.
+
+## 3. Text config format
+
+Used by nearly every `*.txt`: `key = value;`, blocks `Name { ... };`, vectors `{x,y,z}`, quaternions `{w,{x,y,z}}`, strings in quotes, `//` comments. Parsed by `HMG_Grandma`/`HMG_HTL_2` (`Config_Base`). Config classes register each key with a member offset and a code default; **the shipped text files override those defaults** (e.g. `board_friction_scale` default 200 in code, 3.3 in `plrgencnf.txt`).
+
+## 4. Terrain
+
+### Heightmap `*.bin` **[verified]**
+`int32 w, int32 h, then w·h float32` row-major (col = x/cell, row = z/cell). `height_map_pixel_size` (cell) = 4 m (2 m for Practice). Examples: Alpine Easy 320×704 (heights −862…1105 in game units, negative = up), Village Medium 352×704, halfpipes 416×1056. Alpine Medium/Hard reuse the Easy heightmap with other objects. `height_delta.bin`: same format (deltas, often empty).
+
+### Material map `Material_Map.bin` **[verified]**
+Per level in `Tracks/<level>/`. `Land_Materials.txt` lists up to 6 materials (index 0..5, e.g. snow00, rock00, ice00, snow01, powder00, void). `Resource_Config.txt`: `material_map_scale {4,4,0}` (1 cell = 4×4 heightmap cells = 16 m).
+- Header: `int32 w, int32 h` (cells; 80×176 for Alpine Easy), then w·h records, row by row: `int32 k` then
+  - k=0: unpainted (0 bytes)
+  - k=1: 4 bytes `[weight, idA, idB, 0]` (uniform blend)
+  - k=2: 2 bytes `[idA, idB]` + 256 weights (16×16 tile)
+  - k=3: 256 weights + 256 id bytes (high nibble idA, low nibble idB)
+- Each cell is 16×16 pixels (1 px = 1 m). Blend = `weight/255` of idA, remainder idB.
+- `Material_Map.bin1/2/3` are mip levels (40×88, 20×44, 10×22).
+- Only ~46% of cells are painted (the track corridor).
+
+### Pre-baked shadows `shadow.qua.bin` (per ambiance) **[verified]**
+`int32 1, int32 640, int32 1408`, then 640×1408 bytes (0 or 255 = cast shadow), 2 px per heightmap cell. Applied as ×0.62 darkening.
+
+### Other
+`Map.tga` (256×256 RGBA minimap), `Menu_Texture_*.tga`, `Illegal_Map.tga`.
+
+## 5. Level data
+
+### `Object_Data.txt`
+Object placements `loc`, `quat`, `scale`, class name. Alpine Easy: 472 Light_Flare, 217 Tree, ~170 rocks, 79 Camera, 56 Fence, 12 Player_Start_Location, checkpoints, Start/Finish, slope signs. Classes defined in `General/Object_Classes.txt` (`<Class>_Class`, mesh via `trimesh_file` or separate `<Class>_Mesh` / `<Class>_Animated_Mesh` blocks with `morph_data_file` → `Morph.txt`).
+- Banner texture: instance field `animated_mesh_texture_id` → `Animated_Mesh_Texture {filename, idx}` list.
+- Fences with `safety_spline = 1` are invisible barriers.
+- Check_Point_1/2 have no mesh (positions only).
+
+### Lighting `Level_Data.txt` (day/night/sunset/cloudy)
+Ambient and sun colors, `sun_direction` (points toward the sun, Y inverted), fog (linear 333→666), cubemap, flares, snow.
+Night/sunset have real point lights per object class (`<Class>_Light`): `light_color`, `light_intensity`, `light_offset` (Y down), `light_attenuation_qcoeff {1,1,0}`, `light_attenuation_limit 0.04`, `dazzle_*` halos (fade 50–80 m). Examples: Light_Stand orange (1,0.3,0) i=30; Light_Flare night (0.93,0.1,0.37) i=20; Lamp (1,0.5,0.2) i=50. Attenuation formula not fully decoded (useful radius ~25–40 m).
+
+### AI paths `AI_PATHS/AI_Path_N.dat` **[verified]**
+16-byte records `int32 flag, float x, float z, float 0`, sampled ~every 0.5 s (`dt = T/(N−1)`; first step ≈ 3.5 m/s = `player_init_speed`). `Summary.lst`: id, time (s), point count. Alpine Easy AIs take ~133–143 s.
+
+### Replays `replays/*.dat`
+~1.3–1.5 MB each, per-frame input/state, player names in clear text. Not decoded; ideal to validate a physics port.
+
+## 6. Meshes, skins, skeleton animations
+
+### `.hx` (SurRender database) **[verified, 336/348 files]**
+Header `SurRender database file\x1a`, then an object dump with pointers. Inside, a **blob table**: contiguous `(offset, size)` uint32 pairs (each offset = end of the previous; the first offset = end of the table). Find it by scanning for position `p` with `u32[p] == p + 8·n` and a contiguous chain.
+A mesh = sequence of blobs: string `mesh`; **int32 indices** (12 B/face); **float32 xyz vertices** (12 B/vertex); 4×4 float32 matrix row-major (translation in last column); two int32 blobs per face (`fa` = material index into `matlist.txt`, `fb` unknown); **UVs float32 ×2 per face corner** (24 B/face); one int32 per face (always 1); then strings `object`, node name (`xxx_lod0`), `mtl`, material name, `tex`, 3ds max texture path. World vertex = matrix × vertex. No normals (flat shading). Several LODs per file (`name_lod0…lod4`); `tricnf.txt` gives `hx_file`, `hx_mesh_name_lod0..N`, `scale = 0.01`.
+Some props use int16 UVs (/2048 or /4096) and a per-prop scale for UV > 8 (tiling). Faces are grouped by material.
+
+### `.skn` (skinning) **[verified]**
+`SKIN`, uint32 bone count (0x22), bone names (`Bip01 Spine1`, `Dummy21`…), then `SIGN\0<mesh name>\0`, uint32 N influences, then N × 24-byte records `int bone, float x, y, z, float weight, int vertex` ((x,y,z) = vertex in the bone's local frame). ~2 influences per vertex.
+Rest pose recovery: for single-bone vertices (weight ≈ 1) a rigid (Procrustes) fit between local offsets and world vertices gives the bone's rest transform (scale 1.000, residual 0.000). 12 bones can be fitted this way (Spine1, Head, arms, thighs, calves, feet); others (pelvis, hands, fingers) lack rigid vertices. Pair `<name>.hx+.skn` for Mike/Keith/Vincent and `<name>_lod.hx+_lod.skn` for Akiko/Karl/Ulrika.
+
+### `.skl` (skeleton animation) **[verified]**
+`BONE`, uint32 bone count (0x26 = 38 for the prototype set, 34 for production sets), float 0.0402 (time step), then per bone: `SIGN\0<name>\0<parent>\0`, uint32 frame count, one header float, then per frame 7 floats: `time, rotX, rotY, rotZ (Euler, radians), posX, posY, posZ`. **Rotation = Rx·Ry·Rz** (0.014° error against skn rest poses). Position = bone offset in parent space (bone length along X). 182 files in `Characters/Bone_Player*`, 109 distinct clips. Three skeleton sets: `Bone_Player` (prototype), `_1` (Akiko, Ulrika), `_2` (Mike, Karl, Keith, Vincent).
+CPU skinning with the original clips works in the web port; `turn_base.skl` is the neutral reference pose (used to derive the board frame from the feet).
+
+## 7. Textures and sky
+
+- Character textures: TGA 24-bit per character (face, jacket, pants, boots `*_bind`/`*_body`, gloves).
+- Ground: `GROUND_TEXTURES/hires/24bit` (snow00/01, rock00/02, ice00..02, powder00, grass00…). UV repeat per unit from `*_Material.txt` `texture_u/v` (snow 0.1 = 10 m, rock 0.05, powder 0.3).
+- Object textures: `Levels/<World>/OBJECTS/<dir>/<hires|medres>/<24bit|256>/<file>`; `matlist.txt` lists texture paths in material order. Textures are UV atlases (blue background = unused). Some have alpha (steel, pole, rope, ramp: alphaTest 0.5).
+- Sky `Levels/<World>/bgr/<Day|Sunset|Night|Cloudy>/`: `top, bott, righ, left, front1..4, back` (512–2048 px). `cube.HX` (22 faces, 9 materials) has an unconventional layout (2×2 mosaic on one face, side faces rotated 90°); a plain cube reconstruction works well: `back` front (+Z), `left` right, `righ` left, `front1` behind, `top` zenith, `bott` nadir.
+- Not in the dump: board textures, Village building textures (partly supplied later), original sounds, replays.
+
+## 8. Character, board and material configs
+
+### `Characters/<name>/plrcnf.txt` (per character) **[verified]**
+Includes `mass = 50`, `fluid_friction_coeff = 3`, `max_jump_impulse = 250` (identical for the characters checked).
+
+### `Boards/<Board_n>/boardcnf.txt`
+Per board: `norm_friction_scale`, `dir_friction_scale` (multipliers), rotation parameters. `board_types.txt`, `Available_Boards.txt`.
+
+### `Material_Configs/*_Material.txt`
+Snow00/01, Ice00/01, Powder00, Rock00–02, Grass00, River00, Concrete, Asphalt, Void…: `friction_factor`, `fluid_friction_factor`, `direction_friction_factor`, snow depth, sounds, texture and UV scale. Typical `friction_factor`: snow 1, rock 2, ice 0.3, powder 3 (powder also ×3 fluid).
+
+### `plrbnecnf_1/2.txt` (bone/animation config)
+`def_skl` neutral pose, `info_skin` points, and `sequence_data`: **44 handles → clip files** (identical for both skeleton sets). The game reads only these 44; every other clip in the folder is dead data. Tricks have `break_point` values (fraction of clip where a grab is held).
+
+Handles: `canting_down0/1` (+`_tilt`), `canting_squat`, `landing`, `landing_left/right`, `push`, `on_air`, `stance_simple`, `start_push`, `fall_roll`, `fall_roll_air`, `fall_ground_face/back`, `fall_falling_face/back`, `null_trick`, `trick0..15`, `b/f_flip_push`, `bs/fs_spin_push`, `ollie`, `tumble_front/back/left/right`.
+
+Trick table (8 directions, Alt = second set, in air): Right=Mute, Up+Right=Slob, Up=Nosegrab, Up+Left=Method, Left=Melancholie, Left+Down=Stalefish, Down=Tailgrab, Down+Right=Indy; Alt: Japan, Backside Shifty, Nosebone, Frontside Shifty, Lien, Roastbeef, Stiffy, Candle. Order = `trick0..trick15`.
+
+### `morph_cnf.txt`
+Per-state blend speeds (`*_morphing_speed`, `*_trans_speed`): trick 0.015, on_air 0.016, push 0.0685, push_spin 0.095, down 0.01, turn 0.016, tilt 0.032, down_turn 0.006, landing 0.015, updown 0.035, start_push 0.015, tumble 0.013, fall_* 0.01–0.065, landing_turn 0.04, ollie 0.035; trans: default 0.035, push 0.35, trick 0.08, landing 0.055, on_air 0.065, down 0.05, start_push 0.05, tumble 0.067, fall 0.05, ollie 0.45. Also `landing_to_norm_direction_factor 0.5`, `fall_air_blend_start/end_height 1/3`, `tumble_start_index_temp 0.25`. Using `rate = speed × 60` per second matched the game feel in the port (the real tick rate is probably 100 Hz — **[guess]**).
+
+## 9. Physics
+
+### 9.1 `plrgencnf.txt` (Player_Config) — key values
+`player_init_speed 3.5`, `normal_friction_coeff 0.075`, `air_fluid_friction_coeff 4`, `air_fluid_friction_coeff_fall 14`, `board_canting_friction_coeff 0.5`, `board_friction_coeff 0.5`, `board_friction_scale 3.3`, `board_dir_scale 0.7`, `turning_factor 0.16`, `squat_control_factor 0.4`, `squat_speed_limit 12`, `squat_fluid_friction_factor 0.5`, `reference_speed 20`, `canting_damping_start_speed 17`, `canting_damping_end_speed 60`, `max_canting_damping 0.15`, `updown_dir_scale 2`, `spin_scale 1`, `flip_scale 2.5`, `jump_init_magnitude_factor 0.4`, `jump_max_load_time 0.85`, `jump_move_up 0.3`, `landing_*`, `stance_change_speed_limit 0.5`, `stance_min_change_time 1.3`, `fall_end_speed 8`, `fall_impulse_limit 700`, `fall_wait_time 2.5`, `fall_friction_factor_norm 8`, `fall_friction_factor_fluid 7.5`, `rock_fall_speed_limit 8`, `rock_fall_speed_factor 0.7`, `start_push_speed_limit 9.7`, `start_push_impulse_speed 5.5`, `tumble_impulse_limit 200`.
+
+### 9.2 Player_Config member offsets (constructor `0x10090500`) **[decompiled]**
+Offsets are relative to the Player_Config object. `0x12c` and above were inferred from sequential registration (not individually verified).
+
+| offset | field |
+|---|---|
+| 0x34 | `player_init_speed` |
+| 0x38 | `on_air_height_limit` |
+| 0x3c | `push_min_time` |
+| 0x40 | `canting_damp_off_speed` |
+| 0x44 | `updown_acceleration_limit` |
+| 0x48 | `normal_friction_coeff` |
+| 0x4c | `air_fluid_friction_coeff` |
+| 0x50 | `air_fluid_friction_coeff_fall` |
+| 0x54 | `board_canting_friction_coeff` |
+| 0x58 | `board_friction_coeff` |
+| 0x5c | `board_friction_scale` |
+| 0x60 | `board_dir_scale_air` |
+| 0x64 | `board_dir_scale` |
+| 0x68 | `updown_dir_scale` |
+| 0x6c | `halfpipe_board_canting_friction_coeff` |
+| 0x70 | `halfpipe_board_friction_coeff` |
+| 0x74 | `turning_factor` |
+| 0x78 | `foot_offset` |
+| 0x7c | `squat_control_factor` |
+| 0x80 | `squat_speed_limit` |
+| 0x84 | `squat_fluid_friction_factor` |
+| 0x88 | `reference_speed` |
+| 0x8c | `reference_speed_factor` |
+| 0x90 | `halfpipe_reference_speed` |
+| 0x94 | `halfpipe_reference_speed_factor` |
+| 0x98 | `canting_damping_start_speed` |
+| 0x9c | `canting_damping_end_speed` |
+| 0xa0 | `max_canting_damping` |
+| 0xa4 | `ice_normal_friction_factor` |
+| 0xa8 | `ice_fluid_friction_factor` |
+| 0xac | `ice_dir_friction_factor` |
+| 0xb0 | `start_height` |
+| 0xb4 | `landing_reacting_time` |
+| 0xb8 | `landing_prediction_offset` |
+| 0xbc | `landing_h_offset` |
+| 0xc0 | `landing_h_scale` |
+| 0xc4 | `landing_start_height` |
+| 0xc8 | `stance_change_speed_limit` |
+| 0xcc | `stance_simple_ms` |
+| 0xd0 | `stance_min_change_time` |
+| 0xd4 | `tremor_max_amplitude` |
+| 0xd8 | `tremor_min_amplitude` |
+| 0xdc | `tremor_relative_freq` |
+| 0xe0 | `tremor_damp_start_speed` |
+| 0xe4 | `tremor_damp_end_speed` |
+| 0xe8 | `tremor_damp_start_acc` |
+| 0xec | `tremor_damp_end_acc` |
+| 0xf0 | `tremor_damp_rel_min_acc` |
+| 0xf4 | `fall_end_speed` |
+| 0xf8 | `fall_impulse_limit` |
+| 0xfc | `fall_wait_time` |
+| 0x100 | `fall_friction_factor_fluid` |
+| 0x104 | `fall_friction_factor_norm` |
+| 0x108 | `hjf_p_factor` |
+| 0x10c | `hjf_d_factor` |
+| 0x110 | `hjf_plane_pos_width` |
+| 0x114 | `hjf_plane_neg_width` |
+| 0x118 | `spin_scale` |
+| 0x11c | `flip_scale` |
+| 0x120 | `jump_init_magnitude_factor` |
+| 0x124 | `jump_max_load_time` |
+| 0x128 | `jump_move_time_len` |
+| 0x12c | `jump_move_up` |
+| 0x130 | `rock_fall_speed_limit` |
+| 0x134 | `rock_fall_speed_factor` |
+| 0x138 | `start_push_speed_limit` |
+| 0x13c | `start_push_impulse_speed` |
+| 0x140 | `tumble_impulse_limit` |
+| 0x144 | `trick_break_ang_momentum_scale` |
+
+### 9.3 Object structure (Player object, `Supreme_Game.dll`) **[decompiled]**
+`this+0x1fc`: Player_Config pointer; `this+0x200`: character/rigid config (`+0x34` fluid friction coeff, `+0x58` mass); `this+0x208`: rigid body (position `+0x288`, velocity `+0x208…`, orientation 3×3 at `+0x294`, angular momentum `+0x2c4`, inertia scale = mass/12); `+0x394` scalar speed; `+0x398` height above ground; `+0x370..373` state flags (airborne, on snow…); force accumulators `+0x438…`.
+Per frame (`Player::update`, `0x100849e0`): controller state machine (`0x10095f40`) → rigid-body physics step (`0x10098360`, ~70 KB) → animation selector (`0x1008a0a0` family) → effects/sound.
+
+### 9.4 Physics step **[decompiled; constants verified against the config]**
+Fixed sub-step **0.01 s**, body = oriented box with 5 board corner points (≈ ±0.55 m long, ±0.13..0.2 wide) and 3 ground sample points across the board at ±0.42 m. Orientation matrix re-orthonormalised each step.
+
+Forces (per sub-step, as accelerations; `m` = mass 50):
+- **Gravity**: `+9.81` along +Y (down).
+- **Ground Coulomb friction**: `a = normal_friction_coeff · g · materialFriction · boardNormScale` (constant, along −v̂). Material factor = blend of the two materials under the board (`friction_factor`: snow 1, powder 3, ice 0.3).
+- **Ground fluid friction**: `a = −v · (fluid_friction_coeff / m) · materialFluidFactor`, halved when squatting (`squat_fluid_friction_factor`). While falling: Coulomb `fall_friction_factor_norm · …`, fluid `fall_friction_factor_fluid · …`.
+- **Air**: `a = −v · air_fluid_friction_coeff / m` (14 instead of 4 while falling).
+- **Speed curve** `c(v)`: linear 1 at `canting_damping_start_speed` (17 m/s) down to `max_canting_damping` (0.15) at `canting_damping_end_speed` (60), clamped. Multiplies lateral grip and steering torque.
+- **Lateral (edge) grip**: along the board's lateral axis, rate `= (board_canting_friction · sin|cant| + board_friction) · c(v) · board_friction_scale · directionFriction(material: snow/powder 1.2, ice 0.3)`, where `cant = 0.5 · steer` (× `squat_control_factor` when squatting). Halfpipe uses `halfpipe_board_*` coefficients.
+- **Steering**: torque about the board's vertical axis. Target torque `T = m · turning_factor · board_dir_scale · steer · c(v)`; a smoothing accumulator (decays ×0.95 per 0.01 s) feeds an angular momentum `L` that is damped ×0.95 per 0.01 s on the ground (×0.9954 in air); yaw rate `= L / (m/12)`. Steady state at full steer and v ≤ 17 m/s ≈ 1.3 rad/s. (Inertia `m/12` is read from init code — **[guess]** for the exact value.)
+- **Air control**: `board_dir_scale_air`, `updown_dir_scale` torques around board axes; `spin_scale`, `flip_scale`.
+- **Rock fall**: if speed > `rock_fall_speed_limit` in a rock zone, impulse `−rock_fall_speed_factor · m · v`, limited by `fall_impulse_limit`.
+- **Collisions**: swept oriented-box vs collision primitives each sub-step; impulse `((v·n) − 0.5) · m · (−1.1)` along the normal (≈10% bounce), penetration pushed out by 0.2×depth, last impulse stored (`+0x414`) for camera/animation. Upward normals on snow are handled by the heightmap instead.
+- **Terrain**: bilinear heightmap sample × scale; slope normal from finite differences.
+
+### 9.5 Jump / controller states **[decompiled]**
+Controller states: 1 normal, 2/0xb fall/tumble, 3 jump charge, 4 tap-jump release, 5/6 in air, 7/8/9 landing, 10 start push. Jump charge: `magnitude = (1 − init)·min(1, t / jump_max_load_time) + init` with `init = jump_init_magnitude_factor` (0.4); the impulse is `max_jump_impulse / mass · magnitude` (= 5 m/s × magnitude). Start push: impulse `start_push_impulse_speed` when speed < `start_push_speed_limit` (sign flipped in goofy stance). `stance_change_speed_limit 0.5` + `stance_min_change_time 1.3 s` control switch-stance turns (clip `stance_simple` plays during the flip).
+
+### 9.6 Notes for porting
+- A pure point-mass model with `μ·g·cosθ` Coulomb friction already gets close; the linear (not quadratic) fluid drag is what makes real speeds higher (terminal speed on a 20° slope ≈ 40 m/s).
+- Turning needs the oriented body (yaw torque + lateral grip), not a direct heading law.
+- Validate against the original replays (`replays/*.dat`) — not decoded yet.
+
+## 10. Animation system
+
+- Skeleton: 34–38 bones; CPU skinning from `.skl` clips with up to 7 weighted layers; layer weights crossfaded per state.
+- Ground turn layers: `canting_down0` (`turn_hi`, standing), `canting_down1` (`turn_low`, low), `canting_squat` (`turn_squat`, tuck). Each is a left→right sweep over a 1.0 s clip (26 frames; frame 13 = neutral): time = `(13 + 12·a)·0.04` for turn amount a ∈ [−1, 1]. The `_tilt` variants (`turn_hi_b`, `turn_low_b`) are the same sweeps with more fore/aft lean (head ~0.2 m further forward at the end of the sweep); the trigger was **not found** (**open**).
+- Landing: `landing` (center) blended with `landing_left`/`landing_right` according to the turn sign (`landing_to_norm_direction_factor 0.5`); the left/right assignment was inferred from the head's lateral offset in the clips.
+- Air: `fly01` (`on_air`, loop), `jump1` (`push`), `jump_ollie1` (first 0.26 s), tricks `trick0..15` held at `break_point`, flips/spins `jump_*flip` / `jump_*spin`.
+- Falls: all fall/tumble clips can be replaced by a ragdoll; the original selects `tumble_*` by direction and `fall_*` by phase (air / ground, face / back).
+- The animation selector in the DLL (`0x1008a0a0`) works on internal numeric ids (e.g. `0x11`, `0x12`) and a 3-mode state (0 ground, 1 landing approach when height < threshold, 2 air/tilt), not on handle strings.
+- Walking/unstrapped animations do not exist in the original; the port generates them procedurally (IK).
+
+## 11. Gameplay logic and controls
+
+Classes in `Supreme_Game.dll` (from RTTI, 1454 vtables): Player, Player_Base, Player_Config, Physics (pure virtual interface), Material_Physics, states Push/Down/Air_Controller/On_Air/Landing/Ollie/Fall/Tumble, Trick, Trick_Snooper, Stance_Simple, Player_Trail/Particles/Sound/Speech, Morph_State/Config; modes Race_/Time_Race_/Practise_/Championship_Practise_/Qualification_/Replay_/Multiplayer_/Pipe_Controller; AI_Player, AI_Heuristic_Controller, Ghost_Player, Net_Player; world: Ground_Resource/Ground_2_Model, Materials/Material_Line, Fence/Safety_Spline, Check_Point/Startpoint/Finishpoint, Environment_Cube, Light_Class, Dazzle, Global_Snowmesh, Snow_Stream/Trail; ~100 `MD_*` object classes; a built-in level editor.
+No key-binding config file exists in the data; only `control_device` (keyboard/joystick/mouse) strings. Controls in ports are reconstructed from the config parameters and genre conventions.
+
+## 12. Tooling and method
+
+- Python: `pefile`, `capstone` (x86 disassembly), `unicorn`. Scripts (not committed with binaries): RTTI/vtable extractor (walks `.?AV` type descriptors and vtables), string xref finder, full `.text` disassembly pickle (338k instructions, 6439 function starts), `Player_Config` constructor parser (key → member offset + default).
+- **Ghidra 11.3.2 headless** (`analyzeHeadless … -postScript`) decompiles whole functions to C; far more reliable than hand-reading x87. Decompile with a long timeout (≥120 s) for giant functions (the physics step is ~70 KB). Name nothing a stdlib module name (e.g. `dis.py` shadows `dis`).
+- Constants in `.rdata` (e.g. `DAT_10169c48`) are read directly from the PE image; config defaults are `0x40400000`-style float literals in constructors.
+- Tests: node + three.js harness loading the converted models to compare skinned poses; headless Chrome (SwiftShader) for smoke tests (very slow: use static poses, not wall-clock simulation).
+
+## 13. Open questions
+
+1. Trigger of the `_tilt` turn variants and of `turn_hispd_*` clips (not referenced by the config, so probably unused).
+2. Exact inertia tensor and contact-point forces (full rigid-body fidelity); exact speed curve use in the air.
+3. Replays `*.dat` format; sound file layout; menu `.vue` templates.
+4. Exact `cube.HX` skybox mapping; light attenuation formula.
+5. Forest heightmaps absent from the dump (levels not playable); Village/Practice material maps not provided.
+6. Real tick rate of the morph/blend speeds (60 vs 100 Hz).
