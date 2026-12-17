@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v57 (17/12/2026)
+- Bouton PHYS (barre du haut, memorise) : physique d'origine en beta, desactivee par defaut. Active, l'adherence laterale de la planche suit la DLL : taux = (board_canting_friction 0,5 x sin(angle de carre) + board_friction 0,5) x board_friction_scale 3,3 x direction_friction du sol (neige/poudreuse 1,2, glace 0,3), angle de carre = 0,5 x direction (x squat_control_factor 0,4 accroupi). La planche glisse donc plus de travers qu'avec le modele precedent.
+- La boucle de jeu tourne deja a pas fixe de 1/120 s (l'original : 0,01 s), donc pas de changement de ce cote.
+- Pas porte : couple de direction amorti et orientation 3D complete (constantes de la courbe de vitesse non retrouvees), collisions balayees.
+
 ## v56 (17/12/2026)
 - Particules de neige : le code des gerbes est inchange depuis la v54, mais la physique de la v55 atteint des vitesses plus elevees et les gerbes (nombre et vitesse de projection) augmentaient avec elles. La vitesse prise en compte par les particules est maintenant plafonnee a 22 m/s : retour au rendu d'avant.
 
