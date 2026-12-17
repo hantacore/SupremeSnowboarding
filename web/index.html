@@ -116,6 +116,7 @@ body.touch #mini{top:8px}
 <script src="models/anims.js"></script>
 <script src="lib/version.js"></script>
 <script src="lib/cameras.js"></script>
+<script src="lib/sbshapes.js"></script>
 <script src="lib/sbio.js"></script>
 <script src="lib/sbpop.js"></script>
 <script src="lib/sbedit.js"></script>
@@ -344,6 +345,19 @@ function prepDecor(L){ // carte de distance a la piste (cases de 4 m) + largeur 
 }
 const dPath=(x,z)=>{const c=Math.round(x/DEC.cs),r=Math.round(z/DEC.cs);return c<0||r<0||c>=DEC.gw||r>=DEC.gh?1e9:DEC.dm[r*DEC.gw+c];};
 function inPipe(){if(!PIPE)return false;let bi=-1,bd=1e9;for(let i=0;i<PIPE.length;i++){const q=PIPE[i],d=(S.p.x-q[0])**2+(S.p.z-q[1])**2;if(d<bd){bd=d;bi=i;}}if(bi<0||bd>2500)return false;const q=PIPE[bi],lat=(S.p.x-q[0])*q[2]+(S.p.z-q[1])*q[3];return q[4]===q[4]&&q[5]===q[5]&&lat<q[4]+4&&lat>q[5]-4;}
+
+/* formes de l'editeur (lib/sbshapes.js) : murs invisibles de tricks le long des sommets de half-pipe / quarter-pipe (bleu translucide : touche B) */
+let SHW=[],shapeWalls=null,shapeShow=false,shapeEd=false;
+function shapeVisApply(){if(shapeWalls)shapeWalls.visible=shapeShow||shapeEd;}
+function buildShapeWalls(L){
+  SHW=[];if(shapeWalls&&shapeWalls.parent)shapeWalls.parent.remove(shapeWalls);if(shapeWalls){shapeWalls.traverse(o=>{if(o.geometry)o.geometry.dispose();});}shapeWalls=null;
+  const sh=(L||Lv)&&((L||Lv).shapes||[]).filter(s=>s.t==="pipe"||s.t==="quarter");if(!sh||!sh.length||!window.SB||!SB.shape||!world)return;
+  const P=[],ix=[];
+  for(const s of sh)for(const side of SB.shape.walls(s)){const b=P.length/3;for(const w of side){SHW.push(w);P.push(w[0],w[4]-0.8,w[1],w[0],w[4]+3.5,w[1]);}
+    for(let k=0;k+1<side.length;k++){const a=b+k*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}}
+  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setIndex(ix);
+  shapeWalls=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x33a0ff,transparent:true,opacity:0.3,side:THREE.DoubleSide,depthWrite:false}));shapeWalls.frustumCulled=false;shapeWalls.renderOrder=30;world.add(shapeWalls);shapeVisApply();
+}
 let PIPE=null;   // half-pipe : murs invisibles le long des bords (ledges), comme dans le jeu d'origine : on retombe dans la courbe au lieu de s'ejecter
 function buildPipe(L){
   PIPE=null;if(!/_pipe$/.test(L.id))return;
@@ -490,7 +504,7 @@ function buildWorld(L){
   }
   // piste de reference
   path=L.path;cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));ptotal=Math.max(1,cum[cum.length-1]);
-  buildPipe(L);
+  buildPipe(L);buildShapeWalls(L);
   // objets : vrais modeles .hx (couleurs deduites des noms de materiaux, pas de textures) ; formes simples pour le reste
   const GEN=scatterDecor(L);GEN.forEach(o=>{o._g=1;});L._gen=GEN;const O=L.objects.concat(GEN),SUBST={Tree_Fir_Cross:"Tree_Fir_1",Tree_Fir_Cross_2:"Tree_Fir_2",Tree_Snow_P1:"Tree_Alpine02",Tree_Snow_P2:"Tree",Tree_Snow_P3:"Tree_Alpine02",Tree_Snow_B1:"Tree_Fir_2",Tree_Snow_B2:"Tree_Fir_1",Tree_Snow_B3:"Tree_Fir_2"},MODELS=SB.models||{};
   // base posee sur le point le plus bas du terrain sous l'emprise du modele (grille 4x4 de l'emprise basse, tournee/echelonnee)
@@ -889,6 +903,8 @@ function step(dt){
       if(hi===hi&&lo===lo&&lo<0&&hi>0&&hi-lo>8&&hi-lo<40){   // les deux ledges ont ete trouves
         const o=(lat>hi-0.65&&S.p.y>q[6]-0.8)?lat-hi+0.65:(lat<lo+0.65&&S.p.y>q[7]-0.8)?lat-lo-0.65:0;   // le mur ne commence qu'au niveau du ledge (a 0,8 m pres) : il se fond dans la courbe, on ne le heurte plus par en dessous
         if(o){S.p.x-=q[2]*o;S.p.z-=q[3]*o;const vo=(S.v.x*q[2]+S.v.z*q[3])*Math.sign(o);if(vo>0){S.v.x-=q[2]*Math.sign(o)*vo;S.v.z-=q[3]*Math.sign(o)*vo;}}}}}
+  if(SHW.length){let bi=-1,bd=36;for(let i=0;i<SHW.length;i++){const w=SHW[i],d=(S.p.x-w[0])**2+(S.p.z-w[1])**2;if(d<bd){bd=d;bi=i;}}
+    if(bi>=0){const w=SHW[bi],d=(S.p.x-w[0])*w[2]+(S.p.z-w[1])*w[3];if(d>-0.65&&d<1.5&&S.p.y>w[4]-0.8){const o=d+0.65;S.p.x-=w[2]*o;S.p.z-=w[3]*o;const vo=S.v.x*w[2]+S.v.z*w[3];if(vo>0){S.v.x-=w[2]*vo;S.v.z-=w[3]*vo;}}}}
   {const e=2,B=EDGEB;   // barriere technique du bas de pente : on ne peut pas tomber dans le vide
     if(B==="zmax"&&S.p.z>ZMAX-e){S.p.z=ZMAX-e;if(S.v.z>0)S.v.z=0;}else if(B==="zmin"&&S.p.z<e){S.p.z=e;if(S.v.z<0)S.v.z=0;}
     else if(B==="xmax"&&S.p.x>XMAX-e){S.p.x=XMAX-e;if(S.v.x>0)S.v.x=0;}else if(B==="xmin"&&S.p.x<e){S.p.x=e;if(S.v.x<0)S.v.x=0;}
@@ -1190,8 +1206,8 @@ function ghostsAct(t){
    - roulis = derapage lateral (vitesse . droite de la visee) * roll_scale, borne a roll_max, filtre ; fondu de 0.3 s entre deux cameras
    - le calcul est fait dans le repere du jeu (y vers le bas) puis converti (y -> -y) ; "first person" (parent_bone "fps") : tete du pilote, rider masque ; derniere vue = cameras fixes de bord de piste (type 1 : visent le joueur) */
 const CAMDEF=[{name:"Behind 1",offset:[0,-0.65,-2.5],min_height:0.5,filter_coef_observer:[0.02,0.04,0.02],filter_coef_target:[0.03,0.02,0.02],target_offset:[0,0,10],direction_fade:2.8,roll_scale:-2.5,roll_max:0.4,filter_coef_roll:0.01,camera_default:1}];
-const camList=()=>{const C0=(window.SB&&SB.CAMS)||{};return (PIPE?C0.pipe:C0.track)||CAMDEF;};
-const camTV=()=>Lv&&Lv.cams&&Lv.cams.some(c=>c[0]===1);
+const camList=()=>{const C0=(window.SB&&SB.CAMS)||{};return ((PIPE||(Lv&&Lv.shapes&&Lv.shapes.some(q=>q.t==='pipe')))?C0.pipe:C0.track)||CAMDEF;};
+const camTV=()=>Lv&&Lv.cams&&Lv.cams.some(c=>c[0]===1||c[0]===2);
 const camCount=()=>camList().length+(camTV()?1:0);
 function camName(i){const l=camList();return i<l.length?l[i].name:"Camera de piste";}
 function camReset(){CAMX.st={};CAMX.vi=false;CAMX.idx=-2;CAMX.fade=0;CAMX.tv=-1;}
@@ -1234,9 +1250,9 @@ function updateCamera(dt){
     }
   }else{   /* cameras fixes de bord de piste (type 1 : visent le joueur ; la plus proche, 3 s mini par camera) */
     const cs=Lv.cams;let best=-1,bd=1e30,cur=CAMX.tv,dc=1e30;
-    for(let i=0;i<cs.length;i++){if(cs[i][0]!==1)continue;const d=Math.hypot(cs[i][1]-P[0],cs[i][2]-P[1],cs[i][3]-P[2]);if(d<bd){bd=d;best=i;}if(i===cur)dc=d;}
+    for(let i=0;i<cs.length;i++){if(cs[i][0]!==1&&cs[i][0]!==2)continue;const d=Math.hypot(cs[i][1]-P[0],cs[i][2]-P[1],cs[i][3]-P[2]);if(cs[i][0]===2&&d>80)continue;if(d<bd){bd=d;best=i;}if(i===cur)dc=d;}
     CAMX.tvT+=dt;if(cur<0||(best!==cur&&(CAMX.tvT>3||dc>600))){CAMX.tv=cur=best;CAMX.tvT=0;CAMX.fade=0.3;CAMX.rel=[camera.position.x-S.p.x,camera.position.y-S.p.y,camera.position.z-S.p.z];{const w=new THREE.Vector3();camera.getWorldDirection(w);CAMX.d0=[w.x,w.y,w.z];}}
-    const c=cs[cur];pos=[c[1],c[2],c[3]];fwd=cnrm([P[0]-pos[0],P[1]-1-pos[1],P[2]-pos[2]]);
+    if(cur<0){cur=CAMX.tv=cs.findIndex(q=>q[0]===1||q[0]===2);}const c=cs[cur];pos=[c[1],c[2],c[3]];fwd=c[0]===2&&c[5]?cnrm(c[5]):cnrm([P[0]-pos[0],P[1]-1-pos[1],P[2]-pos[2]]);
     const h=c[4]>=20?c[4]:90;fov=2*Math.atan(Math.tan(h*Math.PI/360)*0.75)*180/Math.PI;
   }
   if(!(S.cam<nl)){camera.fov=fov;camera.updateProjectionMatrix();}
@@ -1383,7 +1399,7 @@ addEventListener("keydown",e=>{
   if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space","AltLeft","AltRight"].includes(e.code))e.preventDefault();
   keys[e.code]=true;audioInit();if(e.repeat)return;
   if(e.code==="KeyR")reset();else if(e.code==="KeyT")S.auto=!S.auto;else if(e.code==="KeyP"&&aiLine)aiLine.visible=!aiLine.visible;
-  else if(e.code==="KeyB"&&safetyMesh)safetyMesh.visible=!safetyMesh.visible;else if(e.code==="KeyX")S.pivReq=true;else if(e.code==="KeyU")wkToggle();else if(e.code==="KeyH")toggleHelp();else if(e.code==="KeyC")camNext();
+  else if(e.code==="KeyB"&&safetyMesh){safetyMesh.visible=!safetyMesh.visible;shapeShow=safetyMesh.visible;shapeVisApply();}else if(e.code==="KeyX")S.pivReq=true;else if(e.code==="KeyU")wkToggle();else if(e.code==="KeyH")toggleHelp();else if(e.code==="KeyC")camNext();
   else if(e.code==="KeyV"){charIdx=(charIdx+1)%SB.RIDERS.length;setRider();}else if(e.code==="KeyK"){boardIdx=(boardIdx+1)%BOARDS.length;setRider();}
   else if(e.code==="KeyN"){nextLevel();$("lvl").blur();}else if(e.code==="KeyO"){pisteOn=!pisteOn;try{localStorage.setItem("sb_piste",pisteOn?"1":"0");}catch(e){}toast("Trace de piste : "+(pisteOn?"oui":"non"),900);}else if(e.code==="KeyL"){snowSet(snowLvl+1);toast("Neige : "+["off","legere","normale","forte"][snowLvl],900);}else if(e.code==="KeyM"){AU.on=!AU.on;toast(AU.on?"Son active":"Son coupe",900);}
   else if(/^Digit[1-4]$/.test(e.code)){const k=Object.keys(MOODNAME)[+e.code.slice(5)-1];if(Lv.light[k])setMood(k);}
@@ -1641,7 +1657,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
