@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v56 (17/12/2026)
+- Particules de neige : le code des gerbes est inchange depuis la v54, mais la physique de la v55 atteint des vitesses plus elevees et les gerbes (nombre et vitesse de projection) augmentaient avec elles. La vitesse prise en compte par les particules est maintenant plafonnee a 22 m/s : retour au rendu d'avant.
+
 ## v55 (17/12/2026)
 - Physique : premiere passe de fidelite issue de la decompilation de Supreme_Game.dll (voir claude/analyse_physique_dll.md dans le projet). Frottement au sol = Coulomb constant (normal_friction_coeff x 9,81 x facteur matiere : neige 1, poudreuse 3, glace 0,3) + frottement fluide LINEAIRE (fluid_friction_coeff 3 / masse 50 x vitesse x facteur matiere, divise par 2 en position accroupie), au lieu de l'ancienne trainee en v2 : on atteint des vitesses plus elevees.
 - En l'air : frottement fluide lineaire air_fluid_friction_coeff 4 / masse 50 (au lieu de v2). Chute : frottement sec 8 x 0,075 x g + fluide 7,5 x 3 / 50 (le rider glisse plus loin avant de se relever).
