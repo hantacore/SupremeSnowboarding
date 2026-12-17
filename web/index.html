@@ -1250,7 +1250,7 @@ function updateCamera(dt){
   camera.position.set(px,py,pz);camera.up.set(up[0],-up[1],up[2]);look.set(px+fx,py+fy,pz+fz);camera.lookAt(look);camera.up.set(0,1,0);
   camYaw=Math.atan2(fx,fz);
   if(fps!==CAMX.hid){CAMX.hid=fps;rider.visible=!fps;}
-  if(S.cam<nl){const f2=66+Math.min(sp,40)*0.45;if(Math.abs(camera.fov-f2)>0.1){camera.fov+=(f2-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}}
+  if(S.cam<nl){const f2=(list[S.cam].fov||66)+Math.min(sp,40)*0.45;if(Math.abs(camera.fov-f2)>0.1){camera.fov+=(f2-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}}
   followSky();
 }
 function followSky(){sky.position.copy(camera.position);stars.position.copy(camera.position);if(skyBox.mesh)skyBox.mesh.position.copy(camera.position);

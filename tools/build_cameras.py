@@ -16,7 +16,15 @@ def parse_follow(path):
         out.append(c)
     return out
 g = os.path.join(D, "GENERAL")
-tr = parse_follow(os.path.join(g, "ingamecamera.txt")); pi = parse_follow(os.path.join(g, "ingamecamera_halfpipe.txt"))
+tr = parse_follow(os.path.join(g, "ingamecamera.txt"))
+# ajouts du proto (pas dans le jeu d'origine) : memes filtres que "Behind 1" mais vue plus large, pour les petits ecrans
+b1 = next(c for c in tr if c["name"] == "Behind 1")
+for nm, off, fov in (("Behind 4", [0.0, -1.2, -4.5], 82), ("Behind 5", [0.0, -2.0, -7.0], 95)):
+    tr.insert(next(i for i, c in enumerate(tr) if c["name"] == "Behind 3") + 1 + (nm == "Behind 5"), dict(b1, name=nm, offset=off, fov=fov, camera_default=0))
+pi = parse_follow(os.path.join(g, "ingamecamera_halfpipe.txt"))
+p1 = next(c for c in pi if c["name"] == "Behind 1")
+for nm, off, fov in (("Behind 4", [0.0, -1.0, -5.5], 82), ("Behind 5", [0.0, -1.6, -8.0], 95)):
+    pi.insert(next(i for i, c in enumerate(pi) if c["name"] == "Behind 3") + 1 + (nm == "Behind 5"), dict(p1, name=nm, offset=off, fov=fov, camera_default=0))
 open(os.path.join(ROOT, "lib", "cameras.js"), "w").write("/* cameras de suivi d'origine (GENERAL/ingamecamera*.txt) + observer_config */\n(window.SB=window.SB||{levels:{}}).CAMS=" + json.dumps({"track": tr, "pipe": pi, "observer": {"velocity_filter": 0.1, "camera_fade_time": 0.3}}, separators=(",", ":")) + ";\n")
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_levels.py")).read()
 tab = re.findall(r'\(\s*"(\w+)",\s*"[^"]*",\s*"([^"]+)"', src)

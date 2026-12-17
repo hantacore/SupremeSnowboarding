@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v61 (17/12/2026)
+- Cameras : ajout de "Behind 4" et "Behind 5" (memes filtres/comportement que "Behind 1", vue plus large : camera plus reculee et champ 82 / 95 deg) pour les petits ecrans ; aussi dans le half-pipe. Ces deux vues sont des ajouts du proto (pas dans le jeu d'origine).
+
 ## v60 (17/12/2026)
 - Cameras : portage du gestionnaire de cameras d'origine (decompile de Supreme_Game.dll 0x10011c10 + configs `GENERAL/ingamecamera.txt`, `ingamecamera_halfpipe.txt`, `observer_config.txt`). Les 13 vues de suivi du jeu (Behind 1/2/3, Right behind, Right, Side, Front, Heli, Above, first person...) remplacent les 3 vues du proto ; touche C / bouton CAM / manette pour passer de l'une a l'autre (le nom s'affiche).
 - Fonctionnement fidele : direction = vitesse moyennee sur 0,1 s (a l'arret on regarde vers la pente), repere autour de cette direction, decalage `offset` et point vise `target_offset`, filtres passe-bas par axe (pas de 0,01 s) sur la position puis la visee, hauteur mini `min_height` au-dessus du sol, roulis selon le derapage lateral (`roll_scale`/`roll_max`/`filter_coef_roll`), fondu de 0,3 s entre deux vues. Les vues du half-pipe utilisent leur propre fichier.
