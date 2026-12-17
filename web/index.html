@@ -991,7 +991,7 @@ function snowFrame(dt){snowG.setDrawRange(0,Math.round(SNOWN[snowLvl]*(mood==="c
   if(!snowPts.visible)return;SNOWU.uT.value+=dt;const f=new THREE.Vector3();camera.getWorldDirection(f);SNOWU.uC.value.copy(camera.position).addScaledVector(f,12);
   SNOWU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];const m=SNOWMOOD[mood]||SNOWMOOD.day;SNOWU.uCol.value.setRGB(m[0],m[1],m[2]);SNOWU.uA.value=m[3];SNOWU.uSize.value=0.085*SNOWSZ[snowLvl]*(mood==="cloudy"?1.4:1);}
 function spark(p,v){const i=pI++%NP;pPos[i*3]=p.x;pPos[i*3+1]=p.y+0.1;pPos[i*3+2]=p.z;pVel[i*3]=v.x*0.2+(Math.random()-.5)*2;pVel[i*3+1]=1+Math.random()*2;pVel[i*3+2]=v.z*0.2+(Math.random()-.5)*2;pLife[i]=0.7;}
-const up=new THREE.Vector3(),X=new THREE.Vector3(),mb2=new THREE.Matrix4(),qa=new THREE.Quaternion(),ax=new THREE.Vector3(1,0,0);
+const RGa=new THREE.Vector3(),RGb=new THREE.Vector3(),RGn=new THREE.Vector3(),up=new THREE.Vector3(),X=new THREE.Vector3(),mb2=new THREE.Matrix4(),qa=new THREE.Quaternion(),ax=new THREE.Vector3(1,0,0);
 /* ---- animations d'origine (.skl) : machine d'etats du surfeur ----
    Etats -> clips (plrbnecnf*.txt) : canting_down0/1 = virage debout/accroupi (26 images, 13 = neutre, 25 = carre cote torse, 0 = cote dos),
    push = impulsion de saut, on_air, trick* = grabs (break_point = image tenue tant que la touche est pressee), landing, fall_*.
@@ -1063,7 +1063,9 @@ function animRider(dt){
     else if(A.pushed&&A.airT<0.4){key="push";layers=[{c:"push",t:A.airT,w:1}];rate=21;}
     else{key="air";layers=[{c:"on_air",t:A.airT,w:1,loop:true}];rate=3.9;}
   }else if(A.lt<0.8){
-    const lw=A.lt<0.23?1:clamp(1-(A.lt-0.23)/0.5,0,1);key="land";layers=[{c:"landing",t:A.lt,w:lw}].concat(turn(1-lw));rate=3.3;
+    const lw=A.lt<0.23?1:clamp(1-(A.lt-0.23)/0.5,0,1);key="land";{const sd=clamp(Math.abs(A.a)*2,0,1),cl=R.clip("landing"),sl=cl?cl.dur:0.8,L=R.clip("landing_left"),Rr=R.clip("landing_right");   /* reception orientee : landing_left / landing_right melanges au centre selon le virage (landing_to_norm_direction_factor 0,5) ; sens determine par le decalage lateral de la tete des clips */
+    const lc=A.a>0?L:Rr,ln=A.a>0?"landing_left":"landing_right";
+    layers=lc?[{c:"landing",t:A.lt,w:lw*(1-sd)},{c:ln,t:Math.min(A.lt*lc.dur/sl,lc.dur*0.999),w:lw*sd}]:[{c:"landing",t:A.lt,w:lw}];layers=layers.filter(l=>l.w>0.002).concat(turn(1-lw));}rate=3.3;
   }else if(S.charge>0&&R.clip("jump_prepare")){ // preparation de saut : jump_prepare (accroupissement), maintenu jusqu'a l'impulsion
     const c=R.clip("jump_prepare");key="prep";layers=[{c:"jump_prepare",t:Math.min(S.charge*1.1,c.dur),w:1}];rate=6;
   }else if(S.pivT<(R.clip("stance_simple")?R.clip("stance_simple").dur:0)){
@@ -1083,6 +1085,14 @@ function animRider(dt){
 function updateRider(dt){
   {const w=Math.atan2(Math.sin(S.cl),Math.cos(S.cl));S.cl-=w*Math.min(1,dt*7);}   // le torse rejoint sa nouvelle orientation (pivot sur la planche)
   normal(S.p.x,S.p.z,up);f.set(Math.sin(S.yaw),0,Math.cos(S.yaw));
+  if(RG&&S.grounded){   /* orientation de la planche : plan ajuste sur 4 points de contact (nez/talon +-0,55 m, carres +-0,42 m, positions de la DLL), lissage de type ressort */
+    const fx=Math.sin(S.yaw),fz=Math.cos(S.yaw),lx=fz,lz=-fx,px=S.p.x,pz=S.p.z;
+    const hN=height(px+fx*0.55,pz+fz*0.55),hT=height(px-fx*0.55,pz-fz*0.55),hL=height(px+lx*0.42,pz+lz*0.42),hR=height(px-lx*0.42,pz-lz*0.42);
+    const a=RGa.set(fx*1.1,hN-hT,fz*1.1),b=RGb.set(lx*0.84,hL-hR,lz*0.84),nn=RGn.crossVectors(a,b).normalize();
+    if(nn.y<0)nn.negate();
+    if(!S.upP)S.upP=nn.clone();else S.upP.lerp(nn,1-Math.exp(-18*dt)).normalize();
+    up.copy(S.upP);
+  }else S.upP=null;
   if(S.grounded)S.upAir.copy(up);else up.copy(S.upAir);   // en l'air l'orientation du decollage est conservee
   hd.copy(f).addScaledVector(up,-f.dot(up)).normalize();
   X.crossVectors(up,hd).normalize();mb2.makeBasis(X,up,hd);rider.quaternion.setFromRotationMatrix(mb2);if(S.rb&&!S.grounded)rider.quaternion.copy(S.Qa);if(S.yo)rider.quaternion.multiply(qa.setFromAxisAngle(Y,S.yo));
