@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v75 (2026-12-18)
+- Marche : la planche est tenue d'une main par le milieu de la tranche, le long de la jambe, quasi verticale, pointe en haut (au lieu d'etre calee horizontalement sous le bras).
+
 ## v74 (2026-12-18)
 - Editeur, section Fichier : bouton "Sauvegarder (navigateur)" (enregistre le niveau dans le localStorage a la demande, en plus de l'auto-save) et bouton "Version serveur" (supprime le brouillon local apres confirmation et recharge le niveau tel que fourni).
 

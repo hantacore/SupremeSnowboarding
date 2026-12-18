@@ -341,10 +341,10 @@ function make(THREE,key,boardKey){
       rg.R0.set(WR0);rg.P0.set(WP0);rg.B0=Lg.B0;rg.x0b=Lg.x0b;rg.mid0=Lg.mid0;rg.rho0=Lg.rho0;
       const J=toJ(P);XM.set(J);rg.fo=[Rx(-P.fp[0]),Rx(-P.fp[1])];rg.apply();rg.fo=null;return J;}
     const q4=new THREE.Quaternion(),q5=new THREE.Quaternion(),m4=new THREE.Matrix4(),v3=new THREE.Vector3(),v4=new THREE.Vector3(),bq0=new THREE.Quaternion(),bp0=new THREE.Vector3(),bq1=new THREE.Quaternion(),bp1=new THREE.Vector3(),SN=new Float32Array(out.length);
-    // pose de la planche portee : sous le bras droit, sur la tranche, pointe vers l'avant (repere du maillage : metres, -Z = avant)
+    // pose de la planche portee : tenue par le milieu de la tranche, le long de la jambe, quasi verticale, pointe en haut (repere du maillage : metres, -Z = avant)
     function carryBoard(J,outP,outQ){
-      const wx=J[24]*0.01,wy=J[26]*0.01+lift,wz=J[25]*0.01,t=0.2;   // poignet droit (os 8) en repere maillage
-      v3.set(0,Math.sin(t),-Math.cos(t));v4.set(-1,0,0);const z=new THREE.Vector3().crossVectors(v3,v4);
+      const wx=J[24]*0.01,wy=J[26]*0.01+lift,wz=J[25]*0.01,t=0.3;   // poignet droit (os 8) en repere maillage
+      v3.set(0,Math.cos(t),Math.sin(t));   /* planche tenue a la verticale (bras le long du corps), pointe en haut legerement vers l'avant */v4.set(-1,0,0);const z=new THREE.Vector3().crossVectors(v3,v4);
       m4.makeBasis(v3,v4,z);outQ.setFromRotationMatrix(m4);
       outP.set(wx-0.035,wy-0.02,wz);}
     anim.root=root;anim.wk={Lg:Lg};anim.stand=function(){mesh.position.y=topY-0.01;if(board){board.quaternion.identity();board.position.set(0,0,0);}};anim.wkCycle=function(){if(!wkOk)wkInit();const C=window.SB&&SB.WALKC;return (C?C.stride*0.75:2*0.36/0.6)*Math.min(Lg.T[0],Lg.T[1])/100;};
