@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v64 (18/12/2026)
+- Menu "massif" : au lancement (et via le bouton MAP ou la touche J) le jeu affiche une montagne 3D en cone que l'on fait tourner a 360 degres (glisser, fleches, rotation automatique), zoom molette / pincement. Chaque piste y est dessinee (trace simplifiee en ruban colore : vert facile, bleu moyen, rouge difficile, violet descente, cyan entrainement, orange half-pipe / jaune tremplin) avec un drapeau de depart ; clic sur un drapeau = fiche (nom, longueur, record), "Descendre" (ou Entree / double-clic) charge le niveau. Pendant le menu la course est en pause ; la croix (haut droite) revient a la course. Les niveaux de test n'y figurent pas (la liste deroulante reste).
+- Heightmap du massif : si `web/mountain/heightmap.png` existe (carre, niveaux de gris, blanc = sommet, centre = centre du massif) elle remplace le cone ; sinon cone procedural. Les emplacements des departs sont en (angle, rayon) dans `lib/sbmountain.js` (table PLACE), donc suivent le relief fourni.
+- Outil `tools/build_mountain.py` -> `lib/mountain_data.js` (noms + traces simplifiees des niveaux).
+
 ## v63 (18/12/2026)
 - Marche : le cycle de marche procedural est remplace par un cycle capture (modele fourni "Mr Man Walking", squelette Mixamo, 32 images, boucle de 1,03 s). Seules les courbes sont reprises (outil `tools/build_walkcycle.mjs` -> `web/models/walkcycle.js`, 5 Ko) : positions des pieds (avance, ecart lateral, hauteur), tangage des pieds, ballant du bassin (lateral et vertical), inclinaison du buste, torsion epaules/hanches, balancement des bras. Tout est remis a l'echelle des proportions du personnage du jeu ; la planche reste portee sous le bras droit. Foulee 25 % plus courte que dans la capture (evite l'etirement du pantalon). L'ancienne marche reste en secours si le fichier est absent. Le maillage et les textures du modele ne sont pas utilises (120 000 sommets, trop lourd) ni commites.
 

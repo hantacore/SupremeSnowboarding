@@ -90,7 +90,7 @@ body.touch #mini{top:8px}
 <b>En l'air</b> (grabs, table d'origine) : <kbd>Droite</kbd> Mute | <kbd>Haut+Droite</kbd> Slob | <kbd>Haut</kbd> Nosegrab | <kbd>Haut+Gauche</kbd> Method | <kbd>Gauche</kbd> Melancholie | <kbd>Gauche+Bas</kbd> Stalefish | <kbd>Bas</kbd> Tailgrab | <kbd>Bas+Droite</kbd> Indy ; avec <kbd>Alt</kbd> (ou <kbd>E</kbd>/<kbd>F</kbd>/<kbd>G</kbd>) : Japan, Backside Shifty, Nosebone, Frontside Shifty, Lien, Roastbeef, Stiffy, Candle.<br>
 <b>Manette</b> : stick/croix = virage (haut pousse, bas freine) | <kbd>RT</kbd> changement force du sens de glisse | <kbd>LT</kbd>/<kbd>B</kbd> freiner | <kbd>A</kbd> saut (jauges) | <kbd>X</kbd>/<kbd>B</kbd>/<kbd>Y</kbd> = Alt des grabs | <kbd>Menu</kbd> recommencer | <kbd>Vue</kbd> niveau suivant | <kbd>LB</kbd>/<kbd>RB</kbd> ambiance | <kbd>Y</kbd> camera (au sol) | <kbd>L3</kbd>/<kbd>R3</kbd> personnage/planche<br>
 <u><kbd>R</kbd> recommencer - <kbd>T</kbd> demo auto - <kbd>C</kbd> camera - <kbd>N</kbd> niveau suivant - <kbd>V</kbd> personnage - <kbd>K</kbd> planche - <kbd>1</kbd>-<kbd>4</kbd> ambiance - <kbd>M</kbd> son - <kbd>O</kbd> trace de piste, <kbd>L</kbd> neige - <kbd>P</kbd> ligne IA - <kbd>B</kbd> barrieres - <kbd>H</kbd> aide</u></div>
-<div id="topbar"><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="bwalk" title="Dechausser / rechausser (U)" aria-label="Dechausser" style="font-size:18px">&#129406;</button><button id="brg" title="Physique d'origine (beta) : adherence de carre de la DLL" aria-label="Physique d'origine" style="font-size:12px">PHYS</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
+<div id="topbar"><button id="bmap" title="Massif : choisir une piste (J)" aria-label="Massif" style="font-size:13px">MAP</button><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="bwalk" title="Dechausser / rechausser (U)" aria-label="Dechausser" style="font-size:18px">&#129406;</button><button id="brg" title="Physique d'origine (beta) : adherence de carre de la DLL" aria-label="Physique d'origine" style="font-size:12px">PHYS</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
 <div id="tc"><div id="joy"><i></i></div><div class="tb" id="bj">SAUT</div><div class="tb" id="ba">GRAB<br>(Alt)</div><div class="tb" id="bf">FREIN</div><div class="tb" id="bs">SWITCH</div></div>
 <div class="hud" id="msg"></div>
 
@@ -116,6 +116,8 @@ body.touch #mini{top:8px}
 <script src="models/sky.js"></script>
 <script src="models/anims.js"></script>
 <script src="lib/version.js"></script>
+<script src="lib/mountain_data.js"></script>
+<script src="lib/sbmountain.js"></script>
 <script src="lib/cameras.js"></script>
 <script src="lib/sbshapes.js"></script>
 <script src="lib/sbio.js"></script>
@@ -1662,7 +1664,7 @@ const TKO=[];window.__sb={shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shap
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
-  const dt=Math.min(0.05,(now-last)/1000);last=now;if(!Lv){requestAnimationFrame(frame);return;}acc+=dt;
+  const dt=Math.min(0.05,(now-last)/1000);last=now;if(SB.mountain&&SB.mountain.on){try{SB.mountain.frame(dt);}catch(e){SB.mountain.close();console.error(e);}requestAnimationFrame(frame);return;}if(!Lv){requestAnimationFrame(frame);return;}acc+=dt;
   pollPad();readInput();
   const h=1/120;let k=0;if(window.__hold){acc=0;}else{while(acc>=h&&k<12){step(h);acc-=h;k++;}if(k===12)acc=0;}
   raceLogic();updateRivals();
@@ -1674,6 +1676,10 @@ function frame(now){
 setRider();
 let start="alpine_easy";try{const s=localStorage.getItem("sb_level");if(LIST.some(l=>l[0]===s))start=s;}catch(e){}
 loadLevel(start);
+try{SB.mountain.init({renderer,fmt,onPick:id=>{audioInit();loadLevel(id);},best:id=>{try{return +localStorage.getItem("sb_best_"+id)||0;}catch(e){return 0;}},current:()=>Lv&&Lv.id,canClose:()=>!!Lv});
+  $("bmap").onclick=()=>{SB.mountain.on?SB.mountain.close():SB.mountain.open();$("bmap").blur();};
+  addEventListener("keydown",e=>{if(e.code==="KeyJ"&&!e.repeat&&!SB.mountain.on&&!(window.__edit&&window.__edit.on)&&!/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||"")){SB.mountain.open();e.preventDefault();}});
+  SB.mountain.open();}catch(e){console.error("massif",e);}
 requestAnimationFrame(frame);
 })();
 </script>
