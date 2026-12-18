@@ -18,7 +18,7 @@ const PLACE={
 };
 const DIFF={easy:"Facile",medium:"Moyen",hard:"Difficile"};
 let ctx=null,scene,cam,terrain,hmGrid=null,marks=[],labels=[],ui=null,sel=-1,hov=-1;
-const st={vaz:0,az:20,el:40,dist:175,taz:null,idle:0,drag:null,moved:0,pin:null};
+const st={vaz:0,az:20,el:26,dist:250,taz:null,idle:0,drag:null,moved:0,pin:null};
 
 /* ---- relief ---- */
 const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s);};
@@ -67,11 +67,11 @@ function smallTex(url){const t=new T.CanvasTexture(document.createElement("canva
   const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=256;c.getContext("2d").drawImage(im,0,0,256,256);t.image=c;t.needsUpdate=true;};im.src=url;return t;}
 function terrainMat(){
   if(!TEX)TEX={s:smallTex("textures/ground/ground_snow.jpg"),r:smallTex("textures/ground/ground_rock.jpg"),g:smallTex("textures/ground/ground_grass.jpg")};
-  const m=new T.MeshLambertMaterial({vertexColors:true});
+  const m=new T.MeshLambertMaterial({vertexColors:true,transparent:true});
   m.onBeforeCompile=sh=>{sh.uniforms.tS={value:TEX.s};sh.uniforms.tR={value:TEX.r};sh.uniforms.tG={value:TEX.g};
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec3 aW;varying vec3 vW;varying vec3 vP;varying vec3 vN;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=aW;vP=position;vN=normal;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D tS;uniform sampler2D tR;uniform sampler2D tG;varying vec3 vW;varying vec3 vP;varying vec3 vN;\nvec3 tri(sampler2D t,float sc){vec3 b=pow(abs(normalize(vN)),vec3(4.0));b/=b.x+b.y+b.z;return texture2D(t,vP.zy*sc).rgb*b.x+texture2D(t,vP.xz*sc).rgb*b.y+texture2D(t,vP.xy*sc).rgb*b.z;}")
-      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7+tri(tG,0.11)*vW.z*0.9;diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45*(1.0-vW.x));");};
+      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7+tri(tG,0.11)*vW.z*0.9;diffuseColor.a*=1.0-smoothstep(96.0,119.0,length(vP.xz));diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45*(1.0-vW.x));");};
   return m;}
 function buildTerrain(){levelPaths();
   if(terrain){scene.remove(terrain);terrain.geometry.dispose();terrain.material.dispose();}
@@ -90,7 +90,7 @@ function buildTerrain(){levelPaths();
     let wS=Math.max(aS*(1-rk),plain),wR=rk*(1-plain),wG=Math.max(0,aG*(1-rk))*(1-plain);const sm=wS+wR+wG||1;wts.push(wS/sm,wR/sm,wG/sm);}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,d=a+N+1,e=d+1;idx.push(a,d,b,b,d,e);}
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setAttribute("aW",new T.Float32BufferAttribute(wts,3));g.setIndex(idx);g.computeVertexNormals();
-  if(!buildTerrain.gr){const gr=new T.Mesh(new T.CircleGeometry(900,48),new T.MeshLambertMaterial({color:0xcfd8e0}));gr.rotation.x=-Math.PI/2;gr.position.y=-.05;scene.add(gr);buildTerrain.gr=gr;}
+  
   terrain=new T.Mesh(g,terrainMat());scene.add(terrain);
 }
 
@@ -100,7 +100,7 @@ function ribbon(pts,w,color,dy,order){
   for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[Math.min(pts.length-1,i+1)],o=pts[Math.max(0,i-1)];let dx=q.x-o.x,dz=q.z-o.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
     pos.push(p.x-dz*w,p.y+dy,p.z+dx*w,p.x+dz*w,p.y+dy,p.z-dx*w);if(i)idx.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i);}
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setIndex(idx);
-  const m=new T.Mesh(g,new T.MeshBasicMaterial({color,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.renderOrder=order;return m;}
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.renderOrder=order;return m;}
 function buildLevels(){
   marks.forEach(m=>scene.remove(m.g));labels.forEach(l=>l.remove());marks=[];labels=[];
   for(const L of SB.MTN_LEVELS||[]){const P=PLACE[L.id];if(!P)continue;
@@ -163,8 +163,14 @@ function blur(g,w,h,r,n){const t=new Float32Array(g.length);
 function loadHeightmap(){try{const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data,g=new Float32Array(c.width*c.height);
     for(let i=0;i<g.length;i++)g[i]=d[i*4]/255;blur(g,c.width,c.height,Math.max(2,Math.round(c.width/170)),3);for(let i=0;i<g.length;i++)g[i]=Math.pow(g[i],0.62);hmGrid={w:c.width,h:c.height,d:g};buildTerrain();buildLevels();}catch(e){hmGrid=null;}};im.onerror=()=>{};im.src="mountain/heightmap.png";}catch(e){}}
 
+/* les 6 faces n'ont pas la meme taille (sol en 256 px) : on les redessine toutes en 1024 px pour obtenir un cube complet */
+function skyLoad(){const names=["px","nx","py","ny","pz","nz"],cv=[];let n=0;
+  names.forEach((f,i)=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=1024;c.getContext("2d").drawImage(im,0,0,1024,1024);cv[i]=c;
+    if(++n===6){const t=new T.CubeTexture(cv);t.needsUpdate=true;scene.background=t;}};im.src="skyboxes/alpine_day/"+f+".jpg";});}
 const M=SB.mountain={on:false,
-  init(c){ctx=c;scene=new T.Scene();scene.background=new T.Color(0x8fbfe8);scene.fog=new T.Fog(0x8fbfe8,260,520);
+  init(c){ctx=c;scene=new T.Scene();scene.background=new T.Color(0x8fbfe8);scene.fog=new T.Fog(0xc9d3e3,500,1100);
+    /* ciel : skybox Alpine jour du jeu (textures deja livrees dans skyboxes/) */
+    skyLoad();
     cam=new T.PerspectiveCamera(45,1,1,1200);scene.add(new T.HemisphereLight(0xdfeeff,0x6a7a68,.95));const sun=new T.DirectionalLight(0xfff2d8,.85);sun.position.set(-120,160,90);scene.add(sun);
     mkUI();buildTerrain();buildLevels();hook(c.renderer.domElement);loadHeightmap();},
   open(){if(!ctx)return;M.on=true;ctx.renderer.domElement.style.touchAction="none";ui.root.classList.add("on");document.body.classList.add("mtn");ui.close.style.display=ctx.canClose&&ctx.canClose()?"block":"none";
