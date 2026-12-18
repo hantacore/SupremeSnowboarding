@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v78 (2026-12-18)
+- Marche : la prise sur la planche est decalee vers l'extremite haute : partie courte en haut vers l'avant, partie longue en bas vers l'arriere.
+
 ## v77 (2026-12-18)
 - Marche : la planche est portee le long du corps (cote droit, sur la tranche), inclinee d'environ 30 degres pointe vers l'avant, tenue par le milieu ; plus en travers devant le ventre (v76).
 
