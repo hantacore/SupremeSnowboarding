@@ -61,17 +61,17 @@ function carve(x,z,h){let best=h,bw=0;
     for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)),px=a.x+dx*t,pz=a.z+dz*t,d=Math.hypot(x-px,z-pz);
       if(d<8){const w=d<3.2?1:1-(d-3.2)/4.8,yy=a.y+(b.y-a.y)*t;if(w>bw){bw=w;best=h+(yy-h)*w;}}}}
   return best;}
-/* textures du jeu (neige / roche / herbe), reduites a 256 px, projetees en triplanaire et fondues selon l'altitude et la pente */
+/* textures du jeu (neige / roche), reduites a 256 px, projetees en triplanaire et fondues selon l'altitude et la pente */
 let TEX=null;
 function smallTex(url){const t=new T.CanvasTexture(document.createElement("canvas"));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;
   const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=256;c.getContext("2d").drawImage(im,0,0,256,256);t.image=c;t.needsUpdate=true;};im.src=url;return t;}
 function terrainMat(){
-  if(!TEX)TEX={s:smallTex("textures/ground/ground_snow.jpg"),r:smallTex("textures/ground/ground_rock.jpg"),g:smallTex("textures/ground/ground_grass.jpg")};
+  if(!TEX)TEX={s:smallTex("textures/ground/ground_snow.jpg"),r:smallTex("textures/ground/ground_rock.jpg")};
   const m=new T.MeshLambertMaterial({vertexColors:true,transparent:true});
-  m.onBeforeCompile=sh=>{sh.uniforms.tS={value:TEX.s};sh.uniforms.tR={value:TEX.r};sh.uniforms.tG={value:TEX.g};
+  m.onBeforeCompile=sh=>{sh.uniforms.tS={value:TEX.s};sh.uniforms.tR={value:TEX.r};
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec3 aW;varying vec3 vW;varying vec3 vP;varying vec3 vN;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=aW;vP=position;vN=normal;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D tS;uniform sampler2D tR;uniform sampler2D tG;varying vec3 vW;varying vec3 vP;varying vec3 vN;\nvec3 tri(sampler2D t,float sc){vec3 b=pow(abs(normalize(vN)),vec3(4.0));b/=b.x+b.y+b.z;return texture2D(t,vP.zy*sc).rgb*b.x+texture2D(t,vP.xz*sc).rgb*b.y+texture2D(t,vP.xy*sc).rgb*b.z;}")
-      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7+tri(tG,0.11)*vW.z*0.9;diffuseColor.a*=1.0-smoothstep(96.0,119.0,length(vP.xz));diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45*(1.0-vW.x));");};
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D tS;uniform sampler2D tR;varying vec3 vW;varying vec3 vP;varying vec3 vN;\nvec3 tri(sampler2D t,float sc){vec3 b=pow(abs(normalize(vN)),vec3(4.0));b/=b.x+b.y+b.z;return texture2D(t,vP.zy*sc).rgb*b.x+texture2D(t,vP.xz*sc).rgb*b.y+texture2D(t,vP.xy*sc).rgb*b.z;}")
+      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7;diffuseColor.a*=1.0-smoothstep(96.0,119.0,length(vP.xz));diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45*(1.0-vW.x));");};
   return m;}
 function buildTerrain(){levelPaths();
   if(terrain){scene.remove(terrain);terrain.geometry.dispose();terrain.material.dispose();}
@@ -87,7 +87,7 @@ function buildTerrain(){levelPaths();
     else c.setHex(0x6f8f55).lerp(new T.Color(0x86a566),n);                                        /* vallee */
     col.push(c.r,c.g,c.b);
     const plain=1-ss(0.4,2.2,h),aS=ss(0.03+n*.03,0.10+n*.03,f),aG=1-ss(0.02,0.09,f),rk=Math.min(1,Math.max(1-aS-aG,0)*.5+ss(0.95,1.7,sl)*(1-aG*0.5));
-    let wS=Math.max(aS*(1-rk),plain),wR=rk*(1-plain),wG=Math.max(0,aG*(1-rk))*(1-plain);const sm=wS+wR+wG||1;wts.push(wS/sm,wR/sm,wG/sm);}
+    const wR=rk*(1-plain),wS=1-wR;wts.push(wS,wR,0);}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,d=a+N+1,e=d+1;idx.push(a,d,b,b,d,e);}
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setAttribute("aW",new T.Float32BufferAttribute(wts,3));g.setIndex(idx);g.computeVertexNormals();
   

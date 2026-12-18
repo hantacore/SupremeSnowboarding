@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v71 (18/12/2026)
+- Menu massif : texture d'herbe supprimee (neige et roche uniquement ; plus de chargement de `ground_grass.jpg` dans le menu).
+
 ## v70 (18/12/2026)
 - Menu massif : le skybox Alpine jour du jeu sert de fond (6 faces redessinees en 1024 px : la face du sol ne fait que 256 px, ce qui empechait le cubemap de s'afficher). Le massif se fond dans le paysage (bordure en degrade transparent, plus de plaque au sol), camera un peu plus eloignee pour voir l'horizon.
 
