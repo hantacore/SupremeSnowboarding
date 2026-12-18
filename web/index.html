@@ -1218,7 +1218,8 @@ const camTV=()=>Lv&&Lv.cams&&Lv.cams.some(c=>c[0]===1||c[0]===2);
 const camCount=()=>camList().length+(camTV()?1:0);
 function camName(i){const l=camList();return i<l.length?l[i].name:"Camera de piste";}
 function camReset(){CAMX.st={};CAMX.vi=false;CAMX.idx=-2;CAMX.fade=0;CAMX.tv=-1;}
-function camNext(){S.cam=(S.cam+1)%camCount();toast("Camera : "+camName(S.cam),1100);}
+function camKey(){return "sb_cam_"+((PIPE||(Lv&&Lv.shapes&&Lv.shapes.some(q=>q.t==='pipe')))?"pipe":"track");}
+function camNext(){S.cam=(S.cam+1)%camCount();try{localStorage.setItem(camKey(),String(S.cam));}catch(e){}toast("Camera : "+camName(S.cam),1100);}
 let camYaw=0,camLift=0;const cp=new THREE.Vector3(),look=new THREE.Vector3();
 const CAMX={lv:null,va:[0,0,1],vi:false,last:[0,0,1],st:{},idx:-2,fade:0,rel:[0,0,0],d0:[0,0,1],hid:false,tv:-1,tvT:0};
 const cnrm=a=>{const l=Math.hypot(a[0],a[1],a[2]);return l>1e-9?[a[0]/l,a[1]/l,a[2]/l]:[0,0,1];};
@@ -1226,7 +1227,7 @@ const ccrs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 function cflt(key,c,v,dt){const st=CAMX.st;if(!st[key]){st[key]=v.slice();return v.slice();}const o=st[key];for(let i=0;i<3;i++){const a=1-Math.pow(1-c[i],dt/0.01);o[i]+=(v[i]-o[i])*a;}return o.slice();}
 function updateCamera(dt){
   const list=camList(),nl=list.length,n=camCount();
-  if(CAMX.lv!==Lv){CAMX.lv=Lv;S.cam=Math.max(0,list.findIndex(c=>c.camera_default));CAMX.idx=-2;CAMX.tv=-1;}
+  if(CAMX.lv!==Lv){CAMX.lv=Lv;S.cam=Math.max(0,list.findIndex(c=>c.camera_default));try{const sv=parseInt(localStorage.getItem(camKey()));if(sv>=0&&sv<n)S.cam=sv;}catch(e){}CAMX.idx=-2;CAMX.tv=-1;}
   if(S.cam>=n)S.cam=0;
   WK.cb+=((WK.st?1:0)-WK.cb)*Math.min(1,dt*3);
   const P=[S.p.x,-S.p.y,S.p.z],sp=S.v.length();
