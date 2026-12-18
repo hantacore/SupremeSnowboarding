@@ -59,9 +59,21 @@ function carve(x,z,h){let best=h,bw=0;
     for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)),px=a.x+dx*t,pz=a.z+dz*t,d=Math.hypot(x-px,z-pz);
       if(d<8){const w=d<3.2?1:1-(d-3.2)/4.8,yy=a.y+(b.y-a.y)*t;if(w>bw){bw=w;best=h+(yy-h)*w;}}}}
   return best;}
+/* textures du jeu (neige / roche / herbe), reduites a 256 px, projetees en triplanaire et fondues selon l'altitude et la pente */
+let TEX=null;
+function smallTex(url){const t=new T.CanvasTexture(document.createElement("canvas"));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;
+  const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=256;c.getContext("2d").drawImage(im,0,0,256,256);t.image=c;t.needsUpdate=true;};im.src=url;return t;}
+function terrainMat(){
+  if(!TEX)TEX={s:smallTex("textures/ground/ground_snow.jpg"),r:smallTex("textures/ground/ground_rock.jpg"),g:smallTex("textures/ground/ground_grass.jpg")};
+  const m=new T.MeshLambertMaterial({vertexColors:true});
+  m.onBeforeCompile=sh=>{sh.uniforms.tS={value:TEX.s};sh.uniforms.tR={value:TEX.r};sh.uniforms.tG={value:TEX.g};
+    sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec3 aW;varying vec3 vW;varying vec3 vP;varying vec3 vN;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=aW;vP=position;vN=normal;");
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D tS;uniform sampler2D tR;uniform sampler2D tG;varying vec3 vW;varying vec3 vP;varying vec3 vN;\nvec3 tri(sampler2D t,float sc){vec3 b=pow(abs(normalize(vN)),vec3(4.0));b/=b.x+b.y+b.z;return texture2D(t,vP.zy*sc).rgb*b.x+texture2D(t,vP.xz*sc).rgb*b.y+texture2D(t,vP.xy*sc).rgb*b.z;}")
+      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7+tri(tG,0.11)*vW.z*0.9;diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45);");};
+  return m;}
 function buildTerrain(){levelPaths();
   if(terrain){scene.remove(terrain);terrain.geometry.dispose();terrain.material.dispose();}
-  const N=200,E=R*1.2,pos=[],col=[],idx=[],c=new T.Color();
+  const N=200,E=R*1.2,pos=[],col=[],idx=[],wts=[],c=new T.Color(),ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=-E+2*E*i/N,z=-E+2*E*j/N,h=H(x,z);pos.push(x,Math.abs(x)<R*1&&Math.abs(z)<R*1?carve(x,z,h):h,z);}
   const hAt=(i,j)=>pos[(Math.min(N,Math.max(0,j))*(N+1)+Math.min(N,Math.max(0,i)))*3+1],step=2*E/N;
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const h=hAt(i,j),sl=Math.hypot(hAt(i+1,j)-hAt(i-1,j),hAt(i,j+1)-hAt(i,j-1))/(2*step),f=h/HT,n=fbm(i*.35,j*.35);
@@ -71,11 +83,13 @@ function buildTerrain(){levelPaths();
     else if(f>0.34)c.setHex(0x7d776b).lerp(new T.Color(0xeef3fa),Math.max(0,.4-sl)*.9);          /* roche / neige */
     else if(f>0.12)c.setHex(0x3f6b3a).lerp(new T.Color(0x2c5530),n);                              /* foret */
     else c.setHex(0x6f8f55).lerp(new T.Color(0x86a566),n);                                        /* vallee */
-    col.push(c.r,c.g,c.b);}
+    col.push(c.r,c.g,c.b);
+    const plain=1-ss(0.15,0.6,h),aS=ss(0.22+n*.08,0.36+n*.08,f),aG=1-ss(0.14,0.26,f),rk=Math.min(1,Math.max(1-aS-aG,0)*.5+ss(0.95,1.7,sl)*(1-aG*0.5));
+    let wS=Math.max(aS*(1-rk),plain),wR=rk*(1-plain),wG=Math.max(0,aG*(1-rk))*(1-plain);const sm=wS+wR+wG||1;wts.push(wS/sm,wR/sm,wG/sm);}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,d=a+N+1,e=d+1;idx.push(a,d,b,b,d,e);}
-  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+  const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setAttribute("aW",new T.Float32BufferAttribute(wts,3));g.setIndex(idx);g.computeVertexNormals();
   if(!buildTerrain.gr){const gr=new T.Mesh(new T.CircleGeometry(900,48),new T.MeshLambertMaterial({color:0xcfd8e0}));gr.rotation.x=-Math.PI/2;gr.position.y=-.05;scene.add(gr);buildTerrain.gr=gr;}
-  terrain=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}));scene.add(terrain);
+  terrain=new T.Mesh(g,terrainMat());scene.add(terrain);
 }
 
 /* ---- pistes (rubans) et marqueurs ---- */

@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v67 (18/12/2026)
+- Massif : textures du jeu (neige, roche, herbe : `textures/ground/*.jpg`, deja livrees avec le jeu, pas de doublon) reduites a 256 px, projetees en triplanaire (pas d'etirement sur les pentes) et fondues selon l'altitude et la pente (neige en haut, roche sur les pentes raides, herbe en vallee), teintees par la couleur de sommet.
+
 ## v66 (18/12/2026)
 - Massif : utilise la heightmap fournie (`web/mountain/heightmap.png`, 768 px : image d'origine recadree sur le pic, fond remis a zero, niveaux de gris etires). Relief adouci au chargement (flou), hauteur reduite pour que les pistes restent visibles.
 - Pistes sur le massif : chaque trace descend maintenant la ligne de plus grande pente (vallees) depuis son drapeau, avec le caractere lateral de la vraie piste ; le relief est aplani en couloir le long de la trace et autour des departs sans trace (half-pipes, tremplins). Cadre du titre plus lisible.
