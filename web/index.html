@@ -718,7 +718,7 @@ function trailBuild(){const T=TR;if(!T.mesh)trailInit();if(!T.mesh)return;const 
 S.Qa=new THREE.Quaternion();S.U0=new THREE.Vector3(0,1,0);S.X0=new THREE.Vector3(1,0,0);S.tiltUp=new THREE.Vector3(0,1,0);S.rb=false;
 const _rw=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rm=new THREE.Matrix4(),_rt=new THREE.Vector3(),_rx=new THREE.Vector3(),_rQT=new THREE.Quaternion(),_rQ2=new THREE.Quaternion(),_rY=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
 const PUSH_KICK=3.1,PUSH_PERIOD=0.85,PUSH_AT=0.55,PUSH_FLAT=5.5,PUSH_MAX=50/3.6;   // coup de poussee : +3,1 m/s (11 km/h), un cycle de 0,85 s ; plafond 20 km/h a plat, 50 km/h dans la pente
-const keys={},INP={steer:0,fy:0,down:0,push:false,tuck:false,brake:false,jump:false,g1:false,g2:false,g3:false};
+const keys={},INP={run:false,steer:0,fy:0,down:0,push:false,tuck:false,brake:false,jump:false,g1:false,g2:false,g3:false};
 const LOG=[];let HIT=null;let TKM=0.5;
 function place(x,z,yaw,speed){try{camReset();}catch(e){}
   S.p.set(x,height(x,z),z);S.yaw=yaw;S.grounded=true;S.fall=0;S.charge=0;S.spin=0;S.flip=0;S.flipV=0;S.grab=0;S.grabT=0;S.tumble=0;S.wYaw=0;S.wFlip=0;S.gH=0;S.gV=0;S.yo=0;S.bk=0;S.fkLock=false;S.sw=false;S.cl=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;S.nH=S.nV=0;S.pwd=0;S.icd=0;S.sink=0;TR.pts.length=0;TR.off=false;S.pivT=9;S.trk=null;
@@ -736,9 +736,9 @@ const fmt=t=>Math.floor(t/60)+":"+(t%60).toFixed(1).padStart(4,"0");
 function crash(why,stop){if(S.fall>0)return;LOG.push([+S.t.toFixed(1),why,S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),HIT]);HIT=null;S.fall=P.fallWait;S.grounded=true;S.jumped=false;S.rb=false;S.charge=0;S.gH=S.gV=0;if(stop)S.v.set(0,0,0);else S.v.multiplyScalar(0.55);toast(why);sfx("crash");rumble(.9,.6,350);}
 
 /* ================= a pied : on dechausse (planche sous le bras), on marche en vue TPS, on rechausse. Le chrono est en pause. Aucun clip d'origine : poses generees par le rider (R.puppet) ================= */
-const WK={req:false,reqT:0,st:0,t:0,tau:0,mix:0,ph:0,amp:0,v:0,cb:0,key:null};   /* st : 0 chausse, 1 dechausse (sequence), 2 a pied, 3 rechausse (sequence) */
-const WK_UNV=1.2,WK_DUR=1.9,WK_V=1.45,WK_VB=0.7,WK_TURN=2.3;
-function wkReset(){WK.req=false;WK.st=0;WK.t=0;WK.tau=0;WK.mix=0;WK.amp=0;WK.v=0;if(R&&R.stand)R.stand();wkUi();}
+const WK={rb:0,req:false,reqT:0,st:0,t:0,tau:0,mix:0,ph:0,amp:0,v:0,cb:0,key:null};   /* st : 0 chausse, 1 dechausse (sequence), 2 a pied, 3 rechausse (sequence) */
+const WK_UNV=1.2,WK_DUR=1.9,WK_V=1.45,WK_VR=3.9,WK_VB=0.7,WK_TURN=2.3;
+function wkReset(){WK.req=false;WK.st=0;WK.t=0;WK.tau=0;WK.mix=0;WK.amp=0;WK.v=0;WK.rb=0;if(R&&R.stand)R.stand();wkUi();}
 function wkUi(){const b=document.getElementById("bwalk");if(b)b.classList.toggle("on",WK.st>0);}
 function wkToggle(){
   if(!R||!R.puppet||!R.hasAnim){toast("A pied : indisponible avec ce personnage",1800);return;}
@@ -755,11 +755,11 @@ function wkToggle(){
 }
 function walkStep(dt){
   const W=WK;W.t+=dt;S.grounded=true;S.fall=0;S.push=false;S.pushing=false;S.charge=0;S.dwn=0;S.tuck=0;S.steer=0;S.trk=null;S.pivT+=dt;S.cl=0;
-  if(W.st===1){W.tau=Math.min(1,W.t/WK_DUR);W.mix=sm01(W.t/0.25);S.v.multiplyScalar(Math.exp(-9*dt));if(W.tau>=1){W.st=2;W.t=0;W.mix=0;toast("A pied : fleches / ZQSD - U pour rechausser",2600);wkUi();}}
+  if(W.st===1){W.tau=Math.min(1,W.t/WK_DUR);W.mix=sm01(W.t/0.25);S.v.multiplyScalar(Math.exp(-9*dt));if(W.tau>=1){W.st=2;W.t=0;W.mix=0;toast("A pied : fleches / ZQSD, Maj pour courir - U pour rechausser",3000);wkUi();}}
   else if(W.st===3){W.tau=Math.max(0,1-W.t/WK_DUR);W.mix=sm01(W.tau/0.13);W.mix=1-(1-W.mix);S.v.multiplyScalar(Math.exp(-9*dt));if(W.tau<=0){wkReset();S.v.set(0,0,0);return;}}
   else{
     S.yaw-=INP.steer*WK_TURN*dt;
-    const vt=INP.fy>0.1?WK_V*Math.min(1,INP.fy):INP.fy<-0.1?WK_VB*Math.min(1,-INP.fy):0;
+    const vt=INP.fy>0.1?(INP.run?WK_VR:WK_V*Math.min(1,INP.fy)):INP.fy<-0.1?WK_VB*Math.min(1,-INP.fy):0;   /* course : Maj enfoncee, ou stick pousse a fond */
     normal(S.p.x,S.p.z,n);const hx=Math.sin(S.yaw),hz=Math.cos(S.yaw),dh=-(n.x*hx+n.z*hz)/Math.max(0.2,n.y);   /* dh : montee par metre dans le sens de la marche */
     let tv=vt;if(tv>0?dh>0.9:-dh>0.9)tv*=Math.max(0,1-(Math.abs(dh)-0.9)*4);
     W.v+=(tv-W.v)*Math.min(1,dt*7);
@@ -768,7 +768,7 @@ function walkStep(dt){
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=grid.get((cx+a)+","+(cz+b));if(!l)continue;
       for(const o of l){const dx=S.p.x-o.x,dz=S.p.z-o.z,R2=o.r+0.3,d2=dx*dx+dz*dz;if(d2<R2*R2){const d=Math.sqrt(d2)||1e-3;S.p.x=o.x+dx/d*R2;S.p.z=o.z+dz/d*R2;}}}
     S.p.x=clamp(S.p.x,3,XMAX-3);S.p.z=clamp(S.p.z,3,ZMAX-3);
-    const cyc=(R&&R.wkCycle?R.wkCycle():0.95);W.ph=(W.ph+Math.abs(W.v)*dt/cyc*(W.v<0?-1:1)+1)%1;
+    W.rb+=(clamp((Math.abs(W.v)-1.9)/1.0,0,1)-W.rb)*Math.min(1,dt*6);const cyc0=(R&&R.wkCycle?R.wkCycle():0.95),cyc=cyc0+(2.9-cyc0)*W.rb;W.ph=(W.ph+Math.abs(W.v)*dt/cyc*(W.v<0?-1:1)+1)%1;
     W.amp+=((Math.abs(W.v)>0.05?Math.min(1,Math.abs(W.v)/WK_V+0.25):0)-W.amp)*Math.min(1,dt*8);
   }
   S.p.y=height(S.p.x,S.p.z);
@@ -1103,7 +1103,7 @@ function animRider(dt){
     if(fin.length>7){fin.sort((x,y)=>y.w-x.w);fin.length=7;}}
   A.last=fin.map(l=>Object.assign({},l));
   if(WK.req){WK.reqT+=dt;if(WK.st||S.done||S.fall>0||WK.reqT>12)WK.req=false;else if(S.grounded&&S.v.length()<=WK_UNV){WK.req=false;wkToggle();}}
-  if(WK.st&&R.puppet)R.puppet({tau:WK.tau,ph:WK.ph,amp:WK.amp,from:fin,mix:WK.st===2?1:WK.mix,dt:dt});   // a pied : pose generee (fondu depuis / vers les clips en debut et fin de sequence)
+  if(WK.st&&R.puppet)R.puppet({tau:WK.tau,ph:WK.ph,amp:WK.amp,run:WK.rb,from:fin,mix:WK.st===2?1:WK.mix,dt:dt});   // a pied : pose generee (fondu depuis / vers les clips en debut et fin de sequence)
   else R.anim(fin,{roll:1,dt:dt});
 }
 function updateRider(dt){
@@ -1394,7 +1394,7 @@ function readInput(){
   INP.steer=clamp((K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0)+pad.steer+tch.steer,-1,1);
   const ku=!!(K.ArrowUp||K.KeyW),kd=!!(K.ArrowDown||K.KeyS);
   const fyT=pad.fy+tch.fy;INP.push=ku||pad.push||fyT>0.5;INP.tuck=ku||pad.tuck||fyT>0.5;INP.down=clamp((kd?1:0)+pad.down+tch.down,0,1);INP.fy=clamp((ku?1:0)-(kd?1:0)+pad.fy+tch.fy,-1,1);
-  INP.g1=!!K.KeyE||pad.g1;INP.g2=!!K.KeyF||pad.g2;INP.g3=!!K.KeyG||pad.g3;INP.alt=!!(K.AltLeft||K.AltRight||K.KeyE||K.KeyF||K.KeyG)||pad.g1||pad.g2||pad.g3||tch.alt;INP.brake=!!(K.ShiftLeft||K.ShiftRight)||pad.brake||tch.brake;INP.jump=!!K.Space||pad.jump||tch.jump;
+  INP.g1=!!K.KeyE||pad.g1;INP.g2=!!K.KeyF||pad.g2;INP.g3=!!K.KeyG||pad.g3;INP.alt=!!(K.AltLeft||K.AltRight||K.KeyE||K.KeyF||K.KeyG)||pad.g1||pad.g2||pad.g3||tch.alt;INP.run=!!(K.ShiftLeft||K.ShiftRight)||(pad.fy+tch.fy)>0.95;INP.brake=!!(K.ShiftLeft||K.ShiftRight)||pad.brake||tch.brake;INP.jump=!!K.Space||pad.jump||tch.jump;
 }
 function cycleMood(d){const ks=Object.keys(MOODNAME).filter(k=>Lv.light[k]),i=ks.indexOf(mood);setMood(ks[(i+d+ks.length)%ks.length]);}
 function toggleHelp(){$("help").style.display=$("help").style.display==="none"?"":"none";}

@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v84 (2026-12-19)
+- Marche : la planche passe dans la main droite (symetrique de la v83, meme orientation : extremite haute vers l'arriere, -45 deg).
+- Pose a pied a l'arret : jambes ecartees, genoux flechis et arques vers l'exterieur, buste legerement penche ; s'efface des que la marche demarre.
+- Marche : le torse pivote davantage (x1,5) avec le pas.
+- Course : Maj enfoncee (ou stick pousse a fond) = le personnage court (3,9 m/s) ; transition progressive marche -> course au-dela de ~1,9 m/s : foulee ample avec phase aerienne, buste penche, bras flechis qui pompent, torse qui pivote ; la planche reste portee dans la main droite.
+
 ## v83 (2026-12-19)
 - Marche (nouvelle photo de reference) : la planche est portee dans la MAIN GAUCHE (constante CARRY_K dans rider.js : 0 gauche, 1 droite), extremite haute vers l'ARRIERE (main a 35 % depuis cette extremite), extremite basse vers l'avant, -45 degres par rapport a l'horizontale du sol.
 

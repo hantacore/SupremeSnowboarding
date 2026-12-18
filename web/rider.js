@@ -288,7 +288,7 @@ function make(THREE,key,boardKey){
     const lerpP=(A,B,t)=>({sy:(A.sy||0)+((B.sy||0)-(A.sy||0))*t,hy:(A.hy||0)+((B.hy||0)-(A.hy||0))*t,pel:lerp3(A.pel,B.pel,t),ps:A.ps+(B.ps-A.ps)*t,ft:[lerp3(A.ft[0],B.ft[0],t),lerp3(A.ft[1],B.ft[1],t)],fp:[A.fp[0]+(B.fp[0]-A.fp[0])*t,A.fp[1]+(B.fp[1]-A.fp[1])*t],wr:[lerp3(A.wr[0],B.wr[0],t),lerp3(A.wr[1],B.wr[1],t)]});
     const armDir=(phi,out)=>[out*Math.sin(0.1),Math.sin(phi),-Math.cos(phi)];
     // pose de marche : ph = phase du cycle (0 : talon gauche pose), amp = 0 (debout) .. 1 ; carry = planche sous le bras droit
-    const CARRY_K=0;   /* main porteuse : 0 = gauche, 1 = droite */
+    const CARRY_K=1;   /* main porteuse : 0 = gauche, 1 = droite */
     function walkP(ph,amp,carry){
       const T=Math.min(Lg.T[0],Lg.T[1]),s=0.36*T*amp,ft=[0,0],fp=[0,0],pu=[0,0],ph2=[ph,(ph+0.5)%1],sway=1.8*amp*Math.sin(2*Math.PI*ph);
       const ps=0.07+0.05*amp;
@@ -320,7 +320,22 @@ function make(THREE,key,boardKey){
       const pz=Math.min(pu0,Lg.pel0+(g(C.pely)-0.03)*Lm),pel=[sx,0,pz],wr=[null,null];
       for(let k=0;k<2;k++){const sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),La=Lg.ua[k]+Lg.fa[k];wr[k]=add3(sh,[g(C.wl[k])*La,g(C.wf[k])*La,g(C.wu[k])*La]);}
       if(carry>0){const k=CARRY_K,out=k?-1:1,sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),el=add3(sh,mul3(armDir(0.1,out),Lg.ua[k])),w=add3(el,mul3(armDir(0.1+1.05,out),Lg.fa[k]));wr[CARRY_K]=lerp3(wr[CARRY_K],w,carry);}
-      return lerpP(W0,{pel,ps,ft,fp,wr,sy,hy},a);
+      return lerpP(W0,{pel,ps,ft,fp,wr,sy:sy*1.5,hy:hy*1.5},a);
+    }
+
+    /* course : foulee ample avec phase aerienne, buste penche, bras fléchis qui pompent, torse qui pivote */
+    function runP(ph,carry){
+      const T=Math.min(Lg.T[0],Lg.T[1]),s=0.5*T,ft=[0,0],fp=[0,0],ph2=[ph,(ph+0.5)%1],ps=0.3;
+      for(let k=0;k<2;k++){const u=ph2[k],hx=Lg.hip[k][0];let f,z,p;
+        if(u<0.36){const q=u/0.36;f=s-2*s*q;z=0;p=0.25*(1-q);}
+        else{const v=(u-0.36)/0.64,e=sm(v);f=-s+2*s*e;z=0.42*T*Math.sin(Math.PI*v)*Math.sin(Math.PI*v*0.9+0.15);p=-0.7*Math.sin(Math.PI*v);}
+        ft[k]=[hx*1.05,f,ankD+Math.max(0,z)];fp[k]=p;}
+      let pu0=1e9;
+      for(let k=0;k<2;k++){const Lr=0.985*Lg.T[k],hip=Lg.hip[k],dl=ft[k][0]-hip[0],df=ft[k][1]-hip[1],hz=Math.sqrt(Math.max(1,Lr*Lr-dl*dl-df*df));pu0=Math.min(pu0,ft[k][2]-hip[2]+hz);}
+      const sy=-0.3*Math.cos(2*Math.PI*ph),hy=0.15*Math.cos(2*Math.PI*ph),pel=[0,0,pu0-0.04*T],wr=[null,null];
+      for(let k=0;k<2;k++){const sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),out=k?-1:1,phi=(k?1:-1)*0.85*Math.cos(2*Math.PI*ph)-0.1,el=add3(sh,mul3(armDir(phi,out),Lg.ua[k])),w=add3(el,mul3(armDir(phi+1.45,out),Lg.fa[k]));wr[k]=w;}
+      if(carry>0){const k=CARRY_K,out=k?-1:1,sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),el=add3(sh,mul3(armDir(0.1,out),Lg.ua[k])),w=add3(el,mul3(armDir(0.1+1.05,out),Lg.fa[k]));wr[k]=lerp3(wr[k],w,carry);}
+      return {pel,ps,ft,fp,wr,sy,hy};
     }
     // pose de repos du squelette (pose "base") et position de reference des poignets
     function baseP(){return {pel:[0,0,Lg.pel0],ps:0.08,ft:[[Lg.ft[0][0],Lg.ft[0][1],ankD],[Lg.ft[1][0],Lg.ft[1][1],ankD]],fp:[0,0],wr:[[Lg.wr[0][0],Lg.wr[0][1],Lg.pel0+Lg.wr[0][2]],[Lg.wr[1][0],Lg.wr[1][1],Lg.pel0+Lg.wr[1][2]]]};}
@@ -335,7 +350,7 @@ function make(THREE,key,boardKey){
       put(0,pel);put(1,nk);put(2,add3(nk,rotP(Lg.hd,ps*0.35+(P.hp||0))));
       const hips=[add3(pel,ryaw(Lg.hip[0],P.hy)),add3(pel,ryaw(Lg.hip[1],P.hy))];
       for(let k=0;k<2;k++){
-        put(9+k,hips[k]);const r=ik2(hips[k],P.ft[k],Lg.a[k],Lg.b[k],[k?-0.2:0.2,1,0]);put(11+k,r.j);put(13+k,r.e);
+        put(9+k,hips[k]);const r=ik2(hips[k],P.ft[k],Lg.a[k],Lg.b[k],[(k?-1:1)*(0.2+(P.kn||0)),1,0]);put(11+k,r.j);put(13+k,r.e);
         const sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),P.sy));put(3+k,sh);const o=k?-1:1,a=ik2(sh,P.wr[k],Lg.ua[k],Lg.fa[k],[o*0.5,-1,-0.25]);put(5+k,a.j);put(7+k,a.e);}
       return J;}
     function puppetApply(P){
@@ -359,9 +374,11 @@ function make(THREE,key,boardKey){
       if(!wkOk)wkInit();
       const tau=o.tau==null?1:o.tau,ph=o.ph||0,amp=o.amp||0;
       let P;
-      const A=baseP(),C=crouchP(Math.sin(tau*60)),Wk0=walkC(ph,amp,1),rl=1-Math.min(1,amp*4),Wk=Object.assign({},Wk0,{pel:[Wk0.pel[0],Wk0.pel[1],Wk0.pel[2]-rl*0.075*Math.min(Lg.T[0],Lg.T[1])],ps:Wk0.ps+rl*0.1});   /* a l'arret : genoux flechis, buste legerement penche (pose detendue) */
+      const A=baseP(),C=crouchP(Math.sin(tau*60)),Wk0=walkC(ph,amp,1),rl=1-Math.min(1,amp*4),Tm=Math.min(Lg.T[0],Lg.T[1]),
+        Wk1=Object.assign({},Wk0,{pel:[Wk0.pel[0],Wk0.pel[1],Wk0.pel[2]-rl*0.11*Tm],ps:Wk0.ps+rl*0.1,kn:rl*0.8,ft:Wk0.ft.map((f,k)=>[f[0]+(Lg.hip[k][0]>0?1:-1)*rl*0.1*Tm,f[1],f[2]])}),   /* a l'arret : jambes ecartees, genoux flechis et arques, buste legerement penche (pose detendue) */
+        rb=Math.max(0,Math.min(1,o.run||0)),Wk=rb>0.001?(()=>{const Rn=runP(ph,1);return Object.assign(lerpP(Wk1,Rn,rb),{kn:0.3*rb});})():Wk1;
       const k1=seg(tau,0,0.22),k2=seg(tau,0.5,0.9);
-      if(tau<0.5)P=lerpP(A,C,k1);else P=lerpP(C,Wk,k2);
+      if(tau<0.5)P=lerpP(A,C,k1);else P=lerpP(C,Wk,k2);P.kn=tau<0.5?0:(Wk.kn||0)*k2;
       {const ck=seg(tau,0.6,1);if(ck>0)P=Object.assign({},P,{ps:P.ps+ck*0.1,hp:ck*0.18});}   /* planche sous le bras : dos legerement vote, tete inclinee vers l'avant */
       if(tau<0.5&&tau>0.22){}   // accroupi : les mains s'affairent sur les fixations (petites oscillations)
       const mixing=o.from&&o.mix!=null&&o.mix<0.999,mx=mixing?Math.max(0,o.mix):1;
