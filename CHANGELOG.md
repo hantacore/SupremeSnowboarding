@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v63 (18/12/2026)
+- Marche : le cycle de marche procedural est remplace par un cycle capture (modele fourni "Mr Man Walking", squelette Mixamo, 32 images, boucle de 1,03 s). Seules les courbes sont reprises (outil `tools/build_walkcycle.mjs` -> `web/models/walkcycle.js`, 5 Ko) : positions des pieds (avance, ecart lateral, hauteur), tangage des pieds, ballant du bassin (lateral et vertical), inclinaison du buste, torsion epaules/hanches, balancement des bras. Tout est remis a l'echelle des proportions du personnage du jeu ; la planche reste portee sous le bras droit. Foulee 25 % plus courte que dans la capture (evite l'etirement du pantalon). L'ancienne marche reste en secours si le fichier est absent. Le maillage et les textures du modele ne sont pas utilises (120 000 sommets, trop lourd) ni commites.
+
 ## v62 (17/12/2026)
 - Editeur, onglet "Cameras" : poser des cameras de piste (clic sur le sol), les deplacer (glisser le marqueur), les supprimer (Suppr). "Suit le joueur" (type 1, l'orientation n'a pas de sens : elle vise le pilote) ou "Vue fixe" (type 2 : tirer depuis la camera jusqu'au point vise). Hauteur au-dessus du sol et champ de vision reglables. Sauvegardees dans le niveau (cle `cams`), annulables.
 - Editeur, onglet "Formes" : half-pipe, quarter-pipe et kicker (largeur, hauteur, rayon, cote reglables). Glisser A vers B sur le sol : la forme sculpte le relief (comme l'original) et ajoute les murs invisibles de tricks, affiches en bleu translucide dans l'editeur (touche B en jeu). Un seul Ctrl+Z defait forme + relief. Sauvegardees dans le niveau (cle `shapes`). Limite : resolution du relief 4 m sur les pistes (viser >= 12 m).

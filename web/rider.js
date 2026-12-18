@@ -285,7 +285,7 @@ function make(THREE,key,boardKey){
       const x=(a*a-b*b+Lc*Lc)/(2*Lc),y=Math.sqrt(Math.max(0,a*a-x*x)),k=bd[0]*u[0]+bd[1]*u[1]+bd[2]*u[2];
       let p=[bd[0]-u[0]*k,bd[1]-u[1]*k,bd[2]-u[2]*k];const pl=Math.hypot(p[0],p[1],p[2])||1;p=mul3(p,1/pl);
       return {j:add3(h,add3(mul3(u,x),mul3(p,y))),e:add3(h,mul3(u,Lc))};}
-    const lerpP=(A,B,t)=>({pel:lerp3(A.pel,B.pel,t),ps:A.ps+(B.ps-A.ps)*t,ft:[lerp3(A.ft[0],B.ft[0],t),lerp3(A.ft[1],B.ft[1],t)],fp:[A.fp[0]+(B.fp[0]-A.fp[0])*t,A.fp[1]+(B.fp[1]-A.fp[1])*t],wr:[lerp3(A.wr[0],B.wr[0],t),lerp3(A.wr[1],B.wr[1],t)]});
+    const lerpP=(A,B,t)=>({sy:(A.sy||0)+((B.sy||0)-(A.sy||0))*t,hy:(A.hy||0)+((B.hy||0)-(A.hy||0))*t,pel:lerp3(A.pel,B.pel,t),ps:A.ps+(B.ps-A.ps)*t,ft:[lerp3(A.ft[0],B.ft[0],t),lerp3(A.ft[1],B.ft[1],t)],fp:[A.fp[0]+(B.fp[0]-A.fp[0])*t,A.fp[1]+(B.fp[1]-A.fp[1])*t],wr:[lerp3(A.wr[0],B.wr[0],t),lerp3(A.wr[1],B.wr[1],t)]});
     const armDir=(phi,out)=>[out*Math.sin(0.1),Math.sin(phi),-Math.cos(phi)];
     // pose de marche : ph = phase du cycle (0 : talon gauche pose), amp = 0 (debout) .. 1 ; carry = planche sous le bras droit
     function walkP(ph,amp,carry){
@@ -304,6 +304,23 @@ function make(THREE,key,boardKey){
       if(carry>0){const k=1,out=-1,el=add3(shs[k],mul3(armDir(0.1,out),Lg.ua[k])),w=add3(el,mul3(armDir(0.1+1.05,out),Lg.fa[k]));wr[1]=lerp3(wr[1],w,carry);}
       return {pel,ps,ft,fp,wr};
     }
+
+    /* cycle de marche capture (Mixamo) : SB.WALKC, tableaux periodiques normalises (voir tools/build_walkcycle.mjs) ; repris tel quel, mis a l'echelle des proportions du personnage */
+    const ryaw=(v,a)=>{if(!a)return v;const c=Math.cos(a),s=Math.sin(a);return [v[0]*c-v[1]*s,v[0]*s+v[1]*c,v[2]];};
+    function wsamp(a,ph){const n=a.length,x=((ph%1)+1)%1*n,i=Math.floor(x),t=x-i,p0=a[(i+n-1)%n],p1=a[i%n],p2=a[(i+1)%n],p3=a[(i+2)%n];
+      return p1+0.5*t*(p2-p0+t*(2*p0-5*p1+4*p2-p3+t*(3*(p1-p2)+p3-p0)));}
+    const wmean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+    function walkC(ph,amp,carry){
+      const C=window.SB&&SB.WALKC;if(!C)return walkP(ph,amp,carry);
+      const Lm=Math.min(Lg.T[0],Lg.T[1]),a=Math.min(1,amp),W0=walkP(ph,0,carry);if(a<=0.001)return W0;
+      const g=x=>wsamp(x,ph),ft=[0,0],fp=[0,0],sx=g(C.pelx)*Lm,sy=g(C.shy),hy=g(C.hpy),ps=0.12+g(C.ps);
+      for(let k=0;k<2;k++){const hx=Lg.hip[k][0];ft[k]=[hx*1.05+(g(C.fl[k])-wmean(C.fl[k]))*Lm,g(C.ff[k])*0.75*Lm,ankD+g(C.fh[k])*Lm];fp[k]=g(C.fp[k])*0.55;}
+      let pu0=1e9;for(let k=0;k<2;k++){const Lr=0.985*Lg.T[k],hip=ryaw(Lg.hip[k],hy),dl=ft[k][0]-sx-hip[0],df=ft[k][1]-hip[1],hz=Math.sqrt(Math.max(1,Lr*Lr-dl*dl-df*df));pu0=Math.min(pu0,ft[k][2]-Lg.hip[k][2]+hz);}
+      const pz=Math.min(pu0,Lg.pel0+(g(C.pely)-0.03)*Lm),pel=[sx,0,pz],wr=[null,null];
+      for(let k=0;k<2;k++){const sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),La=Lg.ua[k]+Lg.fa[k];wr[k]=add3(sh,[g(C.wl[k])*La,g(C.wf[k])*La,g(C.wu[k])*La]);}
+      if(carry>0){const k=1,out=-1,sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),el=add3(sh,mul3(armDir(0.1,out),Lg.ua[k])),w=add3(el,mul3(armDir(0.1+1.05,out),Lg.fa[k]));wr[1]=lerp3(wr[1],w,carry);}
+      return lerpP(W0,{pel,ps,ft,fp,wr,sy,hy},a);
+    }
     // pose de repos du squelette (pose "base") et position de reference des poignets
     function baseP(){return {pel:[0,0,Lg.pel0],ps:0.08,ft:[[Lg.ft[0][0],Lg.ft[0][1],ankD],[Lg.ft[1][0],Lg.ft[1][1],ankD]],fp:[0,0],wr:[[Lg.wr[0][0],Lg.wr[0][1],Lg.pel0+Lg.wr[0][2]],[Lg.wr[1][0],Lg.wr[1][1],Lg.pel0+Lg.wr[1][2]]]};}
     function crouchP(fid){
@@ -315,10 +332,10 @@ function make(THREE,key,boardKey){
       const J=new Float64Array(NP*3),put=(i,v)=>{J[i*3]=Lg.o[0]+v[0];J[i*3+1]=Lg.o[1]-v[1];J[i*3+2]=zS+v[2];};
       const pel=P.pel,ps=P.ps,nk=add3(pel,rotP(Lg.neck,ps));
       put(0,pel);put(1,nk);put(2,add3(nk,rotP(Lg.hd,ps*0.35)));
-      const hips=[add3(pel,Lg.hip[0]),add3(pel,Lg.hip[1])];
+      const hips=[add3(pel,ryaw(Lg.hip[0],P.hy)),add3(pel,ryaw(Lg.hip[1],P.hy))];
       for(let k=0;k<2;k++){
         put(9+k,hips[k]);const r=ik2(hips[k],P.ft[k],Lg.a[k],Lg.b[k],[k?-0.2:0.2,1,0]);put(11+k,r.j);put(13+k,r.e);
-        const sh=add3(pel,rotP(Lg.sh[k],ps));put(3+k,sh);const o=k?-1:1,a=ik2(sh,P.wr[k],Lg.ua[k],Lg.fa[k],[o*0.5,-1,-0.25]);put(5+k,a.j);put(7+k,a.e);}
+        const sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),P.sy));put(3+k,sh);const o=k?-1:1,a=ik2(sh,P.wr[k],Lg.ua[k],Lg.fa[k],[o*0.5,-1,-0.25]);put(5+k,a.j);put(7+k,a.e);}
       return J;}
     function puppetApply(P){
       rg.R0.set(WR0);rg.P0.set(WP0);rg.B0=Lg.B0;rg.x0b=Lg.x0b;rg.mid0=Lg.mid0;rg.rho0=Lg.rho0;
@@ -330,13 +347,13 @@ function make(THREE,key,boardKey){
       v3.set(0,Math.sin(t),-Math.cos(t));v4.set(-1,0,0);const z=new THREE.Vector3().crossVectors(v3,v4);
       m4.makeBasis(v3,v4,z);outQ.setFromRotationMatrix(m4);
       outP.set(wx-0.035,wy-0.02,wz);}
-    anim.root=root;anim.wk={Lg:Lg};anim.stand=function(){mesh.position.y=topY-0.01;if(board){board.quaternion.identity();board.position.set(0,0,0);}};anim.wkCycle=function(){if(!wkOk)wkInit();return 2*0.36*Math.min(Lg.T[0],Lg.T[1])/0.6/100;};
+    anim.root=root;anim.wk={Lg:Lg};anim.stand=function(){mesh.position.y=topY-0.01;if(board){board.quaternion.identity();board.position.set(0,0,0);}};anim.wkCycle=function(){if(!wkOk)wkInit();const C=window.SB&&SB.WALKC;return (C?C.stride*0.75:2*0.36/0.6)*Math.min(Lg.T[0],Lg.T[1])/100;};
     // puppet(o) : o.tau (0 = en position de glisse, 1 = a pied avec la planche sous le bras ; entre les deux : sequence de (de)chaussage), o.ph (phase de marche), o.amp, o.mix + o.from (fondu depuis une pose de clips)
     anim.puppet=function(o){
       if(!wkOk)wkInit();
       const tau=o.tau==null?1:o.tau,ph=o.ph||0,amp=o.amp||0;
       let P;
-      const A=baseP(),C=crouchP(Math.sin(tau*60)),Wk=walkP(ph,amp,1);
+      const A=baseP(),C=crouchP(Math.sin(tau*60)),Wk=walkC(ph,amp,1);
       const k1=seg(tau,0,0.22),k2=seg(tau,0.5,0.9);
       if(tau<0.5)P=lerpP(A,C,k1);else P=lerpP(C,Wk,k2);
       if(tau<0.5&&tau>0.22){}   // accroupi : les mains s'affairent sur les fixations (petites oscillations)
