@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v72 (2026-12-18)
+- Dechaussage : sur une pente, le snowboarder ne descendait jamais sous 1,2 m/s et U/le bouton refusait de dechausser. Maintenant, appuyer sur U (ou le bouton) lance un freinage fort, puis le personnage se dechausse tout seul a l'arret ; re-appuyer annule.
+
 ## v71 (18/12/2026)
 - Menu massif : texture d'herbe supprimee (neige et roche uniquement ; plus de chargement de `ground_grass.jpg` dans le menu).
 

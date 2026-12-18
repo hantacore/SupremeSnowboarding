@@ -736,14 +736,16 @@ const fmt=t=>Math.floor(t/60)+":"+(t%60).toFixed(1).padStart(4,"0");
 function crash(why,stop){if(S.fall>0)return;LOG.push([+S.t.toFixed(1),why,S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),HIT]);HIT=null;S.fall=P.fallWait;S.grounded=true;S.jumped=false;S.rb=false;S.charge=0;S.gH=S.gV=0;if(stop)S.v.set(0,0,0);else S.v.multiplyScalar(0.55);toast(why);sfx("crash");rumble(.9,.6,350);}
 
 /* ================= a pied : on dechausse (planche sous le bras), on marche en vue TPS, on rechausse. Le chrono est en pause. Aucun clip d'origine : poses generees par le rider (R.puppet) ================= */
-const WK={st:0,t:0,tau:0,mix:0,ph:0,amp:0,v:0,cb:0,key:null};   /* st : 0 chausse, 1 dechausse (sequence), 2 a pied, 3 rechausse (sequence) */
+const WK={req:false,reqT:0,st:0,t:0,tau:0,mix:0,ph:0,amp:0,v:0,cb:0,key:null};   /* st : 0 chausse, 1 dechausse (sequence), 2 a pied, 3 rechausse (sequence) */
 const WK_UNV=1.2,WK_DUR=1.9,WK_V=1.45,WK_VB=0.7,WK_TURN=2.3;
-function wkReset(){WK.st=0;WK.t=0;WK.tau=0;WK.mix=0;WK.amp=0;WK.v=0;if(R&&R.stand)R.stand();wkUi();}
+function wkReset(){WK.req=false;WK.st=0;WK.t=0;WK.tau=0;WK.mix=0;WK.amp=0;WK.v=0;if(R&&R.stand)R.stand();wkUi();}
 function wkUi(){const b=document.getElementById("bwalk");if(b)b.classList.toggle("on",WK.st>0);}
 function wkToggle(){
   if(!R||!R.puppet||!R.hasAnim){toast("A pied : indisponible avec ce personnage",1800);return;}
   if(WK.st===0){
-    if(S.auto||S.done||S.fall>0||!S.grounded||S.v.length()>WK_UNV){toast("Arrete-toi (au sol) pour dechausser",1600);return;}
+    if(WK.req){WK.req=false;toast("Dechaussage annulee",1200);return;}
+    if(S.auto||S.done||S.fall>0||!S.grounded){toast("Arrete-toi (au sol) pour dechausser",1600);return;}
+    if(S.v.length()>WK_UNV){WK.req=true;WK.reqT=0;toast("Freinage... tu te dechausses a l'arret (re-appuie pour annuler)",2200);return;}
     WK.st=1;WK.t=0;WK.tau=0;WK.mix=0;WK.amp=0;WK.v=0;S.charge=0;S.walked=true;toast("Dechaussage - le chrono est en pause",1800);
   }else if(WK.st===2){
     normal(S.p.x,S.p.z,n);if(n.y<0.7){toast("Pente trop raide pour rechausser",1600);return;}
@@ -776,7 +778,7 @@ function walkStep(dt){
 const sm01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 function step(dt){
   if(WK.st){walkStep(dt);return;}
-  let steer=INP.steer,push=INP.push,tuck=INP.tuck,brake=INP.brake,down=INP.down;const jumpKey=INP.jump;let fy=INP.fy;
+  let steer=INP.steer,push=INP.push,tuck=INP.tuck,brake=INP.brake||WK.req,down=INP.down;const jumpKey=INP.jump;let fy=INP.fy;
   if(S.auto){const i=pidx,t=path[Math.min(i+2+Math.round(S.v.length()/9),path.length-1)];
     const want=S.grounded?Math.atan2(t[0]-S.p.x,t[1]-S.p.z):Math.atan2(S.v.x,S.v.z);let e=want-S.yaw;e=Math.atan2(Math.sin(e),Math.cos(e));
     steer=clamp(-e*2.2,-1,1);push=S.v.length()<8;tuck=Math.abs(e)<0.1&&S.v.length()>14;down=0;fy=0;}
@@ -816,6 +818,7 @@ function step(dt){
     }
     let sp=S.v.length();
     if(sp>1e-3){const dn=S.tuck,fm=S.frm*(1+2*S.pwd)*(1-0.7*S.icd),decel=P.mu*P.g*fm+(P.fluid/P.mass)*sp*fm*(1-(1-P.sqFl)*dn)+(brake?6:0)+4.5*S.dwn*Math.min(1,sp/5)+(5.5*S.dwn*Math.abs(S.steer)+17*clamp(S.hold/1.1,0,1)+0.32*sp*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.6,0,1))*Math.min(1,sp/3)+1.2*dn*Math.abs(S.steer)*Math.min(1,sp/12);S.v.multiplyScalar(Math.max(0,sp-decel*dt)/sp);}
+    if(WK.req&&S.grounded&&sp>1e-3)S.v.multiplyScalar(Math.max(0,1-9*dt));   /* demande de dechaussage : freinage fort (la pente ne doit pas empecher l'arret) */
     const vf=S.v.dot(hd),vl=S.v.dot(lat),grip=RG?Math.max(0.6,(0.5*Math.sin(Math.min(1.2,0.5*Math.abs(S.steer)*(1-(1-0.4)*S.tuck)))+0.5)*rgCurve(sp)*3.3*(1.2+(0.3-1.2)*S.icd)+(brake?6:0)):Math.max(1.2,((brake?9:4.5)+5*Math.abs(S.steer)+4*S.tuck*Math.abs(S.steer)-2.6*S.dwn*Math.abs(S.steer))*(1-0.45*S.icd)),vl2=vl*Math.exp(-grip*dt),lost=Math.abs(vl)-Math.abs(vl2),vf2=vf+Math.sign(vf||1)*lost*0.65*(1-0.95*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.7,0,1)*0.6);
     S.skid+=((sp>2?clamp(Math.abs(vl)/6,0,1):0)-S.skid)*Math.min(1,dt*6);
     S.v.copy(n).multiplyScalar(Math.max(0,S.v.dot(n))).addScaledVector(hd,vf2).addScaledVector(lat,vl2);
@@ -1099,6 +1102,7 @@ function animRider(dt){
   if(A.prev&&A.k<1){const kk=A.k*A.k*(3-2*A.k);fin=A.prev.map(l=>Object.assign({},l,{w:l.w*(1-kk)})).concat(layers.map(l=>Object.assign({},l,{w:l.w*kk})));
     if(fin.length>7){fin.sort((x,y)=>y.w-x.w);fin.length=7;}}
   A.last=fin.map(l=>Object.assign({},l));
+  if(WK.req){WK.reqT+=dt;if(WK.st||S.done||S.fall>0||WK.reqT>12)WK.req=false;else if(S.grounded&&S.v.length()<=WK_UNV){WK.req=false;wkToggle();}}
   if(WK.st&&R.puppet)R.puppet({tau:WK.tau,ph:WK.ph,amp:WK.amp,from:fin,mix:WK.st===2?1:WK.mix,dt:dt});   // a pied : pose generee (fondu depuis / vers les clips en debut et fin de sequence)
   else R.anim(fin,{roll:1,dt:dt});
 }
