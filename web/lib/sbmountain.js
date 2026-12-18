@@ -6,7 +6,7 @@
 "use strict";
 const SB=window.SB=window.SB||{levels:{}},T=window.THREE;
 if(!T)return;
-const R=100,HT=62,RAD=Math.PI/180;
+const R=100,HT=50,RAD=Math.PI/180;
 /* emplacement de chaque depart : angle (deg, 0 = +z, sens horaire vu du dessus), rayon de depart/arrivee en fraction du rayon du massif, couleur du balisage */
 const PLACE={
   alpine_easy:{a:20,r0:.16,r1:.66,c:0x2fc45a},alpine_medium:{a:62,r0:.16,r1:.68,c:0x3a8dff},alpine_hard:{a:104,r0:.15,r1:.70,c:0xe23b3b},
@@ -18,7 +18,7 @@ const PLACE={
 };
 const DIFF={easy:"Facile",medium:"Moyen",hard:"Difficile"};
 let ctx=null,scene,cam,terrain,hmGrid=null,marks=[],labels=[],ui=null,sel=-1,hov=-1;
-const st={vaz:0,az:20,el:32,dist:175,taz:null,idle:0,drag:null,moved:0,pin:null};
+const st={vaz:0,az:20,el:40,dist:175,taz:null,idle:0,drag:null,moved:0,pin:null};
 
 /* ---- relief ---- */
 const hash=(x,z)=>{const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s);};
@@ -34,10 +34,35 @@ function hMap(x,z){const u=(x/R+1.2)/2.4,v=(z/R+1.2)/2.4;if(u<0||v<0||u>1||v>1)r
 const H=(x,z)=>hmGrid?hMap(x,z):hCone(x,z);
 const surf=(a,r)=>{const x=Math.sin(a*RAD)*r*R,z=Math.cos(a*RAD)*r*R;return new T.Vector3(x,H(x,z),z);};
 
-function buildTerrain(){
+/* traces des pistes sur le massif : points (x,z) + hauteur lissee ; le relief est creuse/aplani le long de la trace (couloir) et autour des departs sans trace */
+let LP=[];
+function levelPaths(){LP=[];
+  for(const L of SB.MTN_LEVELS||[]){const P=PLACE[L.id];if(!P)continue;const pts=[];
+    if(L.path&&L.path.length&&P.r1!=null){
+      /* descente : on suit la ligne de plus grande pente (les vallees), avec le caractere llate­ral de la vraie piste */
+      let x=Math.sin(P.a*RAD)*P.r0*R,z=Math.cos(P.a*RAD)*P.r0*R,dx=x,dz=z,l0=Math.hypot(dx,dz)||1;dx/=l0;dz/=l0;
+      const Lmax=(P.r1-P.r0)*R*1.35,step=1.6,n=Math.ceil(Lmax/step),base=[];
+      for(let k=0;k<=n;k++){base.push({x,z});
+        const gx=(H(x-3,z)-H(x+3,z)),gz=(H(x,z-3)-H(x,z+3)),gl=Math.hypot(gx,gz),rl=Math.hypot(x,z)||1;
+        let nx=gl>0.05?gx/gl:x/rl,nz=gl>0.05?gz/gl:z/rl;nx=nx*.75+x/rl*.35;nz=nz*.75+z/rl*.35;const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;
+        dx=dx*.82+nx*.18;dz=dz*.82+nz*.18;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;x+=dx*step;z+=dz*step;if(Math.hypot(x,z)>R*1.0)break;}
+      for(let k=0;k<base.length;k++){const t=k/Math.max(1,base.length-1),f=t*(L.path.length-1),i=Math.min(L.path.length-2,Math.floor(f)),u=f-i,lat=(L.path[i][1]*(1-u)+L.path[i+1][1]*u)*Lmax*.5,
+          q=base[Math.min(base.length-1,k+1)],o=base[Math.max(0,k-1)];let tx=q.x-o.x,tz=q.z-o.z;const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
+        pts.push({x:base[k].x-tz*lat,z:base[k].z+tx*lat,y:0});}
+    }else{const x=Math.sin(P.a*RAD)*P.r0*R,z=Math.cos(P.a*RAD)*P.r0*R;pts.push({x,z,y:0});}
+    for(const p of pts){let a=0,c=0;for(let q=0;q<9;q++){const ang=q/9*6.283;a+=H(p.x+Math.cos(ang)*3,p.z+Math.sin(ang)*3);c++;}p.y=(a+H(p.x,p.z))/(c+1);}
+    const y0=pts.map(p=>p.y);for(let i=0;i<pts.length;i++){let a=0,c=0;for(let q=-4;q<=4;q++){const j=Math.min(pts.length-1,Math.max(0,i+q));a+=y0[j];c++;}pts[i].y=a/c;}
+    LP.push({id:L.id,pts,flat:pts.length===1});}}
+function carve(x,z,h){let best=h,bw=0;
+  for(const L of LP){const pts=L.pts;
+    if(L.flat){const d=Math.hypot(x-pts[0].x,z-pts[0].z);if(d<9){const w=d<4?1:1-(d-4)/5;if(w>bw){bw=w;best=h+(pts[0].y-h)*w;}}continue;}
+    for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)),px=a.x+dx*t,pz=a.z+dz*t,d=Math.hypot(x-px,z-pz);
+      if(d<8){const w=d<3.2?1:1-(d-3.2)/4.8,yy=a.y+(b.y-a.y)*t;if(w>bw){bw=w;best=h+(yy-h)*w;}}}}
+  return best;}
+function buildTerrain(){levelPaths();
   if(terrain){scene.remove(terrain);terrain.geometry.dispose();terrain.material.dispose();}
-  const N=150,E=R*1.2,pos=[],col=[],idx=[],c=new T.Color();
-  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=-E+2*E*i/N,z=-E+2*E*j/N,h=H(x,z);pos.push(x,h,z);}
+  const N=200,E=R*1.2,pos=[],col=[],idx=[],c=new T.Color();
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=-E+2*E*i/N,z=-E+2*E*j/N,h=H(x,z);pos.push(x,Math.abs(x)<R*1&&Math.abs(z)<R*1?carve(x,z,h):h,z);}
   const hAt=(i,j)=>pos[(Math.min(N,Math.max(0,j))*(N+1)+Math.min(N,Math.max(0,i)))*3+1],step=2*E/N;
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const h=hAt(i,j),sl=Math.hypot(hAt(i+1,j)-hAt(i-1,j),hAt(i,j+1)-hAt(i,j-1))/(2*step),f=h/HT,n=fbm(i*.35,j*.35);
     if(h<0.25)c.setHex(0xcfd8e0);                                     /* plaine enneigee autour du massif */
@@ -57,17 +82,14 @@ function buildTerrain(){
 function ribbon(pts,w,color,dy,order){
   const pos=[],idx=[];
   for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[Math.min(pts.length-1,i+1)],o=pts[Math.max(0,i-1)];let dx=q.x-o.x,dz=q.z-o.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
-    pos.push(p.x-dz*w,H(p.x-dz*w,p.z+dx*w)+dy,p.z+dx*w,p.x+dz*w,H(p.x+dz*w,p.z-dx*w)+dy,p.z-dx*w);if(i)idx.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i);}
+    pos.push(p.x-dz*w,p.y+dy,p.z+dx*w,p.x+dz*w,p.y+dy,p.z-dx*w);if(i)idx.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i);}
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setIndex(idx);
   const m=new T.Mesh(g,new T.MeshBasicMaterial({color,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.renderOrder=order;return m;}
 function buildLevels(){
   marks.forEach(m=>scene.remove(m.g));labels.forEach(l=>l.remove());marks=[];labels=[];
   for(const L of SB.MTN_LEVELS||[]){const P=PLACE[L.id];if(!P)continue;
-    const g=new T.Group(),s=surf(P.a,P.r0);
-    if(L.path&&L.path.length&&P.r1!=null){const pts=[],n=60;
-      for(let k=0;k<=n;k++){const t=k/n,f=t*(L.path.length-1),i=Math.min(L.path.length-2,Math.floor(f)),u=f-i,lat=L.path[i][1]*(1-u)+L.path[i+1][1]*u,r=P.r0+(P.r1-P.r0)*t,
-          da=lat*(P.r1-P.r0)*2.2/Math.max(.12,r)/RAD,a=P.a+da,x=Math.sin(a*RAD)*r*R,z=Math.cos(a*RAD)*r*R;pts.push({x,z});}
-      g.add(ribbon(pts,1.15,0xffffff,.22,3));g.add(ribbon(pts,.7,P.c,.3,4));}
+    const lp=LP.find(q=>q.id===L.id),g=new T.Group(),s=new T.Vector3(lp.pts[0].x,lp.pts[0].y,lp.pts[0].z);
+    if(!lp.flat){g.add(ribbon(lp.pts,1.2,0xffffff,1.5,3));g.add(ribbon(lp.pts,.75,P.c,1.65,4));}
     const mk=new T.Group();mk.position.copy(s);
     const pole=new T.Mesh(new T.CylinderGeometry(.18,.18,5,6),new T.MeshBasicMaterial({color:0x222222}));pole.position.y=2.5;mk.add(pole);
     const flag=new T.Mesh(new T.BoxGeometry(2.4,1.5,.15),new T.MeshBasicMaterial({color:P.c}));flag.position.set(1.2,4.2,0);mk.add(flag);
@@ -79,7 +101,7 @@ function buildLevels(){
 
 /* ---- interface ---- */
 const CSS=`#mtn{position:fixed;inset:0;z-index:15;pointer-events:none;font:14px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);display:none}
-#mtn.on{display:block}#mtn .mtt{position:absolute;left:0;right:0;top:14px;text-align:center;font-size:22px;font-weight:700}#mtn .mtt small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
+#mtn.on{display:block}#mtn .mtt{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:6px 16px;border-radius:12px;background:rgba(20,30,45,.55);text-align:center;font-size:20px;font-weight:700;white-space:nowrap}#mtn .mtt small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
 #mtn .mtl{position:absolute;left:0;top:0;padding:2px 7px;border-radius:9px;background:rgba(20,30,45,.68);font-size:11px;white-space:nowrap;transform:translate(-50%,-100%)}#mtn .mtl.hot{background:#ffb03b;color:#1a1a1a;text-shadow:none;font-weight:700}
 #mtn .mtc{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);min-width:260px;padding:12px 16px;border-radius:12px;background:rgba(20,30,45,.82);pointer-events:auto;text-align:center;display:none}
 #mtn .mtc b{font-size:17px}#mtn .mtc div{margin:2px 0;opacity:.9}#mtn .mtc button,#mtn .mtx{pointer-events:auto;border:0;border-radius:9px;padding:9px 18px;font:700 15px system-ui;cursor:pointer;margin:6px 4px 0}
@@ -117,8 +139,13 @@ function hook(c){
     if(e.code==="ArrowLeft"){st.az-=6;st.idle=0;st.taz=null;}else if(e.code==="ArrowRight"){st.az+=6;st.idle=0;st.taz=null;}else if(e.code==="ArrowUp")st.el=Math.min(82,st.el+4);else if(e.code==="ArrowDown")st.el=Math.max(6,st.el-4);
     else if(e.code==="Enter"||e.code==="Space"){if(sel>=0)play();}else if(e.code==="Escape"||e.code==="KeyJ"){if(ctx.canClose&&ctx.canClose())M.close();}else return;e.preventDefault();e.stopImmediatePropagation();},true);
 }
+/* flou de boite repete (approche une gaussienne) : adoucit les aretes trop fines de l'image pour que le massif reste lisible */
+function blur(g,w,h,r,n){const t=new Float32Array(g.length);
+  for(let k=0;k<n;k++){
+    for(let y=0;y<h;y++){let a=0,c=0;const o=y*w;for(let x=-r;x<=r;x++){a+=g[o+Math.min(w-1,Math.max(0,x))];c++;}for(let x=0;x<w;x++){t[o+x]=a/c;a+=g[o+Math.min(w-1,x+r+1)]-g[o+Math.max(0,x-r)];}}
+    for(let x=0;x<w;x++){let a=0,c=0;for(let y=-r;y<=r;y++){a+=t[Math.min(h-1,Math.max(0,y))*w+x];c++;}for(let y=0;y<h;y++){g[y*w+x]=a/c;a+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x];}}}}
 function loadHeightmap(){try{const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data,g=new Float32Array(c.width*c.height);
-    for(let i=0;i<g.length;i++)g[i]=d[i*4]/255;hmGrid={w:c.width,h:c.height,d:g};buildTerrain();buildLevels();}catch(e){hmGrid=null;}};im.onerror=()=>{};im.src="mountain/heightmap.png";}catch(e){}}
+    for(let i=0;i<g.length;i++)g[i]=d[i*4]/255;blur(g,c.width,c.height,Math.max(2,Math.round(c.width/170)),3);hmGrid={w:c.width,h:c.height,d:g};buildTerrain();buildLevels();}catch(e){hmGrid=null;}};im.onerror=()=>{};im.src="mountain/heightmap.png";}catch(e){}}
 
 const M=SB.mountain={on:false,
   init(c){ctx=c;scene=new T.Scene();scene.background=new T.Color(0x8fbfe8);scene.fog=new T.Fog(0x8fbfe8,260,520);

@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v66 (18/12/2026)
+- Massif : utilise la heightmap fournie (`web/mountain/heightmap.png`, 768 px : image d'origine recadree sur le pic, fond remis a zero, niveaux de gris etires). Relief adouci au chargement (flou), hauteur reduite pour que les pistes restent visibles.
+- Pistes sur le massif : chaque trace descend maintenant la ligne de plus grande pente (vallees) depuis son drapeau, avec le caractere lateral de la vraie piste ; le relief est aplani en couloir le long de la trace et autour des departs sans trace (half-pipes, tremplins). Cadre du titre plus lisible.
+
 ## v65 (18/12/2026)
 - Menu massif, mobile : rotation continue (sensibilite doublee au doigt, inertie apres le lancer, le navigateur ne reprend plus le geste : `touch-action:none` sur le canvas pendant le menu).
 
