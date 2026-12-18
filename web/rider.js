@@ -288,6 +288,7 @@ function make(THREE,key,boardKey){
     const lerpP=(A,B,t)=>({sy:(A.sy||0)+((B.sy||0)-(A.sy||0))*t,hy:(A.hy||0)+((B.hy||0)-(A.hy||0))*t,pel:lerp3(A.pel,B.pel,t),ps:A.ps+(B.ps-A.ps)*t,ft:[lerp3(A.ft[0],B.ft[0],t),lerp3(A.ft[1],B.ft[1],t)],fp:[A.fp[0]+(B.fp[0]-A.fp[0])*t,A.fp[1]+(B.fp[1]-A.fp[1])*t],wr:[lerp3(A.wr[0],B.wr[0],t),lerp3(A.wr[1],B.wr[1],t)]});
     const armDir=(phi,out)=>[out*Math.sin(0.1),Math.sin(phi),-Math.cos(phi)];
     // pose de marche : ph = phase du cycle (0 : talon gauche pose), amp = 0 (debout) .. 1 ; carry = planche sous le bras droit
+    const CARRY_K=0;   /* main porteuse : 0 = gauche, 1 = droite */
     function walkP(ph,amp,carry){
       const T=Math.min(Lg.T[0],Lg.T[1]),s=0.36*T*amp,ft=[0,0],fp=[0,0],pu=[0,0],ph2=[ph,(ph+0.5)%1],sway=1.8*amp*Math.sin(2*Math.PI*ph);
       const ps=0.07+0.05*amp;
@@ -301,7 +302,7 @@ function make(THREE,key,boardKey){
       const pel=[sway,0,pu0],shs=[add3(pel,rotP(Lg.sh[0],ps)),add3(pel,rotP(Lg.sh[1],ps))],Aa=0.42*amp,wr=[null,null];
       for(let k=0;k<2;k++){const out=k?-1:1,phi=(k?1:-1)*Aa*Math.cos(2*Math.PI*ph),flex=0.12+0.5*Math.max(0,phi)/Math.max(Aa,0.01)*amp+0.1;
         const el=add3(shs[k],mul3(armDir(phi,out),Lg.ua[k])),w=add3(el,mul3(armDir(phi+flex,out),Lg.fa[k]));wr[k]=w;}
-      if(carry>0){const k=1,out=-1,el=add3(shs[k],mul3(armDir(0.1,out),Lg.ua[k])),w=add3(el,mul3(armDir(0.1+1.05,out),Lg.fa[k]));wr[1]=lerp3(wr[1],w,carry);}
+      if(carry>0){const k=CARRY_K,out=k?-1:1,el=add3(shs[k],mul3(armDir(0.1,out),Lg.ua[k])),w=add3(el,mul3(armDir(0.1+1.05,out),Lg.fa[k]));wr[CARRY_K]=lerp3(wr[CARRY_K],w,carry);}
       return {pel,ps,ft,fp,wr};
     }
 
@@ -318,7 +319,7 @@ function make(THREE,key,boardKey){
       let pu0=1e9;for(let k=0;k<2;k++){const Lr=0.985*Lg.T[k],hip=ryaw(Lg.hip[k],hy),dl=ft[k][0]-sx-hip[0],df=ft[k][1]-hip[1],hz=Math.sqrt(Math.max(1,Lr*Lr-dl*dl-df*df));pu0=Math.min(pu0,ft[k][2]-Lg.hip[k][2]+hz);}
       const pz=Math.min(pu0,Lg.pel0+(g(C.pely)-0.03)*Lm),pel=[sx,0,pz],wr=[null,null];
       for(let k=0;k<2;k++){const sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),La=Lg.ua[k]+Lg.fa[k];wr[k]=add3(sh,[g(C.wl[k])*La,g(C.wf[k])*La,g(C.wu[k])*La]);}
-      if(carry>0){const k=1,out=-1,sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),el=add3(sh,mul3(armDir(0.1,out),Lg.ua[k])),w=add3(el,mul3(armDir(0.1+1.05,out),Lg.fa[k]));wr[1]=lerp3(wr[1],w,carry);}
+      if(carry>0){const k=CARRY_K,out=k?-1:1,sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),el=add3(sh,mul3(armDir(0.1,out),Lg.ua[k])),w=add3(el,mul3(armDir(0.1+1.05,out),Lg.fa[k]));wr[CARRY_K]=lerp3(wr[CARRY_K],w,carry);}
       return lerpP(W0,{pel,ps,ft,fp,wr,sy,hy},a);
     }
     // pose de repos du squelette (pose "base") et position de reference des poignets
@@ -343,15 +344,15 @@ function make(THREE,key,boardKey){
     const q4=new THREE.Quaternion(),q5=new THREE.Quaternion(),m4=new THREE.Matrix4(),v3=new THREE.Vector3(),v4=new THREE.Vector3(),bq0=new THREE.Quaternion(),bp0=new THREE.Vector3(),bq1=new THREE.Quaternion(),bp1=new THREE.Vector3(),SN=new Float32Array(out.length);
     // pose de la planche portee : tenue par le milieu de la tranche, le long de la jambe, quasi verticale, pointe en haut (repere du maillage : metres, -Z = avant)
     function carryBoard(J,outP,outQ){
-      const wx=J[24]*0.01,wy=J[26]*0.01+lift,wz=J[25]*0.01,t=Math.PI/4;   // poignet droit (os 8) en repere maillage
-      /* planche portee le long du corps, sur la tranche, cote droit, pointe en haut vers l'avant (45 deg), queue basse vers l'arriere, tenue par le milieu */
-      v3.set(0,Math.sin(t),Math.cos(t));
+      const O=CARRY_K?24:21,sg=CARRY_K?-1:1,wx=J[O]*0.01,wy=J[O+2]*0.01+lift,wz=J[O+1]*0.01,t=Math.PI/4;   // poignet porteur (os 8 droit / os 7 gauche) en repere maillage
+      /* planche portee le long du corps, sur la tranche, main gauche : extremite haute (a 35 % de la prise) vers l'ARRIERE, extremite basse vers l'avant, -45 deg par rapport a l'horizontale du sol */
+      v3.set(0,Math.sin(t),-Math.cos(t));
       /* l'inclinaison est mesuree par rapport a l'horizontale du MONDE (le personnage penche avec la pente) */
       {inner.updateWorldMatrix(true,false);const qw=inner.getWorldQuaternion(q5),fw=v4.set(0,0,1).applyQuaternion(qw);fw.y=0;
-       if(fw.lengthSq()>1e-4){fw.normalize();v3.set(fw.x*Math.cos(t),Math.sin(t),fw.z*Math.cos(t)).applyQuaternion(qw.invert());}}
-      v4.set(-1,0,0);v4.addScaledVector(v3,-v4.dot(v3)).normalize();const z=new THREE.Vector3().crossVectors(v3,v4);
+       if(fw.lengthSq()>1e-4){fw.normalize();v3.set(-fw.x*Math.cos(t),Math.sin(t),-fw.z*Math.cos(t)).applyQuaternion(qw.invert());}}
+      v4.set(sg,0,0);v4.addScaledVector(v3,-v4.dot(v3)).normalize();const z=new THREE.Vector3().crossVectors(v3,v4);
       m4.makeBasis(v3,v4,z);outQ.setFromRotationMatrix(m4);
-      outP.set(wx-0.035,wy+0.03-0.222*v3.y,wz-0.222*v3.z);}   /* centre de la planche inchange ; elle pivote de 45 deg autour de lui (t = 0.5 + pi/4) */   /* prise decalee vers l'extremite haute : partie courte en haut vers l'avant, partie longue en bas vers l'arriere */
+      outP.set(wx+sg*0.035,wy+0.03-0.222*v3.y,wz-0.222*v3.z);}   /* centre de la planche inchange ; elle pivote de 45 deg autour de lui (t = 0.5 + pi/4) */   /* prise decalee vers l'extremite haute : partie courte en haut vers l'avant, partie longue en bas vers l'arriere */
     anim.root=root;anim.wk={Lg:Lg};anim.stand=function(){mesh.position.y=topY-0.01;if(board){board.quaternion.identity();board.position.set(0,0,0);}};anim.wkCycle=function(){if(!wkOk)wkInit();const C=window.SB&&SB.WALKC;return (C?C.stride*0.75:2*0.36/0.6)*Math.min(Lg.T[0],Lg.T[1])/100;};
     // puppet(o) : o.tau (0 = en position de glisse, 1 = a pied avec la planche sous le bras ; entre les deux : sequence de (de)chaussage), o.ph (phase de marche), o.amp, o.mix + o.from (fondu depuis une pose de clips)
     anim.puppet=function(o){

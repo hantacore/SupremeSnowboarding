@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v83 (2026-12-19)
+- Marche (nouvelle photo de reference) : la planche est portee dans la MAIN GAUCHE (constante CARRY_K dans rider.js : 0 gauche, 1 droite), extremite haute vers l'ARRIERE (main a 35 % depuis cette extremite), extremite basse vers l'avant, -45 degres par rapport a l'horizontale du sol.
+
 ## v82 (2026-12-19)
 - Marche : planche a 45 degres de l'horizontale du sol (avant en haut), main droite a 35 % de la longueur depuis l'avant de la planche.
 
