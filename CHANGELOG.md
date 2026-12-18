@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v80 (2026-12-18)
+- Marche (d'apres photo de reference, personnage de profil) : planche le long du corps inclinee d'environ 35 degres par rapport au corps (pointe courte en haut vers l'avant, partie longue en bas vers l'arriere, prise a ~40 % depuis le haut) ; dos legerement voute et tete inclinee vers l'avant quand il porte la planche.
+
 ## v79 (2026-12-18)
 - Marche : la planche pivote de 45 degres vers la verticale autour de son centre (position du centre inchangee).
 
