@@ -343,15 +343,15 @@ function make(THREE,key,boardKey){
     const q4=new THREE.Quaternion(),q5=new THREE.Quaternion(),m4=new THREE.Matrix4(),v3=new THREE.Vector3(),v4=new THREE.Vector3(),bq0=new THREE.Quaternion(),bp0=new THREE.Vector3(),bq1=new THREE.Quaternion(),bp1=new THREE.Vector3(),SN=new Float32Array(out.length);
     // pose de la planche portee : tenue par le milieu de la tranche, le long de la jambe, quasi verticale, pointe en haut (repere du maillage : metres, -Z = avant)
     function carryBoard(J,outP,outQ){
-      const wx=J[24]*0.01,wy=J[26]*0.01+lift,wz=J[25]*0.01,t=0.6;   // poignet droit (os 8) en repere maillage
-      /* planche portee le long du corps, sur la tranche, cote droit, pointe en haut vers l'avant (~30 deg), queue basse vers l'arriere, tenue par le milieu */
+      const wx=J[24]*0.01,wy=J[26]*0.01+lift,wz=J[25]*0.01,t=Math.PI/4;   // poignet droit (os 8) en repere maillage
+      /* planche portee le long du corps, sur la tranche, cote droit, pointe en haut vers l'avant (45 deg), queue basse vers l'arriere, tenue par le milieu */
       v3.set(0,Math.sin(t),Math.cos(t));
       /* l'inclinaison est mesuree par rapport a l'horizontale du MONDE (le personnage penche avec la pente) */
       {inner.updateWorldMatrix(true,false);const qw=inner.getWorldQuaternion(q5),fw=v4.set(0,0,1).applyQuaternion(qw);fw.y=0;
        if(fw.lengthSq()>1e-4){fw.normalize();v3.set(fw.x*Math.cos(t),Math.sin(t),fw.z*Math.cos(t)).applyQuaternion(qw.invert());}}
       v4.set(-1,0,0);v4.addScaledVector(v3,-v4.dot(v3)).normalize();const z=new THREE.Vector3().crossVectors(v3,v4);
       m4.makeBasis(v3,v4,z);outQ.setFromRotationMatrix(m4);
-      outP.set(wx-0.035,wy+0.03-0.2*v3.y,wz-0.2*v3.z);}   /* centre de la planche inchange ; elle pivote de 45 deg autour de lui (t = 0.5 + pi/4) */   /* prise decalee vers l'extremite haute : partie courte en haut vers l'avant, partie longue en bas vers l'arriere */
+      outP.set(wx-0.035,wy+0.03-0.222*v3.y,wz-0.222*v3.z);}   /* centre de la planche inchange ; elle pivote de 45 deg autour de lui (t = 0.5 + pi/4) */   /* prise decalee vers l'extremite haute : partie courte en haut vers l'avant, partie longue en bas vers l'arriere */
     anim.root=root;anim.wk={Lg:Lg};anim.stand=function(){mesh.position.y=topY-0.01;if(board){board.quaternion.identity();board.position.set(0,0,0);}};anim.wkCycle=function(){if(!wkOk)wkInit();const C=window.SB&&SB.WALKC;return (C?C.stride*0.75:2*0.36/0.6)*Math.min(Lg.T[0],Lg.T[1])/100;};
     // puppet(o) : o.tau (0 = en position de glisse, 1 = a pied avec la planche sous le bras ; entre les deux : sequence de (de)chaussage), o.ph (phase de marche), o.amp, o.mix + o.from (fondu depuis une pose de clips)
     anim.puppet=function(o){

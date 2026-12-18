@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v82 (2026-12-19)
+- Marche : planche a 45 degres de l'horizontale du sol (avant en haut), main droite a 35 % de la longueur depuis l'avant de la planche.
+
 ## v81 (2026-12-18)
 - Marche : l'inclinaison de la planche (~35 degres, pointe courte en haut vers l'avant, longue en bas vers l'arriere) est maintenant mesuree par rapport a l'horizontale du monde et non du corps : le personnage penche avec la pente, la planche ne se redresse plus.
 
