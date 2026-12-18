@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v68 (18/12/2026)
+- Massif : relief moins contraste (courbe de hauteur ^0,62 : vallees moins creusees, sommets conserves) ; la neige descend presque jusqu'au pied des pentes (l'herbe ne subsiste que sur la bordure exterieure) et n'est plus teintee de vert.
+
 ## v67 (18/12/2026)
 - Massif : textures du jeu (neige, roche, herbe : `textures/ground/*.jpg`, deja livrees avec le jeu, pas de doublon) reduites a 256 px, projetees en triplanaire (pas d'etirement sur les pentes) et fondues selon l'altitude et la pente (neige en haut, roche sur les pentes raides, herbe en vallee), teintees par la couleur de sommet.
 

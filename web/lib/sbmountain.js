@@ -69,7 +69,7 @@ function terrainMat(){
   m.onBeforeCompile=sh=>{sh.uniforms.tS={value:TEX.s};sh.uniforms.tR={value:TEX.r};sh.uniforms.tG={value:TEX.g};
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec3 aW;varying vec3 vW;varying vec3 vP;varying vec3 vN;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=aW;vP=position;vN=normal;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D tS;uniform sampler2D tR;uniform sampler2D tG;varying vec3 vW;varying vec3 vP;varying vec3 vN;\nvec3 tri(sampler2D t,float sc){vec3 b=pow(abs(normalize(vN)),vec3(4.0));b/=b.x+b.y+b.z;return texture2D(t,vP.zy*sc).rgb*b.x+texture2D(t,vP.xz*sc).rgb*b.y+texture2D(t,vP.xy*sc).rgb*b.z;}")
-      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7+tri(tG,0.11)*vW.z*0.9;diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45);");};
+      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7+tri(tG,0.11)*vW.z*0.9;diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45*(1.0-vW.x));");};
   return m;}
 function buildTerrain(){levelPaths();
   if(terrain){scene.remove(terrain);terrain.geometry.dispose();terrain.material.dispose();}
@@ -84,7 +84,7 @@ function buildTerrain(){levelPaths();
     else if(f>0.12)c.setHex(0x3f6b3a).lerp(new T.Color(0x2c5530),n);                              /* foret */
     else c.setHex(0x6f8f55).lerp(new T.Color(0x86a566),n);                                        /* vallee */
     col.push(c.r,c.g,c.b);
-    const plain=1-ss(0.15,0.6,h),aS=ss(0.22+n*.08,0.36+n*.08,f),aG=1-ss(0.14,0.26,f),rk=Math.min(1,Math.max(1-aS-aG,0)*.5+ss(0.95,1.7,sl)*(1-aG*0.5));
+    const plain=1-ss(0.4,2.2,h),aS=ss(0.03+n*.03,0.10+n*.03,f),aG=1-ss(0.02,0.09,f),rk=Math.min(1,Math.max(1-aS-aG,0)*.5+ss(0.95,1.7,sl)*(1-aG*0.5));
     let wS=Math.max(aS*(1-rk),plain),wR=rk*(1-plain),wG=Math.max(0,aG*(1-rk))*(1-plain);const sm=wS+wR+wG||1;wts.push(wS/sm,wR/sm,wG/sm);}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,d=a+N+1,e=d+1;idx.push(a,d,b,b,d,e);}
   const g=new T.BufferGeometry();g.setAttribute("position",new T.Float32BufferAttribute(pos,3));g.setAttribute("color",new T.Float32BufferAttribute(col,3));g.setAttribute("aW",new T.Float32BufferAttribute(wts,3));g.setIndex(idx);g.computeVertexNormals();
@@ -159,7 +159,7 @@ function blur(g,w,h,r,n){const t=new Float32Array(g.length);
     for(let y=0;y<h;y++){let a=0,c=0;const o=y*w;for(let x=-r;x<=r;x++){a+=g[o+Math.min(w-1,Math.max(0,x))];c++;}for(let x=0;x<w;x++){t[o+x]=a/c;a+=g[o+Math.min(w-1,x+r+1)]-g[o+Math.max(0,x-r)];}}
     for(let x=0;x<w;x++){let a=0,c=0;for(let y=-r;y<=r;y++){a+=t[Math.min(h-1,Math.max(0,y))*w+x];c++;}for(let y=0;y<h;y++){g[y*w+x]=a/c;a+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x];}}}}
 function loadHeightmap(){try{const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data,g=new Float32Array(c.width*c.height);
-    for(let i=0;i<g.length;i++)g[i]=d[i*4]/255;blur(g,c.width,c.height,Math.max(2,Math.round(c.width/170)),3);hmGrid={w:c.width,h:c.height,d:g};buildTerrain();buildLevels();}catch(e){hmGrid=null;}};im.onerror=()=>{};im.src="mountain/heightmap.png";}catch(e){}}
+    for(let i=0;i<g.length;i++)g[i]=d[i*4]/255;blur(g,c.width,c.height,Math.max(2,Math.round(c.width/170)),3);for(let i=0;i<g.length;i++)g[i]=Math.pow(g[i],0.62);hmGrid={w:c.width,h:c.height,d:g};buildTerrain();buildLevels();}catch(e){hmGrid=null;}};im.onerror=()=>{};im.src="mountain/heightmap.png";}catch(e){}}
 
 const M=SB.mountain={on:false,
   init(c){ctx=c;scene=new T.Scene();scene.background=new T.Color(0x8fbfe8);scene.fog=new T.Fog(0x8fbfe8,260,520);
