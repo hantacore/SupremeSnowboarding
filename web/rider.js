@@ -343,17 +343,18 @@ function make(THREE,key,boardKey){
     const q4=new THREE.Quaternion(),q5=new THREE.Quaternion(),m4=new THREE.Matrix4(),v3=new THREE.Vector3(),v4=new THREE.Vector3(),bq0=new THREE.Quaternion(),bp0=new THREE.Vector3(),bq1=new THREE.Quaternion(),bp1=new THREE.Vector3(),SN=new Float32Array(out.length);
     // pose de la planche portee : tenue par le milieu de la tranche, le long de la jambe, quasi verticale, pointe en haut (repere du maillage : metres, -Z = avant)
     function carryBoard(J,outP,outQ){
-      const wx=J[24]*0.01,wy=J[26]*0.01+lift,wz=J[25]*0.01,t=0.3;   // poignet droit (os 8) en repere maillage
-      v3.set(0,Math.cos(t),Math.sin(t));   /* planche tenue a la verticale (bras le long du corps), pointe en haut legerement vers l'avant */v4.set(-1,0,0);const z=new THREE.Vector3().crossVectors(v3,v4);
+      const wx=J[24]*0.01,wy=J[26]*0.01+lift,wz=J[25]*0.01,t=0.5;   // poignet droit (os 8) en repere maillage
+      /* planche portee devant le ventre, a l'horizontale, inclinee (une extremite plus haute), dessus vers l'avant, tenue par le milieu de la tranche */
+      v3.set(Math.cos(t),Math.sin(t),0);v4.set(0,0,-1);const z=new THREE.Vector3().crossVectors(v3,v4);
       m4.makeBasis(v3,v4,z);outQ.setFromRotationMatrix(m4);
-      outP.set(wx-0.035,wy-0.02,wz);}
+      outP.set(wx*0.35,wy+0.06,wz-0.16);}
     anim.root=root;anim.wk={Lg:Lg};anim.stand=function(){mesh.position.y=topY-0.01;if(board){board.quaternion.identity();board.position.set(0,0,0);}};anim.wkCycle=function(){if(!wkOk)wkInit();const C=window.SB&&SB.WALKC;return (C?C.stride*0.75:2*0.36/0.6)*Math.min(Lg.T[0],Lg.T[1])/100;};
     // puppet(o) : o.tau (0 = en position de glisse, 1 = a pied avec la planche sous le bras ; entre les deux : sequence de (de)chaussage), o.ph (phase de marche), o.amp, o.mix + o.from (fondu depuis une pose de clips)
     anim.puppet=function(o){
       if(!wkOk)wkInit();
       const tau=o.tau==null?1:o.tau,ph=o.ph||0,amp=o.amp||0;
       let P;
-      const A=baseP(),C=crouchP(Math.sin(tau*60)),Wk=walkC(ph,amp,1);
+      const A=baseP(),C=crouchP(Math.sin(tau*60)),Wk0=walkC(ph,amp,1),rl=1-Math.min(1,amp*4),Wk=Object.assign({},Wk0,{pel:[Wk0.pel[0],Wk0.pel[1],Wk0.pel[2]-rl*0.075*Math.min(Lg.T[0],Lg.T[1])],ps:Wk0.ps+rl*0.1});   /* a l'arret : genoux flechis, buste legerement penche (pose detendue) */
       const k1=seg(tau,0,0.22),k2=seg(tau,0.5,0.9);
       if(tau<0.5)P=lerpP(A,C,k1);else P=lerpP(C,Wk,k2);
       if(tau<0.5&&tau>0.22){}   // accroupi : les mains s'affairent sur les fixations (petites oscillations)
