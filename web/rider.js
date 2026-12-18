@@ -344,10 +344,10 @@ function make(THREE,key,boardKey){
     // pose de la planche portee : tenue par le milieu de la tranche, le long de la jambe, quasi verticale, pointe en haut (repere du maillage : metres, -Z = avant)
     function carryBoard(J,outP,outQ){
       const wx=J[24]*0.01,wy=J[26]*0.01+lift,wz=J[25]*0.01,t=0.5;   // poignet droit (os 8) en repere maillage
-      /* planche portee devant le ventre, a l'horizontale, inclinee (une extremite plus haute), dessus vers l'avant, tenue par le milieu de la tranche */
-      v3.set(Math.cos(t),Math.sin(t),0);v4.set(0,0,-1);const z=new THREE.Vector3().crossVectors(v3,v4);
+      /* planche portee le long du corps, sur la tranche, cote droit, pointe en haut vers l'avant (~30 deg), queue basse vers l'arriere, tenue par le milieu */
+      v3.set(0,Math.sin(t),Math.cos(t));v4.set(-1,0,0);const z=new THREE.Vector3().crossVectors(v3,v4);
       m4.makeBasis(v3,v4,z);outQ.setFromRotationMatrix(m4);
-      outP.set(wx*0.35,wy+0.06,wz-0.16);}
+      outP.set(wx-0.035,wy+0.03,wz);}
     anim.root=root;anim.wk={Lg:Lg};anim.stand=function(){mesh.position.y=topY-0.01;if(board){board.quaternion.identity();board.position.set(0,0,0);}};anim.wkCycle=function(){if(!wkOk)wkInit();const C=window.SB&&SB.WALKC;return (C?C.stride*0.75:2*0.36/0.6)*Math.min(Lg.T[0],Lg.T[1])/100;};
     // puppet(o) : o.tau (0 = en position de glisse, 1 = a pied avec la planche sous le bras ; entre les deux : sequence de (de)chaussage), o.ph (phase de marche), o.amp, o.mix + o.from (fondu depuis une pose de clips)
     anim.puppet=function(o){
