@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v69 (18/12/2026)
+- Massif : forme de cone (58 %) melangee a la heightmap (42 %) : relief nettement plus doux, garde les aretes et couloirs de l'image ; hauteur 60.
+
 ## v68 (18/12/2026)
 - Massif : relief moins contraste (courbe de hauteur ^0,62 : vallees moins creusees, sommets conserves) ; la neige descend presque jusqu'au pied des pentes (l'herbe ne subsiste que sur la bordure exterieure) et n'est plus teintee de vert.
 

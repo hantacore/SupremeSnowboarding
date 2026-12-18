@@ -6,7 +6,7 @@
 "use strict";
 const SB=window.SB=window.SB||{levels:{}},T=window.THREE;
 if(!T)return;
-const R=100,HT=50,RAD=Math.PI/180;
+const R=100,HT=60,RAD=Math.PI/180;
 /* emplacement de chaque depart : angle (deg, 0 = +z, sens horaire vu du dessus), rayon de depart/arrivee en fraction du rayon du massif, couleur du balisage */
 const PLACE={
   alpine_easy:{a:20,r0:.16,r1:.66,c:0x2fc45a},alpine_medium:{a:62,r0:.16,r1:.68,c:0x3a8dff},alpine_hard:{a:104,r0:.15,r1:.70,c:0xe23b3b},
@@ -31,7 +31,9 @@ function hCone(x,z){const r=Math.hypot(x,z)/R;if(r>=1.2)return 0;
 function hMap(x,z){const u=(x/R+1.2)/2.4,v=(z/R+1.2)/2.4;if(u<0||v<0||u>1||v>1)return 0;
   const g=hmGrid,fx=u*(g.w-1),fy=v*(g.h-1),i=Math.min(g.w-2,Math.floor(fx)),j=Math.min(g.h-2,Math.floor(fy)),a=fx-i,b=fy-j,d=g.d;
   return HT*((d[j*g.w+i]*(1-a)+d[j*g.w+i+1]*a)*(1-b)+(d[(j+1)*g.w+i]*(1-a)+d[(j+1)*g.w+i+1]*a)*b);}
-const H=(x,z)=>hmGrid?hMap(x,z):hCone(x,z);
+/* avec une heightmap : forme de cone (KC) + arêtes de l'image (1-KC) */
+const KC=0.42,coneS=(x,z)=>HT*Math.pow(Math.max(0,1-Math.hypot(x,z)/(R*1.05)),1.2);
+const H=(x,z)=>hmGrid?KC*coneS(x,z)+(1-KC)*hMap(x,z):hCone(x,z);
 const surf=(a,r)=>{const x=Math.sin(a*RAD)*r*R,z=Math.cos(a*RAD)*r*R;return new T.Vector3(x,H(x,z),z);};
 
 /* traces des pistes sur le massif : points (x,z) + hauteur lissee ; le relief est creuse/aplani le long de la trace (couloir) et autour des departs sans trace */
