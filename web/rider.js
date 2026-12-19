@@ -334,7 +334,7 @@ function make(THREE,key,boardKey){
       for(let k=0;k<2;k++){const Lr=0.985*Lg.T[k],hip=Lg.hip[k],dl=ft[k][0]-hip[0],df=ft[k][1]-hip[1],hz=Math.sqrt(Math.max(1,Lr*Lr-dl*dl-df*df));pu0=Math.min(pu0,ft[k][2]-hip[2]+hz);}
       const sy=-0.3*Math.cos(2*Math.PI*ph),hy=0.15*Math.cos(2*Math.PI*ph),pel=[0,0,pu0-0.04*T],wr=[null,null];
       for(let k=0;k<2;k++){const sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),out=k?-1:1,phi=(k?1:-1)*0.85*Math.cos(2*Math.PI*ph)-0.1,el=add3(sh,mul3(armDir(phi,out),Lg.ua[k])),w=add3(el,mul3(armDir(phi+1.45,out),Lg.fa[k]));wr[k]=w;}
-      if(carry>0){const k=CARRY_K,out=k?-1:1,sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),el=add3(sh,mul3(armDir(0.1,out),Lg.ua[k])),w=add3(el,mul3(armDir(0.1+1.05,out),Lg.fa[k]));wr[k]=lerp3(wr[k],w,carry);}
+      if(carry>0){const k=CARRY_K,out=k?-1:1,sh=add3(pel,ryaw(rotP(Lg.sh[k],ps),sy)),el=add3(sh,mul3(armDir(-0.15,out),Lg.ua[k])),w=add3(el,mul3(armDir(-0.15+1.6,out),Lg.fa[k]));wr[k]=lerp3(wr[k],w,carry);}   /* coude fléchi : avant-bras sous la planche */
       return {pel,ps,ft,fp,wr,sy,hy};
     }
     // pose de repos du squelette (pose "base") et position de reference des poignets
@@ -358,8 +358,9 @@ function make(THREE,key,boardKey){
       const J=toJ(P);XM.set(J);rg.fo=[Rx(-P.fp[0]),Rx(-P.fp[1])];rg.apply();rg.fo=null;return J;}
     const q4=new THREE.Quaternion(),q5=new THREE.Quaternion(),m4=new THREE.Matrix4(),v3=new THREE.Vector3(),v4=new THREE.Vector3(),bq0=new THREE.Quaternion(),bp0=new THREE.Vector3(),bq1=new THREE.Quaternion(),bp1=new THREE.Vector3(),SN=new Float32Array(out.length);
     // pose de la planche portee : tenue par le milieu de la tranche, le long de la jambe, quasi verticale, pointe en haut (repere du maillage : metres, -Z = avant)
+    let runK=0;
     function carryBoard(J,outP,outQ){
-      const O=CARRY_K?24:21,sg=CARRY_K?-1:1,wx=J[O]*0.01,wy=J[O+2]*0.01+lift,wz=J[O+1]*0.01,t=Math.PI/4;   // poignet porteur (os 8 droit / os 7 gauche) en repere maillage
+      const O=CARRY_K?24:21,sg=CARRY_K?-1:1,wx=J[O]*0.01,wy=J[O+2]*0.01+lift,wz=J[O+1]*0.01,t=Math.PI/4*(1-runK);   /* en course : planche a l'horizontale, calee sous le bras, main au centre */   // poignet porteur (os 8 droit / os 7 gauche) en repere maillage
       /* planche portee le long du corps, sur la tranche, main gauche : extremite haute (a 35 % de la prise) vers l'ARRIERE, extremite basse vers l'avant, -45 deg par rapport a l'horizontale du sol */
       v3.set(0,Math.sin(t),-Math.cos(t));
       /* l'inclinaison est mesuree par rapport a l'horizontale du MONDE (le personnage penche avec la pente) */
@@ -367,7 +368,7 @@ function make(THREE,key,boardKey){
        if(fw.lengthSq()>1e-4){fw.normalize();v3.set(-fw.x*Math.cos(t),Math.sin(t),-fw.z*Math.cos(t)).applyQuaternion(qw.invert());}}
       v4.set(sg,0,0);v4.addScaledVector(v3,-v4.dot(v3)).normalize();const z=new THREE.Vector3().crossVectors(v3,v4);
       m4.makeBasis(v3,v4,z);outQ.setFromRotationMatrix(m4);
-      outP.set(wx+sg*0.035,wy+0.03-0.222*v3.y,wz-0.222*v3.z);}   /* centre de la planche inchange ; elle pivote de 45 deg autour de lui (t = 0.5 + pi/4) */   /* prise decalee vers l'extremite haute : partie courte en haut vers l'avant, partie longue en bas vers l'arriere */
+      outP.set(wx+sg*0.035,wy+0.03-0.222*(1-runK)*v3.y,wz-0.222*(1-runK)*v3.z);}   /* centre de la planche inchange ; elle pivote de 45 deg autour de lui (t = 0.5 + pi/4) */   /* prise decalee vers l'extremite haute : partie courte en haut vers l'avant, partie longue en bas vers l'arriere */
     anim.root=root;anim.wk={Lg:Lg};anim.stand=function(){mesh.position.y=topY-0.01;if(board){board.quaternion.identity();board.position.set(0,0,0);}};anim.wkCycle=function(){if(!wkOk)wkInit();const C=window.SB&&SB.WALKC;return (C?C.stride*0.75:2*0.36/0.6)*Math.min(Lg.T[0],Lg.T[1])/100;};
     // puppet(o) : o.tau (0 = en position de glisse, 1 = a pied avec la planche sous le bras ; entre les deux : sequence de (de)chaussage), o.ph (phase de marche), o.amp, o.mix + o.from (fondu depuis une pose de clips)
     anim.puppet=function(o){
@@ -376,7 +377,7 @@ function make(THREE,key,boardKey){
       let P;
       const A=baseP(),C=crouchP(Math.sin(tau*60)),Wk0=walkC(ph,amp,1),rl=1-Math.min(1,amp*4),Tm=Math.min(Lg.T[0],Lg.T[1]),
         Wk1=Object.assign({},Wk0,{pel:[Wk0.pel[0],Wk0.pel[1],Wk0.pel[2]-rl*0.11*Tm],ps:Wk0.ps+rl*0.1,kn:0,ft:Wk0.ft.map((f,k)=>[f[0]+(Lg.hip[k][0]>0?1:-1)*rl*0.1*Tm,f[1],f[2]])}),   /* a l'arret : jambes ecartees, genoux flechis et arques, buste legerement penche (pose detendue) */
-        rb=Math.max(0,Math.min(1,o.run||0)),Wk=rb>0.001?(()=>{const Rn=runP(ph,1);return Object.assign(lerpP(Wk1,Rn,rb),{kn:0.3*rb});})():Wk1;
+        rb=Math.max(0,Math.min(1,o.run||0)),rk=(runK=rb,0),Wk=rb>0.001?(()=>{const Rn=runP(ph,1);return Object.assign(lerpP(Wk1,Rn,rb),{kn:0.3*rb});})():Wk1;
       const k1=seg(tau,0,0.22),k2=seg(tau,0.5,0.9);
       if(tau<0.5)P=lerpP(A,C,k1);else P=lerpP(C,Wk,k2);P.kn=tau<0.5?0:(Wk.kn||0)*k2;
       {const ck=seg(tau,0.6,1);if(ck>0)P=Object.assign({},P,{ps:P.ps+ck*0.1,hp:ck*0.18});}   /* planche sous le bras : dos legerement vote, tete inclinee vers l'avant */
