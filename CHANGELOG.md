@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v85 (2026-12-19)
+- Pose a pied a l'arret : genoux plus arques vers l'exterieur ; on garde les jambes legerement ecartees et les genoux fleche.
+
 ## v84 (2026-12-19)
 - Marche : la planche passe dans la main droite (symetrique de la v83, meme orientation : extremite haute vers l'arriere, -45 deg).
 - Pose a pied a l'arret : jambes ecartees, genoux flechis et arques vers l'exterieur, buste legerement penche ; s'efface des que la marche demarre.

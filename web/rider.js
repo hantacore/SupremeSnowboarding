@@ -375,7 +375,7 @@ function make(THREE,key,boardKey){
       const tau=o.tau==null?1:o.tau,ph=o.ph||0,amp=o.amp||0;
       let P;
       const A=baseP(),C=crouchP(Math.sin(tau*60)),Wk0=walkC(ph,amp,1),rl=1-Math.min(1,amp*4),Tm=Math.min(Lg.T[0],Lg.T[1]),
-        Wk1=Object.assign({},Wk0,{pel:[Wk0.pel[0],Wk0.pel[1],Wk0.pel[2]-rl*0.11*Tm],ps:Wk0.ps+rl*0.1,kn:rl*0.8,ft:Wk0.ft.map((f,k)=>[f[0]+(Lg.hip[k][0]>0?1:-1)*rl*0.1*Tm,f[1],f[2]])}),   /* a l'arret : jambes ecartees, genoux flechis et arques, buste legerement penche (pose detendue) */
+        Wk1=Object.assign({},Wk0,{pel:[Wk0.pel[0],Wk0.pel[1],Wk0.pel[2]-rl*0.11*Tm],ps:Wk0.ps+rl*0.1,kn:0,ft:Wk0.ft.map((f,k)=>[f[0]+(Lg.hip[k][0]>0?1:-1)*rl*0.1*Tm,f[1],f[2]])}),   /* a l'arret : jambes ecartees, genoux flechis et arques, buste legerement penche (pose detendue) */
         rb=Math.max(0,Math.min(1,o.run||0)),Wk=rb>0.001?(()=>{const Rn=runP(ph,1);return Object.assign(lerpP(Wk1,Rn,rb),{kn:0.3*rb});})():Wk1;
       const k1=seg(tau,0,0.22),k2=seg(tau,0.5,0.9);
       if(tau<0.5)P=lerpP(A,C,k1);else P=lerpP(C,Wk,k2);P.kn=tau<0.5?0:(Wk.kn||0)*k2;
