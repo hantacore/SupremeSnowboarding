@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v97 (2026-12-19)
+- Vitesse : le frottement fluide au sol est multiplie par `SB_PHYS.joueur.fluidSol` (reglage, 2 par defaut). Avec la formule brute du DLL on atteignait ~220 km/h sur les pentes de Forest Facile (22 degres en moyenne, jusqu'a 39) alors que les rivaux d'origine y tiennent ~87 km/h de moyenne. A 2, la vitesse limite sur la pente moyenne est ~85 km/h, ~130 km/h sur les passages a 32 degres. Mesure : l'affichage du jeu d'origine est bien |v| x 3,6 (meme unite que le proto). Cause exacte de l'ecart avec le DLL encore inconnue (constante de traînee au sol non retrouvee, `binary_map_scale` 0,25 non applique, `squat_speed_limit` ignore) : a affiner avec une vitesse de reference du jeu d'origine.
+
 ## v96 (2026-12-19)
 - Course : arquage des genoux retiré (genoux dans l'axe, comme la marche).
 
