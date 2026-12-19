@@ -821,9 +821,10 @@ function step(dt){
     S.pushCd=Math.max(0,(S.pushCd||0)-dt);
     {// poussee a l'arret : "haut" = coups de baton / de jambe successifs (un coup par cycle de l'animation start_push), plus forts dans le sens de la pente (jusqu'a 50 km/h), nuls en montee
       const fwd=S.v.dot(hd),lim=PUSH_FLAT+(PUSH_MAX-PUSH_FLAT)*clamp(-hd.y/0.12,0,1);
-      S.pushing=!!(push&&S.fall<=0&&fwd<lim&&!brake&&S.dwn<0.3);
+      S.pushing=RG?!!(push&&S.fall<=0&&S.v.length()<PB.startVitesse&&!brake):!!(push&&S.fall<=0&&fwd<lim&&!brake&&S.dwn<0.3);   /* PHYS : FUN_10095f40, etat 1 -> 10 si vitesse < start_push_speed_limit (9,7 m/s), bouton de poussee, frein relache */
+      if(RG){if(S.pushing){S.pushT=(S.pushT||0)+dt;if(S.pushT>=PB.startDelai){S.pushT=0;S.v.addScaledVector(hd,PB.startImpulsion);S.kickT=0.25;}}else S.pushT=0;}   /* etat 10 : apres 0,5 s, impulsion de start_push_impulse_speed (5,5 m/s) le long du cap, puis retour a l'etat 1 (la poussee se relance tant que le bouton est tenu) */
       if(S.pushing){S.pushPh=(S.pushPh==null?0.3:S.pushPh)+dt/PUSH_PERIOD;
-        if(S.pushPh>=PUSH_AT&&!S.pushHit){S.pushHit=true;const slope=clamp(-hd.y*4,0,0.6),up=clamp(1-hd.y*7,0,1);S.v.addScaledVector(hd,Math.min(PUSH_KICK*(1+slope)*up,Math.max(0,lim-fwd)+0.4));S.kickT=0.25;}
+        if(!RG&&S.pushPh>=PUSH_AT&&!S.pushHit){S.pushHit=true;const slope=clamp(-hd.y*4,0,0.6),up=clamp(1-hd.y*7,0,1);S.v.addScaledVector(hd,Math.min(PUSH_KICK*(1+slope)*up,Math.max(0,lim-fwd)+0.4));S.kickT=0.25;}
         if(S.pushPh>=1){S.pushPh-=1;S.pushHit=false;}}
       else{S.pushPh=null;S.pushHit=false;}
       if(hd.y>0.03&&fwd>0)S.v.addScaledVector(hd,-clamp(hd.y/0.1,0,1)*PB.montee*dt);   // en montee, la gravite ralentit beaucoup plus

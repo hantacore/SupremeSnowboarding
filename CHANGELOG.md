@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v103 (2026-12-19)
+- Poussee a l'arret alignee sur le DLL (mode PHYS) : `start_push_speed_limit` vaut 9,7 m/s et `start_push_impulse_speed` 5,5 m/s dans plrgencnf.txt (2,5 et 4,5 ne sont que les valeurs par defaut du constructeur). Une poussee = +5,5 m/s le long du cap, 0,5 s apres le debut, repetee tant que le bouton est tenu et que la vitesse < 9,7 m/s. Plus de plafond 5,5 m/s a plat / 50 km/h en pente, plus de modulation par la pente, plus de coupure par le joystick bas. Le mode classique garde l'ancienne poussee.
+- docs/REVERSE_ENGINEERING.md : nouvelle section 9.7 (resume de toutes les decouvertes physiques v96-v103) et correction de la ligne « terrain bilineaire » (le DLL fait du Catmull-Rom).
+
 ## v102 (2026-12-19)
 - Prise laterale : le facteur materiau est maintenant celui du DLL. FUN_1009bdc0 melange `direction_friction_factor` des deux materiaux de la case (poids de Material_Map) ; il multiplie la force laterale. Les niveaux le lisaient deja (level.json ground.mats[2]) mais le proto l'ignorait et utilisait un facteur neige/glace maison (`gripNeige`, `gripGlace`, retires du mode PHYS). Valeurs : neige 1,2 ; poudreuse 1,2 ; glace 0,3 ; roche 2 ; asphalte 1,8 ; beton 0,7 (table de secours dans physique.js, 3e valeur).
 - Accroupi : `squat_speed_limit` (12 m/s) est enfin utilise. Dans FUN_10095f40 (etat « glisse »), l'indicateur d'accroupi (this+0x38) est recalcule a chaque pas : bouton accroupi tenu, frein relache, vitesse > 12 m/s. Il agit sans lissage sur la traînee fluide (x0,5) et la direction (x0,4). Le proto utilisait un seuil de 5 m/s et un lissage de 1/8 s (qui reste pour la pose seulement). Pilote auto accroupi sur Forest Facile : 130 km/h maxi, 86 km/h de moyenne (rivaux d'origine : 87).

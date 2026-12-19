@@ -156,7 +156,10 @@ window.SB_PHYS = {
     accroupiVitesse: 12,        //   vitesse (m/s) a partir de laquelle elle est complete
     glissement: 0,              // [reglage] part de la vitesse laterale perdue en derapant qui est rendue en vitesse vers l'avant. 0 = comme le DLL (la force laterale ne fait que s'opposer au derapage, rien n'est rendu). L'ancienne valeur 0,65 injectait de l'energie : ~213 km/h au lieu de ~115 km/h sur Forest Facile.
     montee: 0,                // [reglage] deceleration supplementaire en montee
-    pousseeCoup: 3.1,           // [reglage] gain de vitesse a chaque coup de baton / de jambe a l'arret (m/s)
+    startVitesse: 9.7,          // [config] start_push_speed_limit : en dessous de cette vitesse (m/s) le bouton de poussee lance une poussee (mode PHYS)
+    startImpulsion: 5.5,        // [config] start_push_impulse_speed : gain de vitesse de chaque poussee (m/s) (mode PHYS)
+    startDelai: 0.5,            // [DLL] delai (s) entre le debut de la poussee et l'impulsion (FUN_10095f40, etat 10)
+    pousseeCoup: 3.1,           // [reglage] (mode classique seulement) gain de vitesse a chaque coup de baton / de jambe a l'arret (m/s)
     pousseePeriode: 0.85,       // [reglage] duree d'un cycle de poussee (s)
     pousseeInstant: 0.55,       // [reglage] instant du coup dans le cycle (0 a 1)
     pousseePlat: 5.5,           // [reglage] vitesse maximale atteignable en poussant a plat (m/s)

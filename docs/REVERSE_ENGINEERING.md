@@ -243,7 +243,7 @@ Forces (per sub-step, as accelerations; `m` = mass 50):
 - **Air control**: `board_dir_scale_air`, `updown_dir_scale` torques around board axes; `spin_scale`, `flip_scale`.
 - **Rock fall**: if speed > `rock_fall_speed_limit` in a rock zone, impulse `−rock_fall_speed_factor · m · v`, limited by `fall_impulse_limit`.
 - **Collisions**: swept oriented-box vs collision primitives each sub-step; impulse `((v·n) − 0.5) · m · (−1.1)` along the normal (≈10% bounce), penetration pushed out by 0.2×depth, last impulse stored (`+0x414`) for camera/animation. Upward normals on snow are handled by the heightmap instead.
-- **Terrain**: bilinear heightmap sample × scale; slope normal from finite differences.
+- **Terrain**: **Catmull-Rom bicubic** interpolation of the heightmap (`FUN_100c8e30` returns the height; `FUN_100ca9f0` returns height plus the analytic gradient, used for the slope normal). Height and slope are continuous across cells. The grid spacing is `height_map_pixel_size`; see 9.7 for `binary_map_scale`.
 
 ### 9.5 Jump / controller states **[decompiled]**
 Controller states: 1 normal, 2/0xb fall/tumble, 3 jump charge, 4 tap-jump release, 5/6 in air, 7/8/9 landing, 10 start push. Jump charge: `magnitude = (1 − init)·min(1, t / jump_max_load_time) + init` with `init = jump_init_magnitude_factor` (0.4); the impulse is `max_jump_impulse / mass · magnitude` (= 5 m/s × magnitude). Start push: impulse `start_push_impulse_speed` when speed < `start_push_speed_limit` (sign flipped in goofy stance). `stance_change_speed_limit 0.5` + `stance_min_change_time 1.3 s` control switch-stance turns (clip `stance_simple` plays during the flip).
@@ -252,6 +252,33 @@ Controller states: 1 normal, 2/0xb fall/tumble, 3 jump charge, 4 tap-jump releas
 - A pure point-mass model with `μ·g·cosθ` Coulomb friction already gets close; the linear (not quadratic) fluid drag is what makes real speeds higher (terminal speed on a 20° slope ≈ 40 m/s).
 - Turning needs the oriented body (yaw torque + lateral grip), not a direct heading law.
 - Validate against the original replays (`replays/*.dat`) — not decoded yet.
+
+### 9.7 Findings from the speed investigation (proto v96–v103) **[decompiled]**
+All addresses refer to `Supreme_Game.dll` (Ghidra decompile of `FUN_10098360`, the rigid-body step, and `FUN_10095f40`, the player state machine).
+
+**Units.** HUD speed = |v| × 3.6 (`sprintf("%3.3dkm/h")` near `0x10045d66`), same unit as the port. Game y axis is down (gravity +9.81 along +y).
+
+**Ground forces** (when not in the fall state, `FUN_10098360` ~lines 760-830): Coulomb coefficient `= Board.norm_friction_scale · normal_friction_coeff (0.075) · material.friction_factor`, later × mass × 9.81; fluid coefficient `= fluid_friction_coeff (3) · material.fluid_friction_factor`, × `squat_fluid_friction_factor` (0.5) when the squat flag is set. Force `= −fluid·v − Coulomb·v̂`. The fluid term is not divided by the mass in the force, so the deceleration is `fluid/m · v` = 0.06 /s at 50 kg. Forces are integrated linearly into the momentum (`FUN_100158b0`). `FUN_100162a0` clamps angular momentum, not speed.
+
+**Material mixing.** `FUN_1009be00 / 1009bde0 / 1009bdc0` blend the two materials of a cell (weights `w`, `1−w`, from `Material_Map.bin`): field `+0x20` friction_factor (Coulomb), `+0x24` fluid_friction_factor (drag), `+0x28` **direction_friction_factor (lateral grip)**. Typical direction factors: snow 1.2 (Snow01 1.0), powder 1.2, ice 0.3, ice01 0.7, rock 2, asphalt 1.8, grass 1.4, concrete 0.7, river 0.5.
+
+**Lateral grip** (same function, ~lines 840-870): force `= −(0.5·sin(cant) + 0.5) · board_friction_scale (3.3) · c(v) · mass · v_lateral · Board.dir_friction_scale · directionFriction(material)`. `c(v)` (`FUN_1009bc40`) is a clamped linear function of the speed, parameters built by `FUN_100d2f00` from `canting_damping_start_speed`, `canting_damping_end_speed` and `max_canting_damping` (17 → 1, 60 → 0.15). `this+0x238` is the mass (momentum = `0x238` × v in `FUN_1009dda0`), so the grip is a plain rate in 1/s. There is no minimum grip and no separate "snow" factor. The AI rigid bodies have an extra ×1.5 (`this+0x428`, written at AI creation, `FUN_100887e0` call site); the human player keeps 1.0. The force only opposes the sideways velocity: nothing is converted into forward speed (the port's old `glissement` term, 0.65, injected energy and produced 213-220 km/h).
+
+**Reference-speed relaxation** (top-speed limiter). At every 10 ms step, when not in the fall state (`FUN_10096ca0`) and descending, the momentum is renormalised (`FUN_100161f0`) to `m · ((1−f)·|v| + f·R)` with `R = reference_speed (20 m/s; 16 on half-pipes) · Board.speed_compensation_scale (+0x3c)` and `f = reference_speed_factor (0.001; 0.002 half-pipe)`, i.e. `|v| ← |v| − f(|v|−R)` per step (≈ 0.1 /s·(v−20) extra drag). `R` is modulated by `FUN_100843a0`: `R = reference − (1−x)·max_slowdown` with `handicap_cnf` (`max_slowdown_human 5`, `ai 13`, `goal_dist_diff_max_meters 60`), a rubber band on the distance to the leader (not ported; the port keeps R = 20).
+
+**Board object.** `Board` (`this+0xb4` of the player, 0x4c bytes, `FUN_1007bb30` / `FUN_1007bbb0`) stores `norm_friction_scale`, `dir_friction_scale` and `speed_compesation_scale` at `+0x34/+0x38/+0x3c`; the rigid body reads them (Coulomb, lateral grip, reference speed). The earlier statement that they are "read then discarded" is wrong. All 13 boards have 1.0, so the board has no numerical effect.
+
+**Squat (`squat_speed_limit` 12, `squat_control_factor` 0.4, `squat_fluid_friction_factor` 0.5).** `FUN_10095f40`, state 1: the squat flag `this+0x38` is reset to 0 at every step, then set to 1 if the squat button is held, the other button `param_2[4]` (brake) is not, and the speed (`rigid+0x394`) exceeds `squat_speed_limit`. The flag acts instantly (no smoothing) on the fluid drag (×0.5) and on the steering input (×0.4). Load-time assertion: `squat_speed_limit > start_push_speed_limit` (12 > 9.7).
+
+**Start push (`start_push_speed_limit` 9.7, `start_push_impulse_speed` 5.5).** The default literals in the constructor are 2.5 and 4.5, but `plrgencnf.txt` overrides them: **9.7 and 5.5**. State 1 → 10 when the speed is below 9.7 m/s, the push button `param_2[5]` is held, the brake `param_2[4]` is not, and the player is not airborne (`FUN_1009be20` false). In state 10, once the animation has reached the state (`this+0x1b0` matches) and the state timer `this+0x10` (+0.01 per step, reset at each state change) exceeds **0.5 s**, the state returns to 1 and `FUN_1009dda0(5.5)` adds a momentum impulse `mass · 5.5` along the body heading (`this+0x3a8..0x3b0`); the impulse is multiplied by `_DAT_1016402c = −1.0` when the fakie flag `this+0x39` is set. Pushes therefore repeat about every 0.5 s while the button stays held and the speed stays below 9.7 m/s, each adding 5.5 m/s (so the speed can reach ~15 m/s). There is no slope or uphill scaling. `push_min_time` (0.8, `+0x3c`) has no reader that I could find.
+
+**`binary_map_scale`** (level `Resource_Config.txt`). Read in `FUN_100bbdd0` (`+0x60`) and copied by `FUN_100bc5c0`. The only `.bin` loader that accepts a factor, `FUN_100cad20(this, file, spacing, scale, smoothing)` (`height = scale · stored`, optional smoothing, `invSpacing = 1/spacing`), has no caller in the DLL (no `call`, no function pointer). Values: 0.25 Alpine/Village tracks (spacing 4), 1 Forest tracks and SPECIAL (spacing 4), 2 half-pipes (0.5), 0.5 ramps/Practice (2), 1 Alpine half-pipe (1): it is 1/spacing everywhere except Forest/SPECIAL. Cross-check: in both Alpine (0.25) and Forest (1) the objects of `Object_Data.txt` follow the raw heightmap with a regression slope of 0.9-1.0, so the effective vertical scale is 1. Conclusion: a legacy field with no effect. Levels are genuinely steep (Forest Easy 982 m drop over 2396 m, mean 22°, up to 39°).
+
+**`height_map_delta_file` / `height_map_range` / `profile_map_*`.** Config fields `+0x74` (profile range), `+0x90` (height range), `+0x9c` (delta file) exist; `FUN_100ba650` (editor-side) loads `height_delta.bin` and subtracts it from the heightmap (`h −= delta`). The shipped `height_delta.bin` of the levels checked is empty.
+
+**Measured behaviour of the port after these changes** (auto-pilot following the level path, Forest Easy, no tuck): max grounded speed 111 km/h, mean 80 km/h; tucked: 130 km/h max, 86 km/h mean. The original AI averages 87 km/h (from `AI_Times_Config`). Theoretical terminal speed with the relaxation: `s = (g(sinθ − μcosθ) + 2)/0.16` ≈ 31 m/s (112 km/h) at 22°, 41 m/s at 32°, 47 m/s at 39°.
+
+**Still unknown.** Source of `push_min_time`; exact meaning of `this+0x394` vs `this+0x398` (two speed values; the port uses |v|); handicap rubber-band at runtime; AI/replay record layouts (`AI_Path_*.dat`, `Replay_*.dat`); half-pipe-specific friction path.
 
 ## 10. Animation system
 
@@ -278,7 +305,7 @@ No key-binding config file exists in the data; only `control_device` (keyboard/j
 ## 13. Open questions
 
 1. Trigger of the `_tilt` turn variants and of `turn_hispd_*` clips (not referenced by the config, so probably unused).
-2. Exact inertia tensor and contact-point forces (full rigid-body fidelity); exact speed curve use in the air.
+2. Exact inertia tensor and contact-point forces (full rigid-body fidelity); exact speed curve use in the air. The `push_min_time` reader and the two speed values `rigid+0x394/0x398` are still unidentified (see 9.7).
 3. Replays `*.dat` format; sound file layout; menu `.vue` templates.
 4. Exact `cube.HX` skybox mapping; light attenuation formula.
 5. Forest heightmaps absent from the dump (levels not playable); Village/Practice material maps not provided.
