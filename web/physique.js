@@ -93,6 +93,7 @@ window.SB_PHYS = {
   /* ---------- Mode PHYS (bouton PHYS) : modele proche du jeu d'origine ---------- */
   phys: {
     pas: 0.01,                  // [DLL] pas de calcul fixe (s) : le jeu d'origine tourne a 100 Hz
+    rampeClavier: 0.03,         // [DLL] Input::Update du clavier (Supreme.exe 0x40e1f0) : la direction approche la cible de 0,03 par pas de 10 ms (0,33 s pour aller de 0 a 1)
     rampeDirection: 0.1,        // [reglage] vitesse max de variation de la direction par pas (0 a 1) ; la vraie valeur de la DLL n'est pas encore lue
     rampeBas: 1.2,              // [reglage] la rampe est (1 + ceci) fois plus rapide quand on tire vers le bas
     inclinaisonCible: 0.65,     // [DLL] FUN_1009d760 : melange direction -> angle de la planche ; angle = atan2(k, 1-k), k = 0,65 x direction

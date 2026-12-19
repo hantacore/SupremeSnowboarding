@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v107 (2026-12-19)
+- Direction au clavier : la rampe d'entree vient du vrai code (Input::Update du clavier, Supreme.exe 0x40e1f0) : la direction approche la cible de 0,03 par pas de 10 ms (0,33 s pour 0 -> 1), sans dependance au bas. Manette et tactile gardent l'ancienne rampe (0,1). Reglage `rampeClavier` dans physique.js.
+- Docs : section 9.10 (classe d'entree clavier du jeu d'origine).
+
 ## v106 (2026-12-19)
 - Virage : le regulateur de couple de la DLL (turning_factor x masse x direction x courbe de vitesse, accumulateur x0,95, inertie masse/12) etait deja porte ; il continue maintenant de s'appliquer en l'air tant que la hauteur au-dessus du sol est <= `on_air_height_limit` (3 m) hors saut declenche (FUN_10095f40 garde l'etat normal sous 3 m).
 - Half-pipes : prise de carre `halfpipe_board_canting_friction_coeff` 0,75 / `halfpipe_board_friction_coeff` 1 et vitesse de reference 16 / facteur 0,002 (au lieu de 0,5/0,5 et 20/0,001), pour les niveaux *_pipe.
