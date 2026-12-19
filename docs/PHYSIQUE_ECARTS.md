@@ -71,3 +71,10 @@ Boîte orientée balayée entre position/orientation précédente et actuelle, r
 - `plrgencnf.txt` : toutes les valeurs de `P` du proto qui y figurent ont ete recoupees (mu 0,075 ; air 4 ; chute 8/7,5 ; saut 0,4/0,85/0,3 ; squat 0,4/0,5 ; push 9,7/3,5 ; spin 1 ; flip 2,5 ; carre 0,5/0,5/3,3 ; turning 0,16 ; dir 0,7 ; courbe 17/60/0,15). Non presentes dans le fichier (viennent de la DLL ou du reglage) : `P.fluid` (3) et `P.mass` (50), `P.jumpImp` (250), `P.k`, ainsi que 0,65 (cible d'inclinaison), 0,995/0,005, 0,1 m de tolerance, 0,95.
 - Materiaux : depuis v89, lus dans les `*_Material.txt` et la `Material_Map.bin` de chaque niveau (voir `tools/build_friction.py`). Le champ direction_friction_factor n'a aucun appelant dans la DLL.
 - `player_fall` (Rock00/01/02 = 1) est dans les configs mais pas encore utilise par le proto.
+
+## 6. Addendum v98 : vitesse de pointe
+- **Trouvé dans le DLL** (`FUN_10098360`, vers 0x10098a47) : à chaque pas de 10 ms, si le contrôleur n'est pas en chute (`FUN_10096ca0`) et que la vitesse verticale est descendante, la quantité de mouvement est renormalisée à `m·((1−f)·|v| + f·R)`, avec `R = reference_speed` (20 m/s, 16 en half-pipe) × un facteur de handicap et `f = reference_speed_factor` (0,001, 0,002 en half-pipe). Le proto ne l'avait pas : portage dans `refRelax()` (v98).
+- `R` est réglé par `FUN_100843a0` : `R = reference_speed − (1 − x)·max_slowdown` avec `max_slowdown_human = 5` et `max_slowdown_ai = 13` (`handicap_cnf.txt`), où x dépend de l'écart au premier (`goal_dist_diff_max_meters 60`) : un système d'élastique. Non porté (R = 20 fixe).
+- Affichage de la vitesse : `|v| × 3,6` (sprintf `%3.3dkm/h`, `FUN_10045xxx`).
+- Échelle verticale : les objets (`Object_Data.txt`) suivent la heightmap brute (régression y = 0,9–1,0 × hauteur), donc `binary_map_scale` (0,25) n'est pas une échelle de hauteur. Forest Facile : 982 m de dénivelé sur 2396 m, 22° en moyenne, 32° sur les 10 % les plus raides.
+- Reste inconnu : la constante de frottement fluide au sol (le proto utilise fluide/masse = 0,06 /s) et la valeur réelle du paramètre `binary_map_scale`.

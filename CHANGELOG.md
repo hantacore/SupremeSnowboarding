@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v98 (2026-12-19)
+- Vitesse : portage de `reference_speed` (20 m/s) et `reference_speed_factor` (0,001), lus dans le DLL (`FUN_10098360`, a chaque pas de 10 ms, a la descente hors chute : |v| <- |v| - f.(|v| - R), la quantite de mouvement est renormalisee). C'est une traînee supplementaire de 0,1 /s que le proto n'avait pas ; elle borne la vitesse de pointe (limite theorique ~112 km/h sur 22 degres, ~148 sur 32). Le DLL fait varier R entre 15 et 20 m/s selon l'ecart aux rivaux (`handicap_cnf` : max_slowdown_human 5) ; le proto garde 20. Mesure sur Forest Facile (pilote automatique suivant la piste, sans accroupi) : vitesse maxi au sol 281 -> 213 km/h. `fluidSol` revient a 1 (valeur du DLL) mais reste disponible : a 2, le maxi tombe a 162 km/h et la moyenne reste a 85 km/h (rivaux d'origine : 87).
+- Verifie : l'echelle verticale des heightmaps est bien 1 (les objets du niveau suivent la heightmap brute, pente 0,9 a 1,0), donc `binary_map_scale` n'est pas un facteur de hauteur : les pistes sont reellement raides (22 degres en moyenne).
+
 ## v97 (2026-12-19)
 - Vitesse : le frottement fluide au sol est multiplie par `SB_PHYS.joueur.fluidSol` (reglage, 2 par defaut). Avec la formule brute du DLL on atteignait ~220 km/h sur les pentes de Forest Facile (22 degres en moyenne, jusqu'a 39) alors que les rivaux d'origine y tiennent ~87 km/h de moyenne. A 2, la vitesse limite sur la pente moyenne est ~85 km/h, ~130 km/h sur les passages a 32 degres. Mesure : l'affichage du jeu d'origine est bien |v| x 3,6 (meme unite que le proto). Cause exacte de l'ecart avec le DLL encore inconnue (constante de traînee au sol non retrouvee, `binary_map_scale` 0,25 non applique, `squat_speed_limit` ignore) : a affiner avec une vitesse de reference du jeu d'origine.
 

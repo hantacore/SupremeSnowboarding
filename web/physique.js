@@ -67,7 +67,9 @@ window.SB_PHYS = {
     g: 9.81,              // [DLL] gravite
     mass: 50,             // [config] valeur d'Akiko/Mike, remplacee par le personnage choisi (voir personnages) ; joue sur le freinage fluide et l'inertie de virage
     fluid: 3,             // [config] fluid_friction_coeff (3 pour tous) ; frottement fluide sur la neige (traînee proportionnelle a la vitesse, multipliee par le facteur de la neige)
-    fluidSol: 2,          // [reglage] multiplicateur du frottement fluide au sol (1 = formule brute du DLL, qui donne ~200 km/h sur 22 degres ; 2 donne ~85 km/h de vitesse limite sur la pente moyenne des pistes, comme la moyenne des rivaux d'origine). Seule valeur a retoucher pour regler la vitesse de pointe.
+    fluidSol: 1,          // [reglage] multiplicateur du frottement fluide au sol (1 = valeur du DLL ; garde comme bouton de reglage de la vitesse de pointe)
+    refSpeed: 20,         // [config] reference_speed : a la descente la vitesse est ramenee vers cette valeur (m/s)
+    refFactor: 0.001,     // [config] reference_speed_factor : part de l'ecart corrigee a chaque pas de 10 ms (0,001 = traînee supplementaire de 0,1 /s). Le DLL fait varier la reference entre 15 et 20 m/s selon l'ecart aux rivaux (handicap_cnf : max_slowdown_human 5) : le proto garde 20.
     airFl: 4,             // [config] air_fluid_friction_coeff : traînee de l'air quand on saute
     fallN: 8,             // [config] fall_friction_factor_norm : frottement de Coulomb pendant une chute
     fallFl: 7.5,          // [config] fall_friction_factor_fluid : frottement fluide pendant une chute

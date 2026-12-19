@@ -782,6 +782,8 @@ function walkStep(dt){
   hd.set(Math.sin(S.yaw),0,Math.cos(S.yaw));S.v.x=hd.x*W.v;S.v.z=hd.z*W.v;S.v.y=0;
 }
 const sm01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+/* reference_speed / reference_speed_factor (FUN_10098360, a chaque pas de 10 ms) : a la descente, hors chute, la vitesse est ramenee vers reference_speed : |v| <- |v| - f*(|v| - R). C'est une traînee supplementaire (0,1 /s) qui borne la vitesse de pointe ; elle pousse aussi vers 20 m/s quand on est plus lent. */
+function refRelax(dt){if(S.fall>0||!(P.refFactor>0))return;const v=S.v,s=v.length();if(s<1e-3||v.y>=0)return;const f=1-Math.pow(1-P.refFactor,dt/0.01);v.multiplyScalar(Math.max(0,s-f*(s-P.refSpeed))/s);}
 function step(dt){
   if(WK.st){walkStep(dt);return;}
   let steer=INP.steer,push=INP.push,tuck=INP.tuck,brake=INP.brake||WK.req,down=INP.down;const jumpKey=INP.jump;let fy=INP.fy;
@@ -826,7 +828,7 @@ function step(dt){
       if(hd.y>0.03&&fwd>0)S.v.addScaledVector(hd,-clamp(hd.y/0.1,0,1)*PB.montee*dt);   // en montee, la gravite ralentit beaucoup plus
     }
     let sp=S.v.length();
-    if(sp>1e-3){const dn=S.tuck,fm=RG?(S.mF||1):S.frm*(1+2*S.pwd)*(1-0.7*S.icd),fl=RG?(S.mFl||1):fm,decel=P.mu*P.g*fm+(P.fluid/P.mass)*P.fluidSol*sp*fl*(1-(1-P.sqFl)*dn)+(brake?PB.frein:0)+PB.bas*S.dwn*Math.min(1,sp/PB.basVitesse)+(PB.basVirage*S.dwn*Math.abs(S.steer)+PB.tenue*clamp(S.hold/PB.tenueDuree,0,1)+PB.tenueVitesse*sp*S.dwn*Math.abs(S.steer)*clamp(S.hold/PB.tenueVitesseDuree,0,1))*Math.min(1,sp/3)+PB.accroupiVirage*dn*Math.abs(S.steer)*Math.min(1,sp/PB.accroupiVitesse);S.v.multiplyScalar(Math.max(0,sp-decel*dt)/sp);}
+    if(sp>1e-3){const dn=S.tuck,fm=RG?(S.mF||1):S.frm*(1+2*S.pwd)*(1-0.7*S.icd),fl=RG?(S.mFl||1):fm,decel=P.mu*P.g*fm+(P.fluid/P.mass)*P.fluidSol*sp*fl*(1-(1-P.sqFl)*dn)+(brake?PB.frein:0)+PB.bas*S.dwn*Math.min(1,sp/PB.basVitesse)+(PB.basVirage*S.dwn*Math.abs(S.steer)+PB.tenue*clamp(S.hold/PB.tenueDuree,0,1)+PB.tenueVitesse*sp*S.dwn*Math.abs(S.steer)*clamp(S.hold/PB.tenueVitesseDuree,0,1))*Math.min(1,sp/3)+PB.accroupiVirage*dn*Math.abs(S.steer)*Math.min(1,sp/PB.accroupiVitesse);S.v.multiplyScalar(Math.max(0,sp-decel*dt)/sp);}refRelax(dt);
     if(WK.req&&S.grounded&&sp>1e-3)S.v.multiplyScalar(Math.max(0,1-9*dt));   /* demande de dechaussage : freinage fort (la pente ne doit pas empecher l'arret) */
     const vf=S.v.dot(hd),vl=S.v.dot(lat),grip=RG?Math.max(PR.gripMini,(PR.gripCarre*Math.sin(Math.abs(S.cant||0))+PR.gripPlanche)*rgCurve(sp)*PR.gripEchelle*(PR.gripNeige+(PR.gripGlace-PR.gripNeige)*S.icd)+(brake?PR.gripFrein:0)):Math.max(PC.gripMini,((brake?PC.gripFrein:PC.gripBase)+PC.gripDirection*Math.abs(S.steer)+PC.gripAccroupi*S.tuck*Math.abs(S.steer)-PC.gripBas*S.dwn*Math.abs(S.steer))*(1-PC.gripGlace*S.icd)),vl2=vl*Math.exp(-grip*dt),lost=Math.abs(vl)-Math.abs(vl2),vf2=vf+Math.sign(vf||1)*lost*PB.glissement*(1-0.95*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.7,0,1)*0.6);
     S.skid+=((sp>2?clamp(Math.abs(vl)/6,0,1):0)-S.skid)*Math.min(1,dt*6);
@@ -858,7 +860,7 @@ function step(dt){
           emit(px,py,pz,lat.x*sd*sdp*(1+0.5*pwb)+S.v.x*0.25,(0.5+Math.random()*(0.7+0.9*str*Math.min(1,sp/20)))*(1+0.8*pwb),lat.z*sd*sdp*(1+0.5*pwb)+S.v.z*0.25,(0.3+Math.random()*0.25)*(1+0.9*pwb));}}
     }
   }else{
-    S.v.y-=P.g*dt;const sp=S.v.length();S.v.multiplyScalar(Math.max(0,sp-(P.airFl/P.mass)*sp*dt)/Math.max(sp,1e-3));
+    S.v.y-=P.g*dt;const sp=S.v.length();S.v.multiplyScalar(Math.max(0,sp-(P.airFl/P.mass)*sp*dt)/Math.max(sp,1e-3));refRelax(dt);
     S.skid*=Math.max(0,1-dt*8);S.cant=(S.cant||0)*Math.exp(-PR.inclinaisonAir*dt);
     {const k=Math.exp(-PJ.amortRotation*dt);S.wYaw*=k;S.wFlip*=k;
       if(S.rb){   // corps rigide : vrille autour de la normale du decollage + salto autour de l'axe lateral du decollage, composes en une seule rotation (moment cinetique conserve)
