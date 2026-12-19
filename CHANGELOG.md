@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v95 (2026-12-19)
+- Menu massif : bouton "Editer le massif" (en haut a gauche). On choisit la carte de chaque emplacement dans une liste, on regle l'azimut et la distance au sommet, on ajoute/retire des emplacements, on importe une carte (zip du jeu/de l'editeur), puis "Regenerer le massif" : tout est recalcule dans le navigateur (nouveau `lib/sbmassif.js`, meme algorithme que `tools/build_massif.py`), sans Python ni outil externe. L'agencement est memorise dans le navigateur (localStorage) et reconstruit au chargement ; "Valeurs d'origine" revient au massif livre. Une carte importee n'est conservee que pour la session. Les pistes d'une meme carte (meme relief) suivent le choix automatiquement.
+- `tools/build_massif.py` reste utile pour produire le massif livre par defaut (`lib/massif_data.js`, qui contient aussi le detail de relief precalcule).
+
 ## v94 (2026-12-19)
 - Menu massif : les traces des pistes sont peintes directement dans la texture du terrain (texture 2048 px echantillonnee par le shader, plus de rubans 3D) ; le nom de la piste est place au milieu de la trace ; la piste selectionnee est mise en surbrillance (trace epaissie avec halo, les autres s'attenuent), le drapeau de depart n'apparait que sur la piste survolee/selectionnee. Le clic fonctionne sur toute la trace, pas seulement sur le nom.
 

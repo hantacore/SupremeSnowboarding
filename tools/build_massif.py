@@ -147,8 +147,11 @@ for L in levels:
 print('ecart max trace/massif : %.1f m'%mx)
 
 hmin,hmax=float(Hm.min()),float(Hm.max());q=np.round((Hm-hmin)/(hmax-hmin)*65535).astype('<u2')
+dn=N//2;dsm=det[:dn*2,:dn*2].reshape(dn,2,dn,2).mean((1,3));dsc=float(np.abs(dsm).max()) or 1.0
+detq=np.round(dsm/dsc*127).astype('i1')
 meta={'cell':CELL,'n':N,'ext':EXT,'hmin':round(hmin,1),'hmax':round(hmax,1),'rm':RM,
-      'blocks':[{'key':b['key'],'ids':b['ids'],'az':b['az'],'P':[round(b['P'][0],1),round(b['P'][1],1)],'alpha':round(b['alpha'],5),'off':round(b['off'],1),
+      'det':{'n':dn,'s':round(dsc,5),'b64':base64.b64encode(detq.tobytes()).decode()},
+      'blocks':[{'key':b['key'],'ids':b['ids'],'az':b['az'],'r0':b['r0'],'P':[round(b['P'][0],1),round(b['P'][1],1)],'alpha':round(b['alpha'],5),'off':round(b['off'],1),
                  's':b['s'].tolist(),'W':b['W'],'H':b['H']} for b in blocks],
       'levels':levels}
 js='/* GENERE par tools/build_massif.py - ne pas modifier a la main. Massif fusionne : relief 16 bits (hauteur = hmin + v*(hmax-hmin)/65535), N x N mailles de CELL m, centre = sommet. */\nwindow.SB=window.SB||{levels:{}};SB.MASSIF=Object.assign(%s,{b64:"%s"});\n'%(json.dumps(meta,separators=(',',':')),base64.b64encode(q.tobytes()).decode())
