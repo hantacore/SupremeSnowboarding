@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v101 (2026-12-19)
+- Prise laterale alignee sur le DLL (FUN_10098360) : force = -(0,5.sin(inclinaison)+0,5) x 3,3 x courbe(vitesse) x masse x v_laterale x echelle de direction x facteur materiau. Verifie : la courbe de vitesse (FUN_1009bc40) est un segment lineaire borne identique au proto (17 -> 60 m/s, min 0,15) ; this+0x238 est la masse, donc la prise est bien en 1/s. `gripMini` 0,6 -> 0 et `gripNeige` 1,2 -> 1 (le DLL n'a ni plancher ni facteur neige). Note : le corps rigide des IA (this+0x110, FUN_100887e0) a un facteur de prise x1,5 (+0x428) ; non porte, le joueur garde 1,0.
+
 ## v100 (2026-12-19)
 - Rustines retirees : le mode PHYS (modele du DLL) est maintenant le mode par defaut (le mode classique reste via le bouton). Les freinages artificiels sans equivalent dans le DLL sont mis a 0 dans physique.js : `bas`, `basVirage`, `tenue`, `tenueVitesse`, `accroupiVirage` (tirer vers le bas / virer accroupi ralentissait) et `montee` (decel supplementaire en montee, qui doublait la gravite deja complete en PHYS). Il ne reste que le frein explicite.
 - Ablation sur Forest Facile (pilote auto) : gripMini, gripNeige, toleranceDecollage et rappelSol ne changent la vitesse que de +-4 km/h ; non touches. Mesure : PHYS 111 km/h maxi, 80 km/h en moyenne, 0 chute.

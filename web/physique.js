@@ -97,8 +97,8 @@ window.SB_PHYS = {
     gripCarre: 0.5,             // [config] board_canting_friction_coeff : part de la prise de carre qui depend de l'inclinaison (sin)
     gripPlanche: 0.5,           // [config] board_friction_coeff : part fixe de la prise de carre
     gripEchelle: 3.3,           // [config] board_friction_scale : multiplicateur de toute la prise de carre
-    gripMini: 0.6,              // [reglage] prise de carre minimale (evite que la planche parte completement de cote)
-    gripNeige: 1.2,             // [reglage] facteur de prise sur neige normale
+    gripMini: 0,                // [reglage] prise de carre minimale ; 0 = comme le DLL (qui n'a aucun plancher : a plat la prise vaut 0,5 x 3,3 x courbe)
+    gripNeige: 1,               // [reglage] facteur de prise sur neige normale ; 1 = DLL (le facteur materiau remplace ce reglage)
     gripGlace: 0.3,             // [reglage] facteur de prise sur glace
     gripFrein: 6,               // [reglage] prise supplementaire quand on freine
     virage: 0.16,               // [config] turning_factor : force du couple de direction
