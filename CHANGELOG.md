@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v94 (2026-12-19)
+- Menu massif : les traces des pistes sont peintes directement dans la texture du terrain (texture 2048 px echantillonnee par le shader, plus de rubans 3D) ; le nom de la piste est place au milieu de la trace ; la piste selectionnee est mise en surbrillance (trace epaissie avec halo, les autres s'attenuent), le drapeau de depart n'apparait que sur la piste survolee/selectionnee. Le clic fonctionne sur toute la trace, pas seulement sur le nom.
+
 ## v93 (2026-12-19)
 - Menu massif : presque plus d'herbe. Elle ne reste qu'en bas du massif (sous environ 400 m), avec la texture d'herbe du jeu (`ground_grass.jpg`) ; au-dessus, roche et neige.
 

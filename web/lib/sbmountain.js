@@ -69,6 +69,23 @@ function carve(x,z,h){let best=h,bw=0;
     for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l2)),px=a.x+dx*t,pz=a.z+dz*t,d=Math.hypot(x-px,z-pz);
       if(d<8){const w=d<3.2?1:1-(d-3.2)/4.8,yy=a.y+(b.y-a.y)*t;if(w>bw){bw=w;best=h+(yy-h)*w;}}}}
   return best;}
+/* traces peintes sur le terrain : une texture 2048 px couvrant le massif (x,z de -EO a EO), dessinee en 2D puis echantillonnee par le shader du terrain */
+const EO=R*1.2,OS=2048;let OV=null,ovKey="";
+function paintOverlay(force){
+  const key=sel+"/"+hov;if(!force&&key===ovKey)return;ovKey=key;
+  if(!OV){const c=document.createElement("canvas");c.width=c.height=OS;const t=new T.CanvasTexture(c);t.flipY=false;t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.anisotropy=4;t.minFilter=T.LinearMipmapLinearFilter;OV={c,t,x:c.getContext("2d")};}
+  const x=OV.x,k=OS/(2*EO),col=n=>"#"+(n>>>0).toString(16).padStart(6,"0"),pt=p=>[(p.x+EO)*k,(p.z+EO)*k];
+  x.clearRect(0,0,OS,OS);x.lineJoin=x.lineCap="round";
+  const anySel=sel>=0&&marks[sel];
+  const draw=(L,i)=>{const P=PLACE[L.id];if(!P)return;const on=anySel&&marks[sel].id===L.id,hv=anySel&&marks[hov]&&marks[hov].id===L.id||(!anySel&&marks[hov]&&marks[hov].id===L.id),a=on?1:anySel?.5:.92;
+    const w=on?13:hv?10:8;x.globalAlpha=a;
+    const path=()=>{x.beginPath();L.pts.forEach((p,j)=>{const q=pt(p);j?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]);});};
+    if(L.pts.length<2){const q=pt(L.pts[0]);x.fillStyle=col(P.c);x.strokeStyle="#fff";x.lineWidth=3;x.beginPath();x.arc(q[0],q[1],on?14:9,0,6.283);x.fill();x.stroke();return;}
+    if(on){x.strokeStyle="rgba(255,255,255,.55)";x.lineWidth=w+14;path();x.stroke();}
+    x.strokeStyle="#fff";x.lineWidth=w+3;path();x.stroke();x.strokeStyle=col(P.c);x.lineWidth=w;path();x.stroke();};
+  LP.forEach((L,i)=>{if(!(anySel&&marks[sel].id===L.id))draw(L,i);});
+  LP.forEach((L,i)=>{if(anySel&&marks[sel].id===L.id)draw(L,i);});
+  x.globalAlpha=1;OV.t.needsUpdate=true;}
 /* textures du jeu (neige / roche), reduites a 256 px, projetees en triplanaire et fondues selon l'altitude et la pente */
 let TEX=null;
 function smallTex(url){const t=new T.CanvasTexture(document.createElement("canvas"));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;
@@ -76,10 +93,10 @@ function smallTex(url){const t=new T.CanvasTexture(document.createElement("canva
 function terrainMat(){
   if(!TEX)TEX={s:smallTex("textures/ground/ground_snow.jpg"),r:smallTex("textures/ground/ground_rock.jpg"),g:smallTex("textures/ground/ground_grass.jpg")};
   const m=new T.MeshLambertMaterial({vertexColors:true,transparent:true});
-  m.onBeforeCompile=sh=>{sh.uniforms.tS={value:TEX.s};sh.uniforms.tR={value:TEX.r};sh.uniforms.tG={value:TEX.g};
+  m.onBeforeCompile=sh=>{sh.uniforms.tS={value:TEX.s};sh.uniforms.tR={value:TEX.r};sh.uniforms.tG={value:TEX.g};paintOverlay(true);sh.uniforms.tO={value:OV.t};sh.uniforms.eO={value:EO};
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec3 aW;varying vec3 vW;varying vec3 vP;varying vec3 vN;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=aW;vP=position;vN=normal;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D tS;uniform sampler2D tR;uniform sampler2D tG;varying vec3 vW;varying vec3 vP;varying vec3 vN;\nvec3 tri(sampler2D t,float sc){vec3 b=pow(abs(normalize(vN)),vec3(4.0));b/=b.x+b.y+b.z;return texture2D(t,vP.zy*sc).rgb*b.x+texture2D(t,vP.xz*sc).rgb*b.y+texture2D(t,vP.xy*sc).rgb*b.z;}")
-      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7+tri(tG,0.06)*vW.z*1.1+vColor*1.2*max(0.0,1.0-vW.x-vW.y-vW.z);diffuseColor.a*=1.0-smoothstep(96.0,119.0,length(vP.xz));diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45*(1.0-vW.x));");};
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D tS;uniform sampler2D tR;uniform sampler2D tG;uniform sampler2D tO;uniform float eO;varying vec3 vW;varying vec3 vP;varying vec3 vN;\nvec3 tri(sampler2D t,float sc){vec3 b=pow(abs(normalize(vN)),vec3(4.0));b/=b.x+b.y+b.z;return texture2D(t,vP.zy*sc).rgb*b.x+texture2D(t,vP.xz*sc).rgb*b.y+texture2D(t,vP.xy*sc).rgb*b.z;}")
+      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7+tri(tG,0.06)*vW.z*1.1+vColor*1.2*max(0.0,1.0-vW.x-vW.y-vW.z);diffuseColor.a*=1.0-smoothstep(96.0,119.0,length(vP.xz));diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45*(1.0-vW.x));vec4 ov=texture2D(tO,(vP.xz+eO)/(2.0*eO));diffuseColor.rgb=mix(diffuseColor.rgb,ov.rgb,ov.a);");};
   return m;}
 /* teintes par altitude (m) : vallee, foret, alpage, roche */
 const ALT=[[0,0xcfd8e0],[60,0x9aa87a],[320,0x80806a],[700,0x6e695d],[1400,0x7d776b],[1800,0x8a857b],[4000,0x9a958c]];
@@ -117,15 +134,15 @@ function ribbon(pts,w,color,dy,order){
 function buildLevels(){
   marks.forEach(m=>scene.remove(m.g));labels.forEach(l=>l.remove());marks=[];labels=[];
   for(const L of SB.MTN_LEVELS||[]){const P=PLACE[L.id];if(!P)continue;
-    const lp=LP.find(q=>q.id===L.id);if(!lp)continue;if(MS)P.a=Math.atan2(lp.pts[0].x,lp.pts[0].z)/RAD;const g=new T.Group(),s=new T.Vector3(lp.pts[0].x,lp.pts[0].y,lp.pts[0].z);
-    if(!lp.flat){g.add(ribbon(lp.pts,1.2,0xffffff,1.5,3));g.add(ribbon(lp.pts,.75,P.c,1.65,4));}
-    const mk=new T.Group();mk.position.copy(s);
+    const lp=LP.find(q=>q.id===L.id);if(!lp)continue;const md=lp.pts[Math.floor(lp.pts.length/2)];P.a=Math.atan2(md.x,md.z)/RAD;const g=new T.Group(),s=new T.Vector3(lp.pts[0].x,lp.pts[0].y,lp.pts[0].z);
+        const mk=new T.Group();mk.position.copy(s);
     const pole=new T.Mesh(new T.CylinderGeometry(.18,.18,5,6),new T.MeshBasicMaterial({color:0x222222}));pole.position.y=2.5;mk.add(pole);
     const flag=new T.Mesh(new T.BoxGeometry(2.4,1.5,.15),new T.MeshBasicMaterial({color:P.c}));flag.position.set(1.2,4.2,0);mk.add(flag);
     const ring=new T.Mesh(new T.RingGeometry(1.5,2.1,24),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide,transparent:true,opacity:.0,depthTest:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.4;ring.renderOrder=9;mk.add(ring);
     g.add(mk);scene.add(g);
     const el=document.createElement("div");el.className="mtl";el.textContent=L.name;ui.lab.appendChild(el);labels.push(el);
-    marks.push({id:L.id,name:L.name,kind:L.kind,len:L.len,P,g,mk,ring,pos:s.clone().add(new T.Vector3(0,5.5,0))});}
+    marks.push({id:L.id,name:L.name,kind:L.kind,len:L.len,P,g,mk,ring,lp,pos:new T.Vector3(md.x,md.y+3.5,md.z)});}
+  sel=-1;hov=-1;paintOverlay(true);
 }
 
 /* ---- interface ---- */
@@ -151,7 +168,10 @@ function play(){const m=marks[sel];if(!m)return;M.close();ctx.onPick(m.id);}
 /* ---- camera / entrees ---- */
 const tgt=new T.Vector3(0,HT*.33,0),tmp=new T.Vector3();
 function place(){const e=st.el*RAD,a=st.az*RAD;cam.position.set(tgt.x+Math.sin(a)*Math.cos(e)*st.dist,tgt.y+Math.sin(e)*st.dist,tgt.z+Math.cos(a)*Math.cos(e)*st.dist);cam.lookAt(tgt);}
-function pick(px,py,rect){let best=-1,bd=30;marks.forEach((m,i)=>{tmp.copy(m.pos).project(cam);if(tmp.z>1)return;const d=Math.hypot((tmp.x+1)/2*rect.width-px,(1-tmp.y)/2*rect.height-py);if(d<bd){bd=d;best=i;}});return best;}
+function pick(px,py,rect){let best=-1,bd=30;
+  marks.forEach((m,i)=>{tmp.copy(m.pos).project(cam);if(tmp.z<1){const d=Math.hypot((tmp.x+1)/2*rect.width-px,(1-tmp.y)/2*rect.height-py);if(d<bd){bd=d;best=i;}}
+    const pp=m.lp.pts,stp=Math.max(1,pp.length>>6);for(let k=0;k<pp.length;k+=stp){tmp.set(pp[k].x,pp[k].y+.4,pp[k].z).project(cam);if(tmp.z>1)continue;const d=Math.hypot((tmp.x+1)/2*rect.width-px,(1-tmp.y)/2*rect.height-py)+6;if(d<bd){bd=d;best=i;}}});
+  return best;}
 function hook(c){
   const pts=new Map();
   c.addEventListener("pointerdown",e=>{if(!M.on)return;try{c.setPointerCapture(e.pointerId);}catch(_){}pts.set(e.pointerId,[e.clientX,e.clientY]);st.drag={x:e.clientX,y:e.clientY};st.moved=0;st.vaz=0;st.idle=0;st.taz=null;
@@ -181,6 +201,7 @@ function skyLoad(){const names=["px","nx","py","ny","pz","nz"],cv=[];let n=0;
   names.forEach((f,i)=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=1024;c.getContext("2d").drawImage(im,0,0,1024,1024);cv[i]=c;
     if(++n===6){const t=new T.CubeTexture(cv);t.needsUpdate=true;scene.background=t;}};im.src="skyboxes/alpine_day/"+f+".jpg";});}
 const M=SB.mountain={on:false,
+  select:i=>select(i),ids:()=>marks.map(m=>m.id),
   init(c){ctx=c;scene=new T.Scene();scene.background=new T.Color(0x8fbfe8);scene.fog=new T.Fog(0xc9d3e3,500,1100);
     /* ciel : skybox Alpine jour du jeu (textures deja livrees dans skyboxes/) */
     skyLoad();
@@ -194,8 +215,8 @@ const M=SB.mountain={on:false,
     if(cam.aspect!==w/h){cam.aspect=w/h;cam.updateProjectionMatrix();}
     if(st.taz!=null){const d=st.taz-st.az;st.az+=d*Math.min(1,dt*5);if(Math.abs(d)<.2)st.taz=null;}
     else if(!st.drag){st.az+=st.vaz*dt;st.vaz*=Math.exp(-dt*2.2);if(Math.abs(st.vaz)<2)st.vaz=0;st.idle+=dt;if(st.idle>3)st.az+=dt*4;}
-    place();
-    marks.forEach((m,i)=>{const on=i===sel||i===hov,s=on?1.35:1;m.mk.scale.set(s,s,s);m.ring.material.opacity=i===sel?.95:i===hov?.6:0;
+    place();paintOverlay();
+    marks.forEach((m,i)=>{const on=i===sel||i===hov,s=on?1.35:1;m.mk.visible=on;m.mk.scale.set(s,s,s);m.ring.material.opacity=i===sel?.95:i===hov?.6:0;
       tmp.copy(m.pos).project(cam);const el=labels[i],front=Math.cos((m.P.a-st.az)*RAD)>-.15;
       el.style.display=tmp.z<1&&front?"block":"none";el.style.transform="translate("+((tmp.x+1)/2*w).toFixed(0)+"px,"+((1-tmp.y)/2*h).toFixed(0)+"px) translate(-50%,-100%)";el.classList.toggle("hot",on);});
     rd.render(scene,cam);}
