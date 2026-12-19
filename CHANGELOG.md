@@ -2,6 +2,14 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v88 (2026-12-19)
+- Physique PHYS (bouton PHYS, beta ; l'ancienne physique reste par defaut) : etapes 1 a 4 du plan docs/PHYSIQUE_ECARTS.md.
+  - Pas fixe de 10 ms comme la DLL (le comportement ne depend plus de la machine).
+  - Entrees de direction en rampe lineaire (pente 0,1 par pas, valeur supposee : le taux exact de la DLL reste a lire).
+  - Inclinaison de la planche (cant) dynamique : cible atan2(k,1-k) avec k = 0,65 x direction, lissage 0,995/0,005 par pas ; la prise de carre en depend (0,5 + 0,5 sin(cant)). Le roulis visuel du surfeur la suit.
+  - Materiaux : friction et frottement fluide d'origine (neige 1, poudreuse 3, glace 0,3, rocher 2/1, asphalte 1,8/1, beton 0,7) melanges par poids, sans lissage. Le facteur direction n'est utilise par aucune fonction de la DLL.
+  - Contact au sol souple : gravite complete, la vitesse qui s'eloigne de la surface n'est plus recollee, decollage balistique au-dela de 0,3 m (la DLL utilise 0,1 m ; releve a 0,3 apres test, a 0,1 le terrain bosselé donne des dizaines de petits sauts a haute vitesse).
+
 ## v87 (2026-12-19)
 - Course : la planche est de nouveau tenue exactement comme pour la marche (main droite, extremite haute vers l'arriere, -45 deg) ; l'essai de planche horizontale (v86) est retire.
 
