@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v104 (2026-12-19)
+- Terrain : en mode PHYS, la normale du sol est le gradient analytique du Catmull-Rom (hauteur + gradient, comme FUN_100ca9f0 du DLL) au lieu de differences finies a +-2 m. Verifie : ecart < 0,005 deg avec une difference finie de 1 cm ; l'ancienne methode s'ecartait jusqu'a 9 deg de la vraie pente. Les rampes gardent les differences finies.
+- Micro-relief procedural (bosses de quelques cm, 4,5 et 8 m) desactive par defaut : il n'existe pas dans le jeu d'origine et, avec la pente exacte, il coutait ~5 km/h de moyenne (50 km/h au lieu de 66 a 15 s sur Forest Facile). `?micro=1` le remet.
+- Mesure Forest Facile (pilote auto, sans micro-relief) : debout 111 km/h maxi, 80 km/h de moyenne ; accroupi 130 / 86 km/h, 0 chute.
+
 ## v103 (2026-12-19)
 - Poussee a l'arret alignee sur le DLL (mode PHYS) : `start_push_speed_limit` vaut 9,7 m/s et `start_push_impulse_speed` 5,5 m/s dans plrgencnf.txt (2,5 et 4,5 ne sont que les valeurs par defaut du constructeur). Une poussee = +5,5 m/s le long du cap, 0,5 s apres le debut, repetee tant que le bouton est tenu et que la vitesse < 9,7 m/s. Plus de plafond 5,5 m/s a plat / 50 km/h en pente, plus de modulation par la pente, plus de coupure par le joystick bas. Le mode classique garde l'ancienne poussee.
 - docs/REVERSE_ENGINEERING.md : nouvelle section 9.7 (resume de toutes les decouvertes physiques v96-v103) et correction de la ligne « terrain bilineaire » (le DLL fait du Catmull-Rom).

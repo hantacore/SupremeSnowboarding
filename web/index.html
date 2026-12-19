@@ -208,7 +208,7 @@ let Lv=null,world=null,W=0,H=0,C=4,hv=null,XMAX=0,ZMAX=0,M=null;
 let path=[],cum=[],ptotal=1,rivals=[],cpIdx=[],aiLine=null,safetyMesh=null,rivalGroup=null;
 const grid=new Map(),CELL=16;
 function gh(c,r){return hv[clamp(r,0,H-1)*W+clamp(c,0,W-1)];}
-const QP=new URLSearchParams(location.search),SUBQ=Math.max(1,Math.min(4,Math.round(+(QP.get("sub")||2)))),MICRO=QP.has("micro")?+QP.get("micro"):1;
+const QP=new URLSearchParams(location.search),SUBQ=Math.max(1,Math.min(4,Math.round(+(QP.get("sub")||2)))),MICRO=QP.has("micro")?+QP.get("micro"):0;   /* v104 : micro-relief coupe par defaut (il n'existe pas dans le jeu d'origine et perturbait la physique : ?micro=1 le remet) */
 /* terrain : interpolation bicubique (Catmull-Rom) de la heightmap -> hauteur ET pente continues d'une cellule a l'autre (plus d'angles aux bords de cellules),
    puis micro-relief procedural de quelques cm (deux ondes lissees, 8 m et 4,5 m) : identique pour le rendu et la physique (?micro=0 le coupe, ?sub=N regle le decoupage du maillage) */
 function cr(p0,p1,p2,p3,t){const t2=t*t,t3=t2*t;return 0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);}
@@ -227,7 +227,17 @@ function height0(x,z){
   const a=cr(gh(c-1,r-1),gh(c,r-1),gh(c+1,r-1),gh(c+2,r-1),tx),b=cr(gh(c-1,r),gh(c,r),gh(c+1,r),gh(c+2,r),tx),d=cr(gh(c-1,r+1),gh(c,r+1),gh(c+1,r+1),gh(c+2,r+1),tx),e=cr(gh(c-1,r+2),gh(c,r+2),gh(c+1,r+2),gh(c+2,r+2),tx);
   return cr(a,b,d,e,tz)+micro(x,z);
 }
-function normal(x,z,o){const e=RAMPS.size&&rampTop(x,z)>-1e8?0.6:2,hx=(height(x+e,z)-height(x-e,z))/(2*e),hz=(height(x,z+e)-height(x,z-e))/(2*e);return o.set(-hx,1,-hz).normalize();}
+function crd(p0,p1,p2,p3,t){return 0.5*((-p0+p2)+2*(2*p0-5*p1+4*p2-p3)*t+3*(-p0+3*p1-3*p2+p3)*t*t);}   /* derivee de cr par rapport a t */
+function microD(x,z,g){const A=x*0.78+z*0.31+1.3,B=z*0.69-x*0.22+0.4,C2=x*1.4-z*0.9+2.1,D=z*1.3+x*0.6+0.9,sA=Math.sin(A),cA=Math.cos(A),sB=Math.sin(B),cB=Math.cos(B),sC=Math.sin(C2),cC=Math.cos(C2),sD=Math.sin(D),cD=Math.cos(D);
+  g[0]=MICRO*(0.06*(0.78*cA*sB-0.22*sA*cB)+0.03*(1.4*cC*sD+0.6*sC*cD));g[1]=MICRO*(0.06*(0.31*cA*sB+0.69*sA*cB)+0.03*(-0.9*cC*sD+1.3*sC*cD));}
+const _mg=[0,0];
+/* PHYS : pente analytique (gradient du Catmull-Rom), comme FUN_100ca9f0 du DLL (hauteur + gradient) ; hors rampes uniquement */
+function normalA(x,z,o){const fx=x/C,fz=z/C,c=Math.floor(fx),r=Math.floor(fz),tx=fx-c,tz=fz-r;
+  const g0=gh(c-1,r-1),g1=gh(c,r-1),g2=gh(c+1,r-1),g3=gh(c+2,r-1),h0=gh(c-1,r),h1=gh(c,r),h2=gh(c+1,r),h3=gh(c+2,r),i0=gh(c-1,r+1),i1=gh(c,r+1),i2=gh(c+1,r+1),i3=gh(c+2,r+1),j0=gh(c-1,r+2),j1=gh(c,r+2),j2=gh(c+1,r+2),j3=gh(c+2,r+2);
+  const a=cr(g0,g1,g2,g3,tx),b=cr(h0,h1,h2,h3,tx),d=cr(i0,i1,i2,i3,tx),e=cr(j0,j1,j2,j3,tx);
+  const dz=crd(a,b,d,e,tz)/C,dx=cr(crd(g0,g1,g2,g3,tx),crd(h0,h1,h2,h3,tx),crd(i0,i1,i2,i3,tx),crd(j0,j1,j2,j3,tx),tz)/C;
+  microD(x,z,_mg);return o.set(-(dx+_mg[0]),1,-(dz+_mg[1])).normalize();}
+function normal(x,z,o){if(RG&&!(RAMPS.size&&rampTop(x,z)>-1e8))return normalA(x,z,o);const e=RAMPS.size&&rampTop(x,z)>-1e8?0.6:2,hx=(height(x+e,z)-height(x-e,z))/(2*e),hz=(height(x,z+e)-height(x,z-e))/(2*e);return o.set(-hx,1,-hz).normalize();}
 let curOwn=null;const addCircle=(x,z,r,cls)=>{const o={x,z,r,cls},k=Math.floor(x/CELL)+","+Math.floor(z/CELL);(grid.get(k)||grid.set(k,[]).get(k)).push(o);if(curOwn)curOwn.push(o);return o;};
 const delCircle=o=>{const k=Math.floor(o.x/CELL)+","+Math.floor(o.z/CELL),l=grid.get(k);if(!l)return;const i=l.indexOf(o);if(i>=0)l.splice(i,1);};
 /* ---- collisions : tranche reelle du maillage a hauteur de surfeur ----
