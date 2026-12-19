@@ -68,6 +68,8 @@ window.SB_PHYS = {
     mass: 50,             // [config] valeur d'Akiko/Mike, remplacee par le personnage choisi (voir personnages) ; joue sur le freinage fluide et l'inertie de virage
     fluid: 3,             // [config] fluid_friction_coeff (3 pour tous) ; frottement fluide sur la neige (traînee proportionnelle a la vitesse, multipliee par le facteur de la neige)
     fluidSol: 1,          // [reglage] multiplicateur du frottement fluide au sol (1 = valeur du DLL ; garde comme bouton de reglage de la vitesse de pointe)
+    refSpeedPipe: 16,     // [config] halfpipe_reference_speed
+    refFactorPipe: 0.002, // [config] halfpipe_reference_speed_factor
     refSpeed: 20,         // [config] reference_speed : a la descente la vitesse est ramenee vers cette valeur (m/s)
     refFactor: 0.001,     // [config] reference_speed_factor : part de l'ecart corrigee a chaque pas de 10 ms (0,001 = traînee supplementaire de 0,1 /s). Le DLL fait varier la reference entre 15 et 20 m/s selon l'ecart aux rivaux (handicap_cnf : max_slowdown_human 5) : le proto garde 20.
     airFl: 4,             // [config] air_fluid_friction_coeff : traînee de l'air quand on saute
@@ -83,6 +85,7 @@ window.SB_PHYS = {
     jumpUp: 0.3,          // [config] jump_move_up : le surfeur est releve de cette hauteur au decollage (m)
     spinScale: 1,         // [config] spin_scale
     flipScale: 2.5,       // [config] flip_scale
+    airHaut: 3,           // [config] on_air_height_limit : hauteur (m) au-dessus du sol sous laquelle le surfeur reste dans l'etat 'normal' (le couple de direction s'applique encore en l'air)
     squatSpeed: 12,       // [config] squat_speed_limit : l'accroupi n'a d'effet physique qu'au-dessus de cette vitesse (m/s) (FUN_10095f40)
     squatCtl: 0.4,        // [config] squat_control_factor : en position accroupie, la direction n'est efficace qu'a ce taux
   },
@@ -95,6 +98,8 @@ window.SB_PHYS = {
     inclinaisonCible: 0.65,     // [DLL] FUN_1009d760 : melange direction -> angle de la planche ; angle = atan2(k, 1-k), k = 0,65 x direction
     inclinaisonLissage: 0.995,  // [DLL] la planche se rapproche de la cible de (1 - ceci) par pas de 10 ms ; plus proche de 1 = virages plus mous
     inclinaisonAir: 3,          // [reglage] en l'air, l'inclinaison revient a zero a cette vitesse (1/s)
+    gripCarrePipe: 0.75,        // [config] halfpipe_board_canting_friction_coeff (DLL : utilise a la place de board_canting_friction_coeff dans les half-pipes)
+    gripPlanchePipe: 1,         // [config] halfpipe_board_friction_coeff
     gripCarre: 0.5,             // [config] board_canting_friction_coeff : part de la prise de carre qui depend de l'inclinaison (sin)
     gripPlanche: 0.5,           // [config] board_friction_coeff : part fixe de la prise de carre
     gripEchelle: 3.3,           // [config] board_friction_scale : multiplicateur de toute la prise de carre

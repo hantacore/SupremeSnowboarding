@@ -317,3 +317,13 @@ No key-binding config file exists in the data; only `control_device` (keyboard/j
 - `turning_factor` (config +0x74 = 0,16) sert de gain d'un regulateur d'orientation (couple = masse x gain x ecart d'axes, amortissement 0,9954 par pas) : le virage du DLL est un PD sur l'orientation, pas un taux de rotation. Non porte.
 - `push_min_time` (+0x3c) et `on_air_height_limit` (+0x38) : aucun lecteur trouve via les acces `this+0x1fc` ; ils sont peut-etre lus par un alias local de la config.
 - FUN_100d2eb0(valeur, cible, pas) : rampe lineaire (rapproche `valeur` de `cible` d'au plus `pas`), utilisee partout dans le controle des animations.
+
+### 9.9 Cartographie des alias de config joueur (v106)
+Offsets de la config joueur (plrgencnf) -> lecteurs trouves :
+- 0x38 `on_air_height_limit` (3) : FUN_10095f40 etat 1 ; tant que `rigid+0x398` (hauteur au-dessus du sol) <= 3 le surfeur reste dans l'etat normal meme sans contact. Le drapeau aerien `rigid+0x370` vient du vrai contact (FUN_1009cc30 / FUN_1009c250, points de la planche), pas d'une hauteur.
+- 0x3c `push_min_time` : aucun lecteur (les occurrences dans FUN_1007bbb0 / FUN_1012ef40 sont un analyseur de flux, sans rapport).
+- 0x48 normal_friction, 0x4c/0x50 frottement air (normal / chute), 0x54/0x58/0x5c prise de carre, 0x60/0x64/0x68 echelles de direction (air / sol / haut-bas), 0x6c/0x70 prise en half-pipe (flag global +0x174), 0x74 turning_factor, 0x84 squat fluide, 0x100/0x104 frottements de chute, 0x118/0x11c spin/flip, 0x120/0x124/0x128/0x12c saut, 0x130/0x134 roche : lus dans FUN_10098360.
+- 0x7c squat_control_factor, 0x80 squat_speed_limit, 0xf4/0xfc fall_end_speed / fall_wait_time, 0x138/0x13c poussee : FUN_10095f40.
+- 0x88..0x94 vitesses de reference (normal / half-pipe), 0xb0 start_height : FUN_10097b70. 0x98..0xa0 : FUN_10097640 (amortissement de carre). 0xb4/0xb8/0xc4 : FUN_10096d80 (atterrissage). 0xc8/0xd0 : FUN_10096d00 (changement de pied). 0xf8/0x140 : FUN_10096f60 (chute).
+- Sans lecteur trouve dans le code physique/etat : 0x34 player_init_speed, 0x44 updown_acceleration_limit, 0x78 foot_offset, 0xa4..0xac facteurs de glace du joueur, 0xbc/0xc0 landing_h_*, 0xcc stance_simple_ms, 0xd4..0xf0 tremor_*, 0x108..0x114 hjf_*, 0x144. Probablement lus par l'animation (classes FUN_1008*) ou par des alias non resolus.
+- L'entree de direction de l'automate (`this+0x24`) vaut `param_2[3]` (ou `[5]` frein tenu) du controleur, multipliee par squat_control_factor si le drapeau accroupi est actif ; la rampe d'entree (equivalent de `rampeDirection`) est donc dans la classe du controleur, pas dans l'automate : non trouvee.

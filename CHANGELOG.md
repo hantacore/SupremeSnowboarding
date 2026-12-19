@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v106 (2026-12-19)
+- Virage : le regulateur de couple de la DLL (turning_factor x masse x direction x courbe de vitesse, accumulateur x0,95, inertie masse/12) etait deja porte ; il continue maintenant de s'appliquer en l'air tant que la hauteur au-dessus du sol est <= `on_air_height_limit` (3 m) hors saut declenche (FUN_10095f40 garde l'etat normal sous 3 m).
+- Half-pipes : prise de carre `halfpipe_board_canting_friction_coeff` 0,75 / `halfpipe_board_friction_coeff` 1 et vitesse de reference 16 / facteur 0,002 (au lieu de 0,5/0,5 et 20/0,001), pour les niveaux *_pipe.
+- Docs : section 9.9 (cartographie des lecteurs de config).
+
 ## v105 (2026-12-19)
 - Chute sur la roche (DLL FUN_10098360) : au sol, si le poids `player_fall` (melange des 2 materiaux sous le surfeur) depasse 0,8 et que la vitesse depasse `rock_fall_speed_limit` (8 m/s), le surfeur tombe. Auparavant la roche ne changeait que les frottements. Reglage `chute.rocheVitesse` dans physique.js.
 - Docs : `binary_map_scale` corrige (echelle verticale nette = facteur x espacement = 1), `rigid+0x394` = |v|, `+0x398` = hauteur au-dessus du sol.
