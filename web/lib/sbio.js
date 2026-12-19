@@ -68,9 +68,9 @@ async function zipRead(buf){
 }
 
 /* ---- niveaux ---- */
-const GROUND_KEYS=["splat","mask","pw","sh","shc","urban"];
+const GROUND_KEYS=["splat","mask","pw","sh","shc","urban","fr"];
 /* noms de fichiers lisibles (anciens noms acceptes a la lecture : height, splat, mask, pw, sh, shc, ice, snowpw, pop_*) */
-const NAMES={height:"relief.png",splat:"sol_materiaux.png",mask:"sol_zone_materiaux.png",pw:"sol_poudreuse.png",sh:"ombres_jour_coucher_nuit.png",shc:"ombres_nuageux.png",ice:"jeu_glace.png",snowpw:"jeu_poudreuse.png",piste:"piste.png",urban:"sol_urbain.png"};
+const NAMES={height:"relief.png",splat:"sol_materiaux.png",mask:"sol_zone_materiaux.png",pw:"sol_poudreuse.png",sh:"ombres_jour_coucher_nuit.png",shc:"ombres_nuageux.png",ice:"jeu_glace.png",snowpw:"jeu_poudreuse.png",piste:"piste.png",urban:"sol_urbain.png",fr:"sol_friction.png"};
 async function fetchBytes(url){const r=await fetch(url);if(!r.ok)throw new Error(url+" : "+r.status);return new Uint8Array(await r.arrayBuffer());}
 /* Construit l'objet niveau utilisé par le jeu à partir de level.json et d'un lecteur de fichiers (nom -> Uint8Array) */
 async function build(J,read,urlOf){
@@ -80,7 +80,7 @@ async function build(J,read,urlOf){
   if(L.snow){const a=await decodePNG(await read(L.snow.ice)),b=await decodePNG(await read(L.snow.pw));L.snow={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,files:{ice:L.snow.ice,pw:L.snow.pw},ice:a.data,pw:b.data};}
   if(L.pop&&L.pop.layers)for(const l of L.pop.layers)if(l.map){const m=await decodePNG(await read(l.map));if(m.depth!==8)throw new Error(l.map+" : gris 8 bits attendu");l.data=m.data;l.mw=m.w;l.mh=m.h;}
   if(L.piste){const q=await decodePNG(await read(L.piste.file));const d=new Uint8Array(q.w*q.h*4);for(let i=0;i<q.w*q.h;i++){d[i*4]=d[i*4+1]=d[i*4+2]=q.data[i];d[i*4+3]=255;}L.pisteMap={w:q.w,h:q.h,d,v:new Uint32Array(d.buffer)};}
-  if(L.ground){const g={cw:L.ground.cw,ch:L.ground.ch,files:L.ground.files};for(const k of GROUND_KEYS)if(g.files[k])g[k]=urlOf(g.files[k]);L.ground=g;}
+  if(L.ground){const g={cw:L.ground.cw,ch:L.ground.ch,files:L.ground.files,mats:L.ground.mats};for(const k of GROUND_KEYS)if(g.files[k])g[k]=urlOf(g.files[k]);L.ground=g;}
   return L;
 }
 const b64=s=>{const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};
@@ -112,9 +112,9 @@ async function exportZip(L){
   if(L.snow){J.snow={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,ice:NAMES.ice,pw:NAMES.snowpw};
     files[NAMES.ice]=await encodePNG(L.snow.ice,L.snow.w,L.snow.h,8);files[NAMES.snowpw]=await encodePNG(L.snow.pw,L.snow.w,L.snow.h,8);}
   if(L.pop){J.pop={v:L.pop.v,seed:L.pop.seed,layers:[]};for(const l of L.pop.layers){const o={};for(const k in l)if(k!=="data"&&k!=="mw"&&k!=="mh"&&k!=="data0"&&k!=="hd")o[k]=l[k];J.pop.layers.push(o);if(l.data&&l.map)files[l.map]=await encodePNG(l.data,l.mw,l.mh,8);}}
-  if(L.ground){J.ground={cw:L.ground.cw,ch:L.ground.ch,files:{}};
+  if(L.ground){J.ground={cw:L.ground.cw,ch:L.ground.ch,files:{}};if(L.ground.mats&&!L.ground.frStale)J.ground.mats=L.ground.mats;
     const gd=L.gd;if(gd){J.ground.cw=gd.w;J.ground.ch=gd.h;}
-    for(const k of GROUND_KEYS)if(L.ground[k]||(gd&&gd[k])){const n=NAMES[k];J.ground.files[k]=n;
+    for(const k of GROUND_KEYS)if((L.ground[k]||(gd&&gd[k]))&&!(k==="fr"&&(L.ground.frStale||!L.ground.mats))){const n=NAMES[k];J.ground.files[k]=n;
       if(gd&&gd[k]){const q=gd[k],g=new Uint8Array(q.w*q.h*(k==="splat"?3:1));if(k==="splat")for(let i=0,j=0;i<q.w*q.h;i++){g[j++]=q.d[i*4];g[j++]=q.d[i*4+1];g[j++]=q.d[i*4+2];}else for(let i=0;i<q.w*q.h;i++)g[i]=q.d[i*4];
         files[n]=await encodePNG(g,q.w,q.h,8,k==="splat"?3:1);}
       else files[n]=await fetchBytes(L.ground[k]);}}

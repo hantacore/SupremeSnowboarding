@@ -66,3 +66,8 @@ Boîte orientée balayée entre position/orientation précédente et actuelle, r
 - Constante de frottement fluide au sol et les champs 0x20.. des matériaux (confirmer que 0x20/0x24/0x28 correspondent bien à friction/fluide/direction dans le chargeur de matériaux).
 - `FUN_1009dad0` / `FUN_10080bb0` (half-pipe : forces de guidage), `FUN_1009cb10` (mise à jour des points de collision), `FUN_1009bef0` (liste de primitives).
 - Le solveur rigide est classique : état (p, orientation 3x3, quantité de mouvement, moment cinétique, masse m, inertie 3x3 inversée), force et couple accumulés, intégration d'Euler semi-implicite ; aucun mystère, les autres champs sont des copies d'état.
+
+## 5. Addendum v89 : provenance des valeurs
+- `plrgencnf.txt` : toutes les valeurs de `P` du proto qui y figurent ont ete recoupees (mu 0,075 ; air 4 ; chute 8/7,5 ; saut 0,4/0,85/0,3 ; squat 0,4/0,5 ; push 9,7/3,5 ; spin 1 ; flip 2,5 ; carre 0,5/0,5/3,3 ; turning 0,16 ; dir 0,7 ; courbe 17/60/0,15). Non presentes dans le fichier (viennent de la DLL ou du reglage) : `P.fluid` (3) et `P.mass` (50), `P.jumpImp` (250), `P.k`, ainsi que 0,65 (cible d'inclinaison), 0,995/0,005, 0,1 m de tolerance, 0,95.
+- Materiaux : depuis v89, lus dans les `*_Material.txt` et la `Material_Map.bin` de chaque niveau (voir `tools/build_friction.py`). Le champ direction_friction_factor n'a aucun appelant dans la DLL.
+- `player_fall` (Rock00/01/02 = 1) est dans les configs mais pas encore utilise par le proto.
