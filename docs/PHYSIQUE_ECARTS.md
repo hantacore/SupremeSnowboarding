@@ -1,0 +1,68 @@
+# Physique : ce qui manque pour coller au jeu original
+
+Source : décompilation complète de `Supreme_Game.dll` (Ghidra) : `FUN_10098360` (corps rigide du rider, 1787 lignes), `FUN_10095f40` (contrôleur d'états), `FUN_1009c250/c3e0/c5a0/c650/c670/cc30` (contacts et collisions), `FUN_1009d760` (cible d'inclinaison), `FUN_10096f60/ca0/ce0/cf0/70b0`, solveur rigide `FUN_10015480/15810/158b0/15dc0/16030/16170/161f0/162a0`, plus `plrgencnf.txt` et `MATERIAL_CONFIGS/*.txt`. Les replays n'ont pas servi de point de départ. Constantes lues directement dans le binaire.
+
+## 1. Ce qui est déjà identique (RG beta, v57-v59)
+- Courbe d'amortissement de carre : la table 0x4f0 est construite par `FUN_100d2f00(start 17 -> 1.0, end 60 -> 0.15)` ; c'est exactement `rgCurve` du proto. Elle sert aussi au couple de direction (clamp entre min/max de la même table).
+- Accumulateurs de couple amortis x0,95 par pas de 10 ms (x0,9954 en l'air), force de carre `(0,5*sin(cant)+0,5)*3,3*courbe`, `masse/12` comme inertie de lacet, 4 points d'appui nez/talon/carres.
+- Gravité 9,81, frottement de Coulomb `0,075 * m * g * facteur matériau`.
+
+## 2. Écarts, du plus important au moins important
+
+### A. Pas de temps fixe de 10 ms (impact : élevé, facile)
+Tout est à 100 Hz : le contrôleur incrémente ses temps de `0,01` en dur (`_DAT_1016aabc`), le corps rigide intègre en sous-pas `local_cc = 0,01`. Le proto utilise le `dt` de l'image, donc les amortissements, les lissages d'entrée et les seuils temporels diffèrent selon la machine. Port : accumulateur à 0,01 s dans `step()`, avec interpolation de l'affichage.
+
+### B. Le sol est un contact à ressort aux 4 coins de la planche, pas une projection sur la pente (impact : élevé)
+`FUN_1009c250` est appelée pour 4 points (nez, talon, 2 carres) : profondeur de pénétration `d` sous la heightmap.
+- `d <= 0,1 m` : si la vitesse normale est vers le sol, correction douce `-(v·n) * d * 10 * dt` ; aucune correction sinon.
+- `d > 0,1 m` : la position est repoussée de `d - 0,1` (contact dur).
+Les 4 corrections sont moyennées (poids 0,25 chacune), puis le résultat règle la position et l'orientation (voir C). Conséquences : le rider peut quitter le sol tout seul (balistique pure), la compression/détente sur les bosses et les réceptions viennent de là, le décollage n'a pas de détection spéciale. Le proto colle à la heightmap et utilise un test d'anticipation de décollage (`TKM`) : c'est une approximation qui change le ressenti des kickers et du half-pipe.
+
+### C. Orientation 3D réelle (impact : élevé)
+La matrice 3x3 (offset 0x294) est ré-orthonormalisée à chaque sous-pas. Au sol, l'axe vertical de la planche est la normale ajustée sur les 4 points (`FUN_1009c0a0` : rotation axe-angle, seuil 5e-6), mélangée à 0,2 avec le résultat précédent, puis à la cible d'inclinaison. L'inclinaison (cant) est donc **un état dynamique** :
+- Cible (`FUN_1009d760`) : `normalize(-axe*(1-k) + (0,1,0)*k)` avec `k = steer * 0,65` (steer = champ +0x24 du contrôleur, signe inversé selon le pied avant). Soit environ 40° au maximum.
+- Lissage : `axe = normalize(0,995*axe + 0,005*cible)` par pas de 10 ms.
+Le proto utilise `0,5*|steer|` instantané comme angle de carre. Il manque cet état et son retard, qui donne l'inertie au virage et la sensation de « prise de carre ».
+
+### D. Entrées : rampes linéaires, pas exponentielles (impact : moyen, facile)
+`FUN_100d2eb0` est une rampe à pente bornée (`valeur += clamp(cible - valeur, -r, r)` par tick de 10 ms), clampée à [-1, 1]. Elle s'applique à steer (+0x64) et à up/down (+0x68, signe selon le pied). Le proto utilise `1-exp(-dt*(10+12*dwn))`. La valeur de `r` (champ param_2[6] de l'objet d'entrée) n'est pas encore localisée : à lire dans le constructeur de l'objet d'entrée.
+
+### E. Frottements : trois facteurs matériau distincts, mélangés par cellule (impact : moyen)
+`FUN_1009be00/bde0/bdc0` = `w0*mat0.champ + w1*mat1.champ` avec les champs 0x20 (friction_factor), 0x24 (fluid_friction_factor), 0x28 (direction_friction_factor). Poids et indices viennent de la carte de matériaux (4 octets par cellule, `FUN_1009bd30`). Valeurs réelles (MATERIAL_CONFIGS) :
+
+| matériau | friction | fluide | direction | chute joueur |
+|---|---|---|---|---|
+| Snow00 / Void | 1 | 1 | 1,2 | non |
+| Snow01 / Snow_red | 1 | 1 | 1 | non |
+| Powder00 | 3 | 3 | 1,2 | non |
+| Ice00 | 0,3 | 0,3 | 0,3 | non |
+| Rock00 | 2 | 1 | 2 | oui |
+| Grass00 | 1,4 | 1 | 1,4 | non |
+| River00 | 0,5 | 0,5 | 0,5 | non |
+| Concrete | 0,7 | 0,7 | 0,7 | non |
+| Asphalt | 1,8 | 1 | 1,8 | non |
+
+Écarts du proto : il lisse les matériaux avec une exponentielle (4/s) alors que le jeu ne lisse pas (le mélange vient seulement des poids de la carte) ; il déduit « glace » et « poudreuse » par heuristique au lieu d'utiliser ces 3 facteurs ; le facteur direction (0x28) n'est pas utilisé. À vérifier : la constante qui multiplie le frottement fluide au sol (le 0,0095 du proto a été ajusté, je ne l'ai pas retrouvé en dur dans la DLL ; il vient sans doute d'une autre classe de config).
+
+### F. Machine d'états du contrôleur (impact : moyen)
+`FUN_10095f40` : états 1 normal, 2/0xb chute-tumble, 3 charge de saut, 4 relâche, 5/6 air, 7/8/9 réception, 10 poussée de départ. Seuils lus : tap de saut si `charge < 0,35 s` (sinon état 5), seuil de hauteur de 15 m dans l'état 7 (réception, déclenche un événement d'animation ; interprétation à confirmer), entrée de réception > 0,15, prédiction balistique à `0,5*9,81` avec `landing_prediction_offset`. Le proto a une version simplifiée de ces états (S.charge, S.low, correction de réception à 2 m) mais pas les seuils exacts ni la prédiction de point d'atterrissage via la heightmap, que le jeu utilise pour faire se préparer le rider.
+
+### G. Chute / impulsions (impact : moyen)
+`FUN_10096f60` : la norme de l'impulsion de contact `|J| * 60` est comparée à `fall_impulse_limit` (700) pour déclencher la chute (état 0xb) ; entre `tumble_impulse_limit` (200) et cette limite, le contrôleur passe en état 1 avec le drapeau de tumble (d'après les seuils ; à confirmer). L'impulsion des collisions vient de `((v·n) - 0,5) * inertie * (-1,1)` avec rebond de ~10 %. Le proto déclenche les chutes par des règles d'angle/vitesse (« Mauvais atterrissage », « Atterrissage trop dur »), pas par l'impulsion. Rock-fall : vitesse > 8, impulsion `-0,7 * m * v` bornée par 701.
+
+### H. Collisions avec les objets (impact : faible pour le gameplay actuel)
+Boîte orientée balayée entre position/orientation précédente et actuelle, recherche dans la liste de primitives (marge 1,3 m), jusqu'à 5 essais de recul (x0,5 à chaque échec). Le proto utilise des cylindres 2D dans une grille.
+
+## 3. Plan de portage chiffré (ordre conseillé)
+1. **v+1, pas fixe 0,01 s + rampes d'entrée** (A, D) : environ 1/2 journée, risque faible, rend le comportement indépendant de la machine.
+2. **v+2, cant dynamique** (C, partie cible/lissage) : l'inclinaison devient un état, les virages gagnent l'inertie d'origine. Réglage de `0,995/0,005` à valider en comparant avec les replays *après coup* (pas comme point de départ).
+3. **v+3, matériaux à 3 facteurs sans lissage** (E) : lecture des 3 champs depuis `MATERIAL_CONFIGS` et de la carte de mélange. Demande de vérifier que les cartes de matériaux converties conservent les 2 indices + 2 poids (à contrôler dans `tools/`).
+4. **v+4, contacts 4 points à ressort** (B) : le plus gros chantier (réception, kickers, half-pipe). À faire derrière l'interrupteur PHYS pour comparer.
+5. **v+5, chute par impulsion + rock-fall + états de réception exacts** (F, G).
+6. Collisions orientées (H) en dernier.
+
+## 4. Ce qui reste à lire pour avoir 100 %
+- Constructeur de l'objet d'entrée (rampe `r` de steer/up-down).
+- Constante de frottement fluide au sol et les champs 0x20.. des matériaux (confirmer que 0x20/0x24/0x28 correspondent bien à friction/fluide/direction dans le chargeur de matériaux).
+- `FUN_1009dad0` / `FUN_10080bb0` (half-pipe : forces de guidage), `FUN_1009cb10` (mise à jour des points de collision), `FUN_1009bef0` (liste de primitives).
+- Le solveur rigide est classique : état (p, orientation 3x3, quantité de mouvement, moment cinétique, masse m, inertie 3x3 inversée), force et couple accumulés, intégration d'Euler semi-implicite ; aucun mystère, les autres champs sont des copies d'état.
