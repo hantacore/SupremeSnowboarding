@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v93 (2026-12-19)
+- Menu massif : presque plus d'herbe. Elle ne reste qu'en bas du massif (sous environ 400 m), avec la texture d'herbe du jeu (`ground_grass.jpg`) ; au-dessus, roche et neige.
+
 ## v92 (2026-12-19)
 - Menu massif : le massif est maintenant fusionne a partir des vraies heightmaps des niveaux (a l'echelle reelle, ~16 km de large) : cartes posees en etoile autour du sommet, orientees dans le sens de la descente, decalees en altitude, et l'espace entre elles comble (equation de Poisson amortie + detail de `mountain/heightmap.png` + relief fractal). Les pistes sont dessinees avec leurs vraies traces. Outil : `tools/build_massif.py` -> `lib/massif_data.js` (donnees de placement et de decalage de chaque carte conservees pour la suite : chargement dynamique, monde ouvert). Sans ce fichier, l'ancien cone est utilise.
 - Teintes par altitude (vallee, foret, alpage, roche) et neige au-dessus d'environ 1400 m.

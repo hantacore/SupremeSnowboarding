@@ -74,24 +74,24 @@ let TEX=null;
 function smallTex(url){const t=new T.CanvasTexture(document.createElement("canvas"));t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;
   const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=c.height=256;c.getContext("2d").drawImage(im,0,0,256,256);t.image=c;t.needsUpdate=true;};im.src=url;return t;}
 function terrainMat(){
-  if(!TEX)TEX={s:smallTex("textures/ground/ground_snow.jpg"),r:smallTex("textures/ground/ground_rock.jpg")};
+  if(!TEX)TEX={s:smallTex("textures/ground/ground_snow.jpg"),r:smallTex("textures/ground/ground_rock.jpg"),g:smallTex("textures/ground/ground_grass.jpg")};
   const m=new T.MeshLambertMaterial({vertexColors:true,transparent:true});
-  m.onBeforeCompile=sh=>{sh.uniforms.tS={value:TEX.s};sh.uniforms.tR={value:TEX.r};
+  m.onBeforeCompile=sh=>{sh.uniforms.tS={value:TEX.s};sh.uniforms.tR={value:TEX.r};sh.uniforms.tG={value:TEX.g};
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec3 aW;varying vec3 vW;varying vec3 vP;varying vec3 vN;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=aW;vP=position;vN=normal;");
-    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D tS;uniform sampler2D tR;varying vec3 vW;varying vec3 vP;varying vec3 vN;\nvec3 tri(sampler2D t,float sc){vec3 b=pow(abs(normalize(vN)),vec3(4.0));b/=b.x+b.y+b.z;return texture2D(t,vP.zy*sc).rgb*b.x+texture2D(t,vP.xz*sc).rgb*b.y+texture2D(t,vP.xy*sc).rgb*b.z;}")
-      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7+vColor*1.2*max(0.0,1.0-vW.x-vW.y);diffuseColor.a*=1.0-smoothstep(96.0,119.0,length(vP.xz));diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45*(1.0-vW.x));");};
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D tS;uniform sampler2D tR;uniform sampler2D tG;varying vec3 vW;varying vec3 vP;varying vec3 vN;\nvec3 tri(sampler2D t,float sc){vec3 b=pow(abs(normalize(vN)),vec3(4.0));b/=b.x+b.y+b.z;return texture2D(t,vP.zy*sc).rgb*b.x+texture2D(t,vP.xz*sc).rgb*b.y+texture2D(t,vP.xy*sc).rgb*b.z;}")
+      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7+tri(tG,0.06)*vW.z*1.1+vColor*1.2*max(0.0,1.0-vW.x-vW.y-vW.z);diffuseColor.a*=1.0-smoothstep(96.0,119.0,length(vP.xz));diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45*(1.0-vW.x));");};
   return m;}
 /* teintes par altitude (m) : vallee, foret, alpage, roche */
-const ALT=[[0,0xcfd8e0],[60,0x9fbf7a],[320,0x6f8f55],[700,0x3f6b3a],[1050,0x4f6a42],[1400,0x7d7a5c],[1800,0x7d776b],[4000,0x8f8a80]];
+const ALT=[[0,0xcfd8e0],[60,0x9aa87a],[320,0x80806a],[700,0x6e695d],[1400,0x7d776b],[1800,0x8a857b],[4000,0x9a958c]];
 function buildTerrain(){levelPaths();
   if(terrain){scene.remove(terrain);terrain.geometry.dispose();terrain.material.dispose();}
   const N=MS?340:200,E=R*1.2,pos=[],col=[],idx=[],wts=[],c=new T.Color(),ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=-E+2*E*i/N,z=-E+2*E*j/N,h=H(x,z);pos.push(x,!MS&&Math.abs(x)<R*1&&Math.abs(z)<R*1?carve(x,z,h):h,z);}
   const hAt=(i,j)=>pos[(Math.min(N,Math.max(0,j))*(N+1)+Math.min(N,Math.max(0,i)))*3+1],step=2*E/N;
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const h=hAt(i,j),sl=Math.hypot(hAt(i+1,j)-hAt(i-1,j),hAt(i,j+1)-hAt(i,j-1))/(2*step),f=h/HT,n=fbm(i*.35,j*.35);
-    if(MS){const hm=h/MS.vs,rk=ss(0.78,1.3,sl),sn=ss(1150,1700,hm+(n-.5)*340)*(1-rk*.85),wr=rk*(hm<60?0:1),ws=Math.min(1-wr,sn);
+    if(MS){const hm=h/MS.vs,rk=ss(0.78,1.3,sl),sn=ss(1150,1700,hm+(n-.5)*340)*(1-rk*.85),wg=hm<45?0:1-ss(120,430,hm+(n-.5)*300),wr0=rk*(hm<60?0:1),ws=Math.min(1-wg,sn)*(1-wr0),wr=Math.max(0,1-wg-ws);
       {const q=hm+(fbm(i*.12+3,j*.12+9)-.5)*420,stops=ALT;let k=0;while(k<stops.length-2&&q>stops[k+1][0])k++;const u=Math.min(1,Math.max(0,(q-stops[k][0])/(stops[k+1][0]-stops[k][0])));c.setHex(stops[k][1]).lerp(new T.Color(stops[k+1][1]),u);c.lerp(new T.Color(0xcfd8e0),hm<45?1:0);}
-      col.push(c.r,c.g,c.b);wts.push(ws,wr,0);continue;}
+      col.push(c.r,c.g,c.b);wts.push(hm<45?0:ws,hm<45?0:wr,wg);continue;}
     if(h<0.25)c.setHex(0xcfd8e0);                                     /* plaine enneigee autour du massif */
     else if(sl>0.95&&f<0.8)c.setHex(0x6c675f).lerp(new T.Color(0x8a847a),n);                     /* roche */
     else if(f>0.5+n*.08)c.setHex(0xf4f8ff).lerp(new T.Color(0xdbe6f2),n*.5);                    /* neige */
