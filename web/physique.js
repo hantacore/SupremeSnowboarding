@@ -83,6 +83,7 @@ window.SB_PHYS = {
     jumpUp: 0.3,          // [config] jump_move_up : le surfeur est releve de cette hauteur au decollage (m)
     spinScale: 1,         // [config] spin_scale
     flipScale: 2.5,       // [config] flip_scale
+    squatSpeed: 12,       // [config] squat_speed_limit : l'accroupi n'a d'effet physique qu'au-dessus de cette vitesse (m/s) (FUN_10095f40)
     squatCtl: 0.4,        // [config] squat_control_factor : en position accroupie, la direction n'est efficace qu'a ce taux
   },
 
@@ -98,8 +99,6 @@ window.SB_PHYS = {
     gripPlanche: 0.5,           // [config] board_friction_coeff : part fixe de la prise de carre
     gripEchelle: 3.3,           // [config] board_friction_scale : multiplicateur de toute la prise de carre
     gripMini: 0,                // [reglage] prise de carre minimale ; 0 = comme le DLL (qui n'a aucun plancher : a plat la prise vaut 0,5 x 3,3 x courbe)
-    gripNeige: 1,               // [reglage] facteur de prise sur neige normale ; 1 = DLL (le facteur materiau remplace ce reglage)
-    gripGlace: 0.3,             // [reglage] facteur de prise sur glace
     gripFrein: 6,               // [reglage] prise supplementaire quand on freine
     virage: 0.16,               // [config] turning_factor : force du couple de direction
     echelleDirection: 0.7,      // [config] board_dir_scale
@@ -116,14 +115,14 @@ window.SB_PHYS = {
   /* ---------- Neige : facteurs de frottement selon le materiau ----------
      Les niveaux dont la carte d'origine a ete convertie lisent ces facteurs directement dans les fichiers *_Material.txt
      (voir sol_friction.png). Ce tableau ne sert que pour les niveaux sans cette carte et pour les zones repeintes dans l'editeur.
-     Format : [friction, fluide] ; 1 = neige normale. */
+     Format : [friction, fluide, direction] ; 1 = neige normale. */
   materiaux: {
-    neige: [1, 1],              // [config] Snow00
-    poudreuse: [3, 3],          // [config] Powder00
-    glace: [0.3, 0.3],          // [config] Ice00
-    roche: [2, 1],              // [config] Rock00
-    asphalte: [1.8, 1],         // [config] Asphalt00
-    beton: [0.7, 0.7],          // [config] Concrete00
+    neige: [1, 1, 1.2],              // [config] Snow00 (3e valeur : direction_friction_factor)
+    poudreuse: [3, 3, 1.2],          // [config] Powder00 (3e valeur : direction_friction_factor)
+    glace: [0.3, 0.3, 0.3],          // [config] Ice00 (3e valeur : direction_friction_factor)
+    roche: [2, 1, 2],              // [config] Rock00 (3e valeur : direction_friction_factor)
+    asphalte: [1.8, 1, 1.8],         // [config] Asphalt00 (3e valeur : direction_friction_factor)
+    beton: [0.7, 0.7, 0.7],          // [config] Concrete00 (3e valeur : direction_friction_factor)
   },
 
   /* ---------- Mode classique (PHYS desactive) : loi de virage et de prise de carre du prototype ---------- */

@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v102 (2026-12-19)
+- Prise laterale : le facteur materiau est maintenant celui du DLL. FUN_1009bdc0 melange `direction_friction_factor` des deux materiaux de la case (poids de Material_Map) ; il multiplie la force laterale. Les niveaux le lisaient deja (level.json ground.mats[2]) mais le proto l'ignorait et utilisait un facteur neige/glace maison (`gripNeige`, `gripGlace`, retires du mode PHYS). Valeurs : neige 1,2 ; poudreuse 1,2 ; glace 0,3 ; roche 2 ; asphalte 1,8 ; beton 0,7 (table de secours dans physique.js, 3e valeur).
+- Accroupi : `squat_speed_limit` (12 m/s) est enfin utilise. Dans FUN_10095f40 (etat « glisse »), l'indicateur d'accroupi (this+0x38) est recalcule a chaque pas : bouton accroupi tenu, frein relache, vitesse > 12 m/s. Il agit sans lissage sur la traînee fluide (x0,5) et la direction (x0,4). Le proto utilisait un seuil de 5 m/s et un lissage de 1/8 s (qui reste pour la pose seulement). Pilote auto accroupi sur Forest Facile : 130 km/h maxi, 86 km/h de moyenne (rivaux d'origine : 87).
+- `binary_map_scale` : conclusion dans docs/PHYSIQUE_ECARTS.md section 8 (pas une echelle de hauteur ; lecteur mort).
+
 ## v101 (2026-12-19)
 - Prise laterale alignee sur le DLL (FUN_10098360) : force = -(0,5.sin(inclinaison)+0,5) x 3,3 x courbe(vitesse) x masse x v_laterale x echelle de direction x facteur materiau. Verifie : la courbe de vitesse (FUN_1009bc40) est un segment lineaire borne identique au proto (17 -> 60 m/s, min 0,15) ; this+0x238 est la masse, donc la prise est bien en 1/s. `gripMini` 0,6 -> 0 et `gripNeige` 1,2 -> 1 (le DLL n'a ni plancher ni facteur neige). Note : le corps rigide des IA (this+0x110, FUN_100887e0) a un facteur de prise x1,5 (+0x428) ; non porte, le joueur garde 1,0.
 
