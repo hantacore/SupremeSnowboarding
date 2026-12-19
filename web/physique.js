@@ -141,20 +141,22 @@ window.SB_PHYS = {
     virageVitesse: 14,          // [reglage] la rotation diminue en 1 / (1 + vitesse / ceci)
   },
 
-  /* ---------- Freinage et poussee (les deux modes) ---------- */
+  /* ---------- Freinage et poussee (les deux modes) ----------
+     v100 : les freinages artificiels (bas, basVirage, tenue, tenueVitesse, accroupiVirage, montee) sont mis a 0. Ils n'existent pas dans le DLL ;
+     seul le frein explicite reste. Remettre une valeur > 0 pour les retrouver. */
   frein: {
     frein: 6,                   // [reglage] deceleration quand on freine (m/s2)
-    bas: 4.5,                   // [reglage] deceleration de base quand on tire vers le bas
+    bas: 0,                   // [reglage] deceleration de base quand on tire vers le bas
     basVitesse: 5,              //   ... atteinte pleinement a cette vitesse (m/s)
-    basVirage: 5.5,             // [reglage] deceleration en tirant vers le bas en tournant
-    tenue: 17,                  // [reglage] deceleration max apres une longue tenue de bas + direction
+    basVirage: 0,             // [reglage] deceleration en tirant vers le bas en tournant
+    tenue: 0,                  // [reglage] deceleration max apres une longue tenue de bas + direction
     tenueDuree: 1.1,            //   duree (s) pour atteindre la tenue maximale
-    tenueVitesse: 0.32,         // [reglage] part proportionnelle a la vitesse de ce freinage
+    tenueVitesse: 0,         // [reglage] part proportionnelle a la vitesse de ce freinage
     tenueVitesseDuree: 0.6,     //   duree (s) pour atteindre cette part
-    accroupiVirage: 1.2,        // [reglage] petite perte de vitesse en tournant accroupi
+    accroupiVirage: 0,        // [reglage] petite perte de vitesse en tournant accroupi
     accroupiVitesse: 12,        //   vitesse (m/s) a partir de laquelle elle est complete
     glissement: 0,              // [reglage] part de la vitesse laterale perdue en derapant qui est rendue en vitesse vers l'avant. 0 = comme le DLL (la force laterale ne fait que s'opposer au derapage, rien n'est rendu). L'ancienne valeur 0,65 injectait de l'energie : ~213 km/h au lieu de ~115 km/h sur Forest Facile.
-    montee: 5.5,                // [reglage] deceleration supplementaire en montee
+    montee: 0,                // [reglage] deceleration supplementaire en montee
     pousseeCoup: 3.1,           // [reglage] gain de vitesse a chaque coup de baton / de jambe a l'arret (m/s)
     pousseePeriode: 0.85,       // [reglage] duree d'un cycle de poussee (s)
     pousseeInstant: 0.55,       // [reglage] instant du coup dans le cycle (0 a 1)

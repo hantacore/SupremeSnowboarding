@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v100 (2026-12-19)
+- Rustines retirees : le mode PHYS (modele du DLL) est maintenant le mode par defaut (le mode classique reste via le bouton). Les freinages artificiels sans equivalent dans le DLL sont mis a 0 dans physique.js : `bas`, `basVirage`, `tenue`, `tenueVitesse`, `accroupiVirage` (tirer vers le bas / virer accroupi ralentissait) et `montee` (decel supplementaire en montee, qui doublait la gravite deja complete en PHYS). Il ne reste que le frein explicite.
+- Ablation sur Forest Facile (pilote auto) : gripMini, gripNeige, toleranceDecollage et rappelSol ne changent la vitesse que de +-4 km/h ; non touches. Mesure : PHYS 111 km/h maxi, 80 km/h en moyenne, 0 chute.
+
 ## v99 (2026-12-19)
 - Vitesse : cause principale trouvee. Le reglage du proto `glissement` (0,65) rendait en vitesse vers l'avant 65 % de la vitesse laterale perdue en derapant ; a haute vitesse cela injecte beaucoup d'energie (jusqu'a ~10 m/s^2 parasites mesures). Le DLL n'a rien de tel : la force laterale (prise de carre) ne fait que s'opposer au derapage. `glissement` passe a 0. Mesure sur Forest Facile (pilote automatique suivant la piste, sans accroupi, fluidSol 1, reference_speed actif) : vitesse maxi au sol 213 -> 115 km/h, moyenne 84 km/h (rivaux d'origine : 87), plus aucune chute sur les 40 premieres secondes.
 - Correction de doc : les trois facteurs de `boardcnf.txt` ne sont pas jetes. `FUN_1007bbb0` les copie dans l'objet planche (+0x34 norm_friction_scale, +0x38 dir_friction_scale, +0x3c speed_compesation_scale) et `FUN_10098360` les relit (Coulomb x norm, reference_speed x speed_comp, prise laterale x dir). Les 13 planches valent 1,0 : aucun effet numerique, mais le mecanisme existe.
