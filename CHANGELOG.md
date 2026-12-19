@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v96 (2026-12-19)
+- Course : arquage des genoux retiré (genoux dans l'axe, comme la marche).
+
 ## v95 (2026-12-19)
 - Menu massif : bouton "Editer le massif" (en haut a gauche). On choisit la carte de chaque emplacement dans une liste, on regle l'azimut et la distance au sommet, on ajoute/retire des emplacements, on importe une carte (zip du jeu/de l'editeur), puis "Regenerer le massif" : tout est recalcule dans le navigateur (nouveau `lib/sbmassif.js`, meme algorithme que `tools/build_massif.py`), sans Python ni outil externe. L'agencement est memorise dans le navigateur (localStorage) et reconstruit au chargement ; "Valeurs d'origine" revient au massif livre. Une carte importee n'est conservee que pour la session. Les pistes d'une meme carte (meme relief) suivent le choix automatiquement.
 - `tools/build_massif.py` reste utile pour produire le massif livre par defaut (`lib/massif_data.js`, qui contient aussi le detail de relief precalcule).
