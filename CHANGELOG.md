@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v105 (2026-12-19)
+- Chute sur la roche (DLL FUN_10098360) : au sol, si le poids `player_fall` (melange des 2 materiaux sous le surfeur) depasse 0,8 et que la vitesse depasse `rock_fall_speed_limit` (8 m/s), le surfeur tombe. Auparavant la roche ne changeait que les frottements. Reglage `chute.rocheVitesse` dans physique.js.
+- Docs : `binary_map_scale` corrige (echelle verticale nette = facteur x espacement = 1), `rigid+0x394` = |v|, `+0x398` = hauteur au-dessus du sol.
+
 ## v104 (2026-12-19)
 - Terrain : en mode PHYS, la normale du sol est le gradient analytique du Catmull-Rom (hauteur + gradient, comme FUN_100ca9f0 du DLL) au lieu de differences finies a +-2 m. Verifie : ecart < 0,005 deg avec une difference finie de 1 cm ; l'ancienne methode s'ecartait jusqu'a 9 deg de la vraie pente. Les rampes gardent les differences finies.
 - Micro-relief procedural (bosses de quelques cm, 4,5 et 8 m) desactive par defaut : il n'existe pas dans le jeu d'origine et, avec la pente exacte, il coutait ~5 km/h de moyenne (50 km/h au lieu de 66 a 15 s sur Forest Facile). `?micro=1` le remet.

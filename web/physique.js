@@ -188,6 +188,7 @@ window.SB_PHYS = {
     vitesseMini: 4,             // [reglage] sous cette vitesse horizontale (m/s) on ne tombe pas a l'atterrissage
     collisionVitesse: 5,        // [reglage] vitesse (m/s) a partir de laquelle un choc de face est une chute
     collisionPart: 0.62,        // [reglage] part de la vitesse dirigee contre l'obstacle au-dela de laquelle c'est un choc de face
+    rocheVitesse: 8,            // [config] rock_fall_speed_limit : au-dela de cette vitesse (m/s), rouler sur un materiau player_fall (roche) fait tomber
     collisionRalenti: 0.25,     // [reglage] ralentissement en frottant lateralement un obstacle
   },
 };

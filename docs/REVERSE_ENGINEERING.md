@@ -310,3 +310,10 @@ No key-binding config file exists in the data; only `control_device` (keyboard/j
 4. Exact `cube.HX` skybox mapping; light attenuation formula.
 5. Forest heightmaps absent from the dump (levels not playable); Village/Practice material maps not provided.
 6. Real tick rate of the morph/blend speeds (60 vs 100 Hz).
+
+
+### 9.8 Chutes sur roche et lecteurs de config (v105)
+- FUN_10098360 (~ligne 700) : au sol (FUN_1009be20 faux), si `this[0]*mat8.player_fall + this[1]*mat12.player_fall > 0.8` (DAT_1016acc8) et `rigid+0x394 (|v|) > rock_fall_speed_limit` (config +0x130 = 8), une impulsion de chute est envoyee a FUN_10096f60 (direction opposee a la vitesse, intensite `fall_impulse_limit`+1 = 701) et la vitesse est modifiee par `rock_fall_speed_factor` (config +0x134 = 0,7). Materiaux avec player_fall = 1 : Rock00/01/02 ; tous les autres 0. Porte dans le proto en v105 (chute simple, sans reproduire l'impulsion exacte).
+- `turning_factor` (config +0x74 = 0,16) sert de gain d'un regulateur d'orientation (couple = masse x gain x ecart d'axes, amortissement 0,9954 par pas) : le virage du DLL est un PD sur l'orientation, pas un taux de rotation. Non porte.
+- `push_min_time` (+0x3c) et `on_air_height_limit` (+0x38) : aucun lecteur trouve via les acces `this+0x1fc` ; ils sont peut-etre lus par un alias local de la config.
+- FUN_100d2eb0(valeur, cible, pas) : rampe lineaire (rapproche `valeur` de `cible` d'au plus `pas`), utilisee partout dans le controle des animations.
