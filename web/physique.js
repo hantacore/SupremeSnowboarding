@@ -16,17 +16,61 @@
    ============================================================================ */
 window.SB_PHYS = {
 
+  /* ---------- Les personnages (Characters/<nom>/plrcnf.txt, fait foi) ----------
+     masse (kg), impulsion de saut max (N.s), frottement fluide. Appliques au changement de personnage (touche V) par SB_PHYS.choisir(nom).
+     Effets : traînee lineaire = fluide / masse ; vitesse de saut = jumpImp / masse (5 m/s pour presque tous, 5,17 pour Vincent et le guide). */
+  personnages: {
+    mike:        {mass:50, jumpImp:250, fluid:3},   // Mike
+    akiko:       {mass:50, jumpImp:250, fluid:3},   // Akiko
+    karl:        {mass:55, jumpImp:275, fluid:3},   // Karl
+    keith:       {mass:60, jumpImp:300, fluid:3},   // Keith
+    ulrika:      {mass:55, jumpImp:275, fluid:3},   // Ulrika
+    vincent:     {mass:60, jumpImp:310, fluid:3},   // Vincent
+    guide:       {mass:60, jumpImp:310, fluid:3},   // guide
+    akiko_b1:    {mass:50, jumpImp:250, fluid:3},   // Bulk_1
+    akiko_b2:    {mass:50, jumpImp:250, fluid:3},   // Bulk_2
+    akiko_b3:    {mass:50, jumpImp:250, fluid:3},   // Bulk_3
+    akiko_b4:    {mass:50, jumpImp:250, fluid:3},   // Bulk_4
+    akiko_b5:    {mass:50, jumpImp:250, fluid:3},   // Bulk_5
+    karl_b6:     {mass:55, jumpImp:275, fluid:3},   // Bulk_6
+    karl_b7:     {mass:55, jumpImp:275, fluid:3},   // Bulk_7
+    karl_b8:     {mass:55, jumpImp:275, fluid:3},   // Bulk_8
+    karl_b9:     {mass:55, jumpImp:275, fluid:3},   // Bulk_9
+    karl_b10:    {mass:55, jumpImp:275, fluid:3},   // Bulk_10
+    keith_b11:   {mass:60, jumpImp:300, fluid:3},   // Bulk_11
+    keith_b12:   {mass:60, jumpImp:300, fluid:3},   // Bulk_12
+    keith_b13:   {mass:60, jumpImp:300, fluid:3},   // Bulk_13
+    keith_b14:   {mass:60, jumpImp:300, fluid:3},   // Bulk_14
+    keith_b15:   {mass:60, jumpImp:300, fluid:3},   // Bulk_15
+    mike_b16:    {mass:50, jumpImp:250, fluid:3},   // Bulk_16
+    mike_b17:    {mass:50, jumpImp:250, fluid:3},   // Bulk_17
+    mike_b18:    {mass:50, jumpImp:250, fluid:3},   // Bulk_18
+    mike_b19:    {mass:50, jumpImp:250, fluid:3},   // Bulk_19
+    mike_b20:    {mass:50, jumpImp:250, fluid:3},   // Bulk_20
+    ulrika_b21:  {mass:55, jumpImp:275, fluid:3},   // Bulk_21
+    ulrika_b22:  {mass:55, jumpImp:275, fluid:3},   // Bulk_22
+    ulrika_b23:  {mass:55, jumpImp:275, fluid:3},   // Bulk_23
+    ulrika_b24:  {mass:55, jumpImp:275, fluid:3},   // Bulk_24
+    ulrika_b25:  {mass:55, jumpImp:275, fluid:3},   // Bulk_25
+    vincent_b26: {mass:60, jumpImp:310, fluid:3},   // Bulk_26
+    vincent_b27: {mass:60, jumpImp:310, fluid:3},   // Bulk_27
+    vincent_b28: {mass:60, jumpImp:310, fluid:3},   // Bulk_28
+    vincent_b29: {mass:60, jumpImp:310, fluid:3},   // Bulk_29
+    vincent_b30: {mass:60, jumpImp:310, fluid:3},   // Bulk_30
+  },
+  choisir: function(nom){const c=this.personnages[nom];if(!c)return false;Object.assign(this.joueur,c);return true;},
+
   /* ---------- Le surfeur (plrgencnf.txt) ---------- */
   joueur: {
     mu: 0.075,            // [config] normal_friction_coeff : frottement de glissement sur la neige (0 = glace parfaite, plus haut = plus de freinage)
     k: 0.0095,            // [reglage] ancien coefficient de traînee, plus utilise directement
     g: 9.81,              // [DLL] gravite
-    mass: 50,             // [DLL] masse du surfeur + planche (kg) ; joue sur le freinage fluide et l'inertie de virage
-    fluid: 3,             // [reglage] frottement fluide sur la neige (traînee proportionnelle a la vitesse, multipliee par le facteur de la neige)
+    mass: 50,             // [config] valeur d'Akiko/Mike, remplacee par le personnage choisi (voir personnages) ; joue sur le freinage fluide et l'inertie de virage
+    fluid: 3,             // [config] fluid_friction_coeff (3 pour tous) ; frottement fluide sur la neige (traînee proportionnelle a la vitesse, multipliee par le facteur de la neige)
     airFl: 4,             // [config] air_fluid_friction_coeff : traînee de l'air quand on saute
     fallN: 8,             // [config] fall_friction_factor_norm : frottement de Coulomb pendant une chute
     fallFl: 7.5,          // [config] fall_friction_factor_fluid : frottement fluide pendant une chute
-    jumpImp: 250,         // [reglage] impulsion de saut (N.s) ; la vitesse ajoutee = jumpImp / mass * (charge)
+    jumpImp: 250,         // [config] max_jump_impulse d'Akiko/Mike, remplacee par le personnage ; impulsion de saut (N.s) ; la vitesse ajoutee = jumpImp / mass * (charge)
     jumpInit: 0.4,        // [config] jump_init_magnitude_factor : force minimale d'un saut sans charge (0 a 1)
     sqFl: 0.5,            // [config] squat_fluid_friction_factor : en position accroupie, la traînee est multipliee par ce facteur
     initSpeed: 3.5,       // [config] player_init_speed : vitesse de depart (m/s)

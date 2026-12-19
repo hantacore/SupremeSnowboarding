@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v91 (2026-12-19)
+- Physique par personnage : masse, impulsion de saut et frottement fluide sont lus dans les `plrcnf.txt` d'origine (table `SB_PHYS.personnages`, 37 entrees : 6 personnages, guide et 30 Bulk) et appliques au changement de personnage. Le saut est quasi identique pour tous (5 m/s), 5,17 pour Vincent/guide ; la masse (50/55/60 kg) joue sur la traînee fluide (fluide/masse).
+- Analyse des planches (docs/MATERIEL_PHYSIQUE.md) : aucune caracteristique de planche n'agit sur la physique dans l'original (facteurs de friction lus puis jetes, notes de menu = affichage).
+
 ## v90 (2026-12-19)
 - Toutes les constantes de physique sont maintenant dans un fichier a part, lisible et commente : `web/physique.js` (joueur, mode PHYS, materiaux, mode classique, freinage et poussee, saut et reception, chutes). Chaque valeur porte son origine : [config] = plrgencnf.txt, [DLL] = lue dans la DLL, [reglage] = choix du prototype. Modifiable avec un editeur de texte, ou en direct dans la console (`SB_PHYS.joueur.mu = 0.05`). Verifie : meme simulation avant/apres, resultats identiques dans les deux modes.
 - Les facteurs de frottement par materiau issus des fichiers d'origine (v89) restent dans `sol_friction.png` / `level.json`.

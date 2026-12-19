@@ -6,7 +6,12 @@ Source : `Data_cleared/Boards`, `Data_cleared/Characters`, DLL decompilee (Supre
 - `boardcnf.txt` : `norm_friction_scale`, `dir_friction_scale`, `speed_compesation_scale` = **1,0 pour les 13 planches** (lus par la DLL, defaut 1,0). Aucun effet : toutes les planches glissent pareil.
 - `menu_board_cnf.txt` : `sidecut_radius`, `friction`, `flexibility` (notes 1 a 5). Ces mots n'existent que dans **Main_Menu.dll** (barres d'affichage du menu), pas dans Supreme_Game.dll : aucun effet sur la physique.
 - `uniform_scale`, `board_scale`, `board_offset` (par personnage) : visuel uniquement (echelle/position du modele de planche).
-- Conclusion : le choix de la planche est **cosmetique** dans le jeu d'origine.
+- Verification approfondie (v91) :
+  - Les 13 `boardcnf.txt`, `board_tri.txt` et `board_mat.txt` ne different que par les chemins de fichiers/textures ; rotations (-pi/2 sur y), `y_offset` 0 et echelles 1 sont identiques.
+  - `boardcnf.txt` n'a qu'un seul lecteur dans la DLL (FUN_1007b780, appele par le chargeur de modele FUN_1007bbb0). Le chargeur n'utilise que `mat_file`, `tri_file` et `rotate_xyz` ; les trois facteurs de friction sont lus dans une structure locale puis jetes, sans consommateur (la configuration est lue mais morte).
+  - Les quatre points d'appui du sol (nez, talon, carres) sont calcules dans le repere du corps rigide (FUN_1009bc70), sans lien avec le maillage de la planche ; la longueur des planches (150 a 162 cm) est donc visuelle.
+  - Limite : je n'ai pas pu verifier a 100 % chaque constante des points d'appui (le decompilateur les a perdues) ; je n'ai rien trouve qui les relie a la planche.
+- Conclusion : le choix de la planche est **cosmetique** dans le jeu d'origine (les caracteristiques du menu sont de l'affichage).
 
 ## Personnages (`plrcnf.txt`)
 Trois valeurs agissent sur la physique (lues dans le config rigide : +0x34 fluide, +0x58 masse, +0x6c impulsion de saut) :
@@ -27,5 +32,5 @@ Trois valeurs agissent sur la physique (lues dans le config rigide : +0x34 fluid
 ## Etat du proto
 `P.mass=50`, `P.jumpImp=250`, `P.fluid=3` = exactement les valeurs d'Akiko/Mike (ce n'etaient donc pas des reglages mais des valeurs de config, correction de la note de PHYSIQUE_ECARTS.md). Le proto ignore la difference de masse/saut entre personnages.
 
-## Proposition
-Ajouter dans `physique.js` une table par personnage (masse, saut, fluide) et l'appliquer selon le personnage choisi : cout faible, effet visible surtout par la vitesse limite des personnages de 60 kg.
+## Fait en v91
+`SB_PHYS.personnages` (37 entrees : 6 personnages, guide, 30 Bulk) lu dans les `plrcnf.txt` ; `SB_PHYS.choisir(nom)` est appele au changement de personnage (touche V / L3). Mesure sur 40 s de descente : vitesse max 38,4 (50 kg) contre 38,6 (60 kg) : la difference de traînee n'apparait pas encore a cette vitesse (non terminale) ; le saut de Vincent/guide est +3 %.
