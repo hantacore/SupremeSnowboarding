@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v87 (2026-12-19)
+- Course : la planche est de nouveau tenue exactement comme pour la marche (main droite, extremite haute vers l'arriere, -45 deg) ; l'essai de planche horizontale (v86) est retire.
+
 ## v86 (2026-12-19)
 - Course (d'apres reference) : planche portee a l'horizontale, calee sous le bras au niveau de la hanche (main au centre, coude fléchi), au lieu de l'inclinaison de marche ; transition progressive avec la marche. La marche est inchangee.
 
