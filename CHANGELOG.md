@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v108 (2026-12-20)
+- Direction a la manette : la DLL (Supreme.exe 0x40e9c0) copie l'axe sans rampe ; le proto n'applique plus la rampe supposee de 0,1 (reglage `rampeManette` = 1, instantane). Le clavier garde 0,03 par pas.
+- Docs : `docs/EXE_ANALYSE.md` (entrees clavier / manette / souris, modes de jeu, fichiers lus, inconnues) ; `tools/exedis.py` pour relire une fonction de l'exe.
+
 ## v107 (2026-12-19)
 - Direction au clavier : la rampe d'entree vient du vrai code (Input::Update du clavier, Supreme.exe 0x40e1f0) : la direction approche la cible de 0,03 par pas de 10 ms (0,33 s pour 0 -> 1), sans dependance au bas. Manette et tactile gardent l'ancienne rampe (0,1). Reglage `rampeClavier` dans physique.js.
 - Docs : section 9.10 (classe d'entree clavier du jeu d'origine).

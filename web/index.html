@@ -809,7 +809,7 @@ function step(dt){
    else if(S.grounded&&S.fall<=0){                                                                    // gravite : on glisse en arriere -> le repere de jeu est retourne (comme si le sens complet avait change)
      if(vfw<-1.2&&!S.fkLock&&S.pivT>1.3){S.bk+=dt;if(S.bk>0.45){S.yaw+=Math.PI;S.cl+=Math.PI;S.sw=!S.sw;S.pivT=0;S.bk=0;S.fkLock=false;}}else S.bk=Math.max(0,S.bk-dt*2);
      if(vfw>1.2)S.fkLock=false;}}
-  if(RG){const rr=(INP.kb?PR.rampeClavier:PR.rampeDirection*(1+PR.rampeBas*S.dwn))*dt/PR.pas;S.steer+=clamp(steer-S.steer,-rr,rr);}   /* PHYS : rampe lineaire a pente bornee par pas de 10 ms (FUN_100d2eb0 ; pente 0,1 supposee) */
+  if(RG){const rr=(INP.kb?PR.rampeClavier:PR.rampeManette)*dt/PR.pas;S.steer+=clamp(steer-S.steer,-rr,rr);}   /* PHYS : rampe lineaire a pente bornee par pas de 10 ms (FUN_100d2eb0 ; pente 0,1 supposee) */
   else S.steer+=(steer-S.steer)*Math.min(1,dt*(PC.lissageDirection+PC.lissageBas*S.dwn));
   S.hold=(S.dwn>0.5&&Math.abs(S.steer)>0.25)?Math.min(3.5,(S.hold||0)+dt):Math.max(0,(S.hold||0)-dt*2.5);   // temps passe en 'bas + direction' : le freinage augmente tant que c'est tenu
   normal(S.p.x,S.p.z,n);const speed=S.v.length();

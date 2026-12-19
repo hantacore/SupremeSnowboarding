@@ -94,8 +94,9 @@ window.SB_PHYS = {
   phys: {
     pas: 0.01,                  // [DLL] pas de calcul fixe (s) : le jeu d'origine tourne a 100 Hz
     rampeClavier: 0.03,         // [DLL] Input::Update du clavier (Supreme.exe 0x40e1f0) : la direction approche la cible de 0,03 par pas de 10 ms (0,33 s pour aller de 0 a 1)
-    rampeDirection: 0.1,        // [reglage] vitesse max de variation de la direction par pas (0 a 1) ; la vraie valeur de la DLL n'est pas encore lue
-    rampeBas: 1.2,              // [reglage] la rampe est (1 + ceci) fois plus rapide quand on tire vers le bas
+    rampeManette: 1,            // [DLL] manette (Joystick, Supreme.exe 0x40e9c0) : la direction suit l'axe sans rampe (valeur instantanee) ; une rampe de 1 par pas = aucune
+    rampeDirection: 0.1,        // [reglage, mode classique uniquement] ancienne rampe supposee
+    rampeBas: 1.2,              // [reglage, mode classique uniquement]
     inclinaisonCible: 0.65,     // [DLL] FUN_1009d760 : melange direction -> angle de la planche ; angle = atan2(k, 1-k), k = 0,65 x direction
     inclinaisonLissage: 0.995,  // [DLL] la planche se rapproche de la cible de (1 - ceci) par pas de 10 ms ; plus proche de 1 = virages plus mous
     inclinaisonAir: 3,          // [reglage] en l'air, l'inclinaison revient a zero a cette vitesse (1/s)
