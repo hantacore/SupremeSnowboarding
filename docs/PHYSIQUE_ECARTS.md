@@ -78,3 +78,8 @@ Boîte orientée balayée entre position/orientation précédente et actuelle, r
 - Affichage de la vitesse : `|v| × 3,6` (sprintf `%3.3dkm/h`, `FUN_10045xxx`).
 - Échelle verticale : les objets (`Object_Data.txt`) suivent la heightmap brute (régression y = 0,9–1,0 × hauteur), donc `binary_map_scale` (0,25) n'est pas une échelle de hauteur. Forest Facile : 982 m de dénivelé sur 2396 m, 22° en moyenne, 32° sur les 10 % les plus raides.
 - Reste inconnu : la constante de frottement fluide au sol (le proto utilise fluide/masse = 0,06 /s) et la valeur réelle du paramètre `binary_map_scale`.
+
+## 7. Addendum v99 : cause de l'exces de vitesse
+- La cause principale n'etait pas dans le DLL mais dans le proto : le reglage `frein.glissement` (0,65) convertissait en vitesse avant 65 % de la vitesse laterale perdue en derapant. A haute vitesse, `vf + 0,65.|perte laterale|` injecte une energie bien superieure a l'energie laterale perdue (mesure : ~6 J/kg par pas de 10 ms a 55 m/s). Mis a 0.
+- Forces au sol du DLL (`FUN_10098360`, lignes ~760-830 de la decompilation) : traînee fluide `-fluide*facteur_materiau*v` (non divisee par la masse dans la force ; a = fluide/m.v), Coulomb `-m.g.mu.facteur_materiau.norm_friction_scale.v^`, prise laterale `-(0,5.sin(cant)+0,5).3,3.courbe(v).m.dir_scale.v_lat`, puis (apres integration) la relaxation vers `reference_speed`. Aucune autre traînee n'a ete trouvee.
+- Verification : sur Forest Facile (pilote automatique), vitesse moyenne 84 km/h contre 87 km/h pour les rivaux d'origine.

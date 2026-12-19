@@ -153,7 +153,7 @@ window.SB_PHYS = {
     tenueVitesseDuree: 0.6,     //   duree (s) pour atteindre cette part
     accroupiVirage: 1.2,        // [reglage] petite perte de vitesse en tournant accroupi
     accroupiVitesse: 12,        //   vitesse (m/s) a partir de laquelle elle est complete
-    glissement: 0.65,           // [reglage] part de l'energie perdue en derapant qui est rendue en vitesse vers l'avant
+    glissement: 0,              // [reglage] part de la vitesse laterale perdue en derapant qui est rendue en vitesse vers l'avant. 0 = comme le DLL (la force laterale ne fait que s'opposer au derapage, rien n'est rendu). L'ancienne valeur 0,65 injectait de l'energie : ~213 km/h au lieu de ~115 km/h sur Forest Facile.
     montee: 5.5,                // [reglage] deceleration supplementaire en montee
     pousseeCoup: 3.1,           // [reglage] gain de vitesse a chaque coup de baton / de jambe a l'arret (m/s)
     pousseePeriode: 0.85,       // [reglage] duree d'un cycle de poussee (s)
