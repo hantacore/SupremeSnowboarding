@@ -25,6 +25,6 @@ Arcade (course, half-pipe, stadium ramp, time attack), Championnat (qualificatio
 default_board, default_character, default_stance, default_level, default_daytime, default_environment, default_graphics_detail, default_gfx_quality, default_hall_of_fame_track, control_device, available_tracks, completed, human_player, qualification_mode, attack_players, attack_plrs_locked, encore, variance, rating.
 
 ## 6. Inconnu
-- Le calcul exact des points du championnat et des temps d'IA simules (code lu en partie, non reconstruit).
+- Le calcul des points du championnat est decrit dans `docs/CHAMPIONNAT_POINTS.md` (points 10/6/4/2/1, cumul par club, resultats d'IA tires au hasard) ; restent l'usage de `AI_Ratings.txt` et l'unite des temps d'IA.
 - La touche reelle du modificateur d'amplitude clavier (ordre des textes TEXT_ID_BUTTON_* : JUMP, CANT, TRICK, LEFT, RIGHT, FORWARD, BACKWARD, MENU, qui ne coincide pas avec l'usage observe).
 - L'ordre d'appel des mises a jour d'entree par rapport a la physique (hypothese : une par pas de 10 ms, car la mise a jour precede l'automate dans la boucle du joueur).
