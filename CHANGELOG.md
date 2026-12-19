@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v92 (2026-12-19)
+- Menu massif : le massif est maintenant fusionne a partir des vraies heightmaps des niveaux (a l'echelle reelle, ~16 km de large) : cartes posees en etoile autour du sommet, orientees dans le sens de la descente, decalees en altitude, et l'espace entre elles comble (equation de Poisson amortie + detail de `mountain/heightmap.png` + relief fractal). Les pistes sont dessinees avec leurs vraies traces. Outil : `tools/build_massif.py` -> `lib/massif_data.js` (donnees de placement et de decalage de chaque carte conservees pour la suite : chargement dynamique, monde ouvert). Sans ce fichier, l'ancien cone est utilise.
+- Teintes par altitude (vallee, foret, alpage, roche) et neige au-dessus d'environ 1400 m.
+- Analyse Facile/Moyen/Difficile : docs/FUSION_NIVEAUX.md.
+
 ## v91 (2026-12-19)
 - Physique par personnage : masse, impulsion de saut et frottement fluide sont lus dans les `plrcnf.txt` d'origine (table `SB_PHYS.personnages`, 37 entrees : 6 personnages, guide et 30 Bulk) et appliques au changement de personnage. Le saut est quasi identique pour tous (5 m/s), 5,17 pour Vincent/guide ; la masse (50/55/60 kg) joue sur la traînee fluide (fluide/masse).
 - Analyse des planches (docs/MATERIEL_PHYSIQUE.md) : aucune caracteristique de planche n'agit sur la physique dans l'original (facteurs de friction lus puis jetes, notes de menu = affichage).

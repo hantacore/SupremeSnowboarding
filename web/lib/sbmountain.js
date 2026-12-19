@@ -6,7 +6,7 @@
 "use strict";
 const SB=window.SB=window.SB||{levels:{}},T=window.THREE;
 if(!T)return;
-const R=100,HT=60,RAD=Math.PI/180;
+const R=100,RAD=Math.PI/180;let HT=60;
 /* emplacement de chaque depart : angle (deg, 0 = +z, sens horaire vu du dessus), rayon de depart/arrivee en fraction du rayon du massif, couleur du balisage */
 const PLACE={
   alpine_easy:{a:20,r0:.16,r1:.66,c:0x2fc45a},alpine_medium:{a:62,r0:.16,r1:.68,c:0x3a8dff},alpine_hard:{a:104,r0:.15,r1:.70,c:0xe23b3b},
@@ -33,12 +33,20 @@ function hMap(x,z){const u=(x/R+1.2)/2.4,v=(z/R+1.2)/2.4;if(u<0||v<0||u>1||v>1)r
   return HT*((d[j*g.w+i]*(1-a)+d[j*g.w+i+1]*a)*(1-b)+(d[(j+1)*g.w+i]*(1-a)+d[(j+1)*g.w+i+1]*a)*b);}
 /* avec une heightmap : forme de cone (KC) + arêtes de l'image (1-KC) */
 const KC=0.42,coneS=(x,z)=>HT*Math.pow(Math.max(0,1-Math.hypot(x,z)/(R*1.05)),1.2);
-const H=(x,z)=>hmGrid?KC*coneS(x,z)+(1-KC)*hMap(x,z):hCone(x,z);
+/* massif fusionne (tools/build_massif.py -> lib/massif_data.js) : les vraies heightmaps des niveaux posees autour d'un sommet ; 1 unite = 80 m, relief x1,5 */
+let MS=null;const KM=R/8000;
+function massifInit(){const m=SB.MASSIF;if(!m||!m.b64)return;try{const b=atob(m.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);MS={m,d:new Uint16Array(u.buffer),vs:KM*1.5};HT=m.hmax*MS.vs;}catch(e){MS=null;}}
+function hMassif(x,z){const m=MS.m,n=m.n,fx=Math.min(n-1.001,Math.max(0,(x/KM+m.ext)/m.cell-.5)),fy=Math.min(n-1.001,Math.max(0,(z/KM+m.ext)/m.cell-.5)),i=Math.floor(fx),j=Math.floor(fy),a=fx-i,b=fy-j,d=MS.d,
+  v=(d[j*n+i]*(1-a)+d[j*n+i+1]*a)*(1-b)+(d[(j+1)*n+i]*(1-a)+d[(j+1)*n+i+1]*a)*b;return (m.hmin+v*(m.hmax-m.hmin)/65535)*MS.vs;}
+const H=(x,z)=>MS?hMassif(x,z):hmGrid?KC*coneS(x,z)+(1-KC)*hMap(x,z):hCone(x,z);
 const surf=(a,r)=>{const x=Math.sin(a*RAD)*r*R,z=Math.cos(a*RAD)*r*R;return new T.Vector3(x,H(x,z),z);};
 
 /* traces des pistes sur le massif : points (x,z) + hauteur lissee ; le relief est creuse/aplani le long de la trace (couloir) et autour des departs sans trace */
 let LP=[];
 function levelPaths(){LP=[];
+  if(MS){for(const L of SB.MTN_LEVELS||[]){const P=PLACE[L.id],ml=MS.m.levels.find(q=>q.id===L.id);if(!P||!ml)continue;
+      const pts=ml.path.map(p=>{const x=p[0]*KM,z=p[2]*KM;return {x,z,y:H(x,z)};});LP.push({id:L.id,pts,flat:pts.length<2});}
+    return;}
   for(const L of SB.MTN_LEVELS||[]){const P=PLACE[L.id];if(!P)continue;const pts=[];
     if(L.path&&L.path.length&&P.r1!=null){
       /* descente : on suit la ligne de plus grande pente (les vallees), avec le caractere llate­ral de la vraie piste */
@@ -71,14 +79,19 @@ function terrainMat(){
   m.onBeforeCompile=sh=>{sh.uniforms.tS={value:TEX.s};sh.uniforms.tR={value:TEX.r};
     sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute vec3 aW;varying vec3 vW;varying vec3 vP;varying vec3 vN;").replace("#include <begin_vertex>","#include <begin_vertex>\nvW=aW;vP=position;vN=normal;");
     sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D tS;uniform sampler2D tR;varying vec3 vW;varying vec3 vP;varying vec3 vN;\nvec3 tri(sampler2D t,float sc){vec3 b=pow(abs(normalize(vN)),vec3(4.0));b/=b.x+b.y+b.z;return texture2D(t,vP.zy*sc).rgb*b.x+texture2D(t,vP.xz*sc).rgb*b.y+texture2D(t,vP.xy*sc).rgb*b.z;}")
-      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7;diffuseColor.a*=1.0-smoothstep(96.0,119.0,length(vP.xz));diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45*(1.0-vW.x));");};
+      .replace("#include <color_fragment>","#include <color_fragment>\nvec3 tx=tri(tS,0.045)*vW.x*1.05+tri(tR,0.07)*vW.y*1.7+vColor*1.2*max(0.0,1.0-vW.x-vW.y);diffuseColor.a*=1.0-smoothstep(96.0,119.0,length(vP.xz));diffuseColor.rgb=tx*mix(vec3(1.0),vColor*1.25,0.45*(1.0-vW.x));");};
   return m;}
+/* teintes par altitude (m) : vallee, foret, alpage, roche */
+const ALT=[[0,0xcfd8e0],[60,0x9fbf7a],[320,0x6f8f55],[700,0x3f6b3a],[1050,0x4f6a42],[1400,0x7d7a5c],[1800,0x7d776b],[4000,0x8f8a80]];
 function buildTerrain(){levelPaths();
   if(terrain){scene.remove(terrain);terrain.geometry.dispose();terrain.material.dispose();}
-  const N=200,E=R*1.2,pos=[],col=[],idx=[],wts=[],c=new T.Color(),ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
-  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=-E+2*E*i/N,z=-E+2*E*j/N,h=H(x,z);pos.push(x,Math.abs(x)<R*1&&Math.abs(z)<R*1?carve(x,z,h):h,z);}
+  const N=MS?340:200,E=R*1.2,pos=[],col=[],idx=[],wts=[],c=new T.Color(),ss=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=-E+2*E*i/N,z=-E+2*E*j/N,h=H(x,z);pos.push(x,!MS&&Math.abs(x)<R*1&&Math.abs(z)<R*1?carve(x,z,h):h,z);}
   const hAt=(i,j)=>pos[(Math.min(N,Math.max(0,j))*(N+1)+Math.min(N,Math.max(0,i)))*3+1],step=2*E/N;
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const h=hAt(i,j),sl=Math.hypot(hAt(i+1,j)-hAt(i-1,j),hAt(i,j+1)-hAt(i,j-1))/(2*step),f=h/HT,n=fbm(i*.35,j*.35);
+    if(MS){const hm=h/MS.vs,rk=ss(0.78,1.3,sl),sn=ss(1150,1700,hm+(n-.5)*340)*(1-rk*.85),wr=rk*(hm<60?0:1),ws=Math.min(1-wr,sn);
+      {const q=hm+(fbm(i*.12+3,j*.12+9)-.5)*420,stops=ALT;let k=0;while(k<stops.length-2&&q>stops[k+1][0])k++;const u=Math.min(1,Math.max(0,(q-stops[k][0])/(stops[k+1][0]-stops[k][0])));c.setHex(stops[k][1]).lerp(new T.Color(stops[k+1][1]),u);c.lerp(new T.Color(0xcfd8e0),hm<45?1:0);}
+      col.push(c.r,c.g,c.b);wts.push(ws,wr,0);continue;}
     if(h<0.25)c.setHex(0xcfd8e0);                                     /* plaine enneigee autour du massif */
     else if(sl>0.95&&f<0.8)c.setHex(0x6c675f).lerp(new T.Color(0x8a847a),n);                     /* roche */
     else if(f>0.5+n*.08)c.setHex(0xf4f8ff).lerp(new T.Color(0xdbe6f2),n*.5);                    /* neige */
@@ -104,7 +117,7 @@ function ribbon(pts,w,color,dy,order){
 function buildLevels(){
   marks.forEach(m=>scene.remove(m.g));labels.forEach(l=>l.remove());marks=[];labels=[];
   for(const L of SB.MTN_LEVELS||[]){const P=PLACE[L.id];if(!P)continue;
-    const lp=LP.find(q=>q.id===L.id),g=new T.Group(),s=new T.Vector3(lp.pts[0].x,lp.pts[0].y,lp.pts[0].z);
+    const lp=LP.find(q=>q.id===L.id);if(!lp)continue;if(MS)P.a=Math.atan2(lp.pts[0].x,lp.pts[0].z)/RAD;const g=new T.Group(),s=new T.Vector3(lp.pts[0].x,lp.pts[0].y,lp.pts[0].z);
     if(!lp.flat){g.add(ribbon(lp.pts,1.2,0xffffff,1.5,3));g.add(ribbon(lp.pts,.75,P.c,1.65,4));}
     const mk=new T.Group();mk.position.copy(s);
     const pole=new T.Mesh(new T.CylinderGeometry(.18,.18,5,6),new T.MeshBasicMaterial({color:0x222222}));pole.position.y=2.5;mk.add(pole);
@@ -172,7 +185,7 @@ const M=SB.mountain={on:false,
     /* ciel : skybox Alpine jour du jeu (textures deja livrees dans skyboxes/) */
     skyLoad();
     cam=new T.PerspectiveCamera(45,1,1,1200);scene.add(new T.HemisphereLight(0xdfeeff,0x6a7a68,.95));const sun=new T.DirectionalLight(0xfff2d8,.85);sun.position.set(-120,160,90);scene.add(sun);
-    mkUI();buildTerrain();buildLevels();hook(c.renderer.domElement);loadHeightmap();},
+    massifInit();tgt.y=HT*.33;mkUI();buildTerrain();buildLevels();hook(c.renderer.domElement);if(!MS)loadHeightmap();},
   open(){if(!ctx)return;M.on=true;ctx.renderer.domElement.style.touchAction="none";ui.root.classList.add("on");document.body.classList.add("mtn");ui.close.style.display=ctx.canClose&&ctx.canClose()?"block":"none";
     const cur=marks.findIndex(m=>m.id===(ctx.current&&ctx.current()));if(cur>=0)select(cur);else{sel=-1;ui.card.style.display="none";}st.idle=0;},
   close(){M.on=false;if(ctx)ctx.renderer.domElement.style.touchAction="";if(ui)ui.root.classList.remove("on");document.body.classList.remove("mtn");},
