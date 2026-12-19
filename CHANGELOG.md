@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v90 (2026-12-19)
+- Toutes les constantes de physique sont maintenant dans un fichier a part, lisible et commente : `web/physique.js` (joueur, mode PHYS, materiaux, mode classique, freinage et poussee, saut et reception, chutes). Chaque valeur porte son origine : [config] = plrgencnf.txt, [DLL] = lue dans la DLL, [reglage] = choix du prototype. Modifiable avec un editeur de texte, ou en direct dans la console (`SB_PHYS.joueur.mu = 0.05`). Verifie : meme simulation avant/apres, resultats identiques dans les deux modes.
+- Les facteurs de frottement par materiau issus des fichiers d'origine (v89) restent dans `sol_friction.png` / `level.json`.
+
 ## v89 (2026-12-19)
 - PHYS : les facteurs de frottement du sol viennent maintenant exactement des fichiers de configuration d'origine (`MATERIAL_CONFIGS/*_Material.txt` : friction_factor, fluid_friction_factor), pixel par pixel, avec la carte `Material_Map.bin` (2 materiaux + 1 poids, comme la DLL) : nouveau fichier `sol_friction.png` + table `ground.mats` dans chaque `level.json` (14 niveaux ; outil `tools/build_friction.py`). Cela couvre Ice01 (0,5/0,5), River00, Grass00, Snow_red, Snow01, asphalte, beton... qui n'etaient pas distingues avant. Pour forest_medium et forest_hard, `Land_Materials.txt` est absent de l'original : la table de forest_easy est utilisee (meme taille de carte, indices verifies dans la table).
 - Si le niveau est repeint dans l'editeur, la carte exacte est ecartee (repli sur les canaux du sol) et n'est pas reexportee.

@@ -116,6 +116,7 @@ body.touch #mini{top:8px}
 <script src="models/sky.js"></script>
 <script src="models/anims.js"></script>
 <script src="lib/version.js"></script>
+<script src="physique.js"></script>
 <script src="lib/mountain_data.js"></script>
 <script src="lib/sbmountain.js"></script>
 <script src="lib/cameras.js"></script>
@@ -637,10 +638,11 @@ const pathYaw=i=>{const a=path[Math.min(i,path.length-2)],b=path[Math.min(i+4,pa
 /* ================= joueur / physique =================
    Parametres repris de plrgencnf.txt : normal_friction_coeff, player_init_speed, start_push_speed_limit,
    jump_max_load_time, fall_wait_time, jump_move_up. Le reste est une approximation, pas la physique d'origine. */
-const rgCurve=v=>{const k=(0.15-1)/(60-17),c=1-k*17;return Math.min(1,Math.max(0.15,v*k+c));};   /* canting_damping_start_speed 17 -> 1, canting_damping_end_speed 60 -> max_canting_damping 0.15 (courbe de la DLL) */
+const PH=window.SB_PHYS,PR=PH.phys,PC=PH.classique,PB=PH.frein,PJ=PH.saut,PX=PH.chute,PM=PH.materiaux;   /* constantes : voir physique.js */
+const rgCurve=v=>{const cc=PR.courbeCarre,k=(cc.mini-1)/(cc.fin-cc.debut),c=1-k*cc.debut;return Math.min(1,Math.max(cc.mini,v*k+c));};   /* canting_damping_start_speed 17 -> 1, canting_damping_end_speed 60 -> max_canting_damping 0.15 (courbe de la DLL) */
 let RG=false;try{RG=localStorage.getItem('sb_rg')==='1';}catch(e){}
 const PSP_CAP=22;   /* les gerbes de neige gardent le rendu d'avant la v55 : vitesse prise en compte plafonnee (la physique plus glissante atteint des vitesses plus elevees) */
-const P={mu:0.075,k:0.0095,g:9.81,mass:50,fluid:3,airFl:4,fallN:8,fallFl:7.5,jumpImp:250,jumpInit:0.4,sqFl:0.5,initSpeed:3.5,pushLimit:9.7,jumpLoad:0.85,fallWait:2.5,jumpUp:0.3,spinScale:1,flipScale:2.5,squatCtl:0.4};
+const P=PH.joueur;
 const S={p:new THREE.Vector3(),v:new THREE.Vector3(),yaw:0,steer:0,grounded:true,charge:0,fall:0,t:0,running:false,done:false,cp:0,cpOk:0,pdp:0,spin:0,flip:0,flipV:0,grab:0,grabT:0,tuck:0,auto:false,roll:0,tumble:0,skid:0,score:0,cam:0,rank:0,stall:0,bestP:0,wYaw:0,wFlip:0,gH:0,gV:0,yo:0,bk:0,fkLock:false,pivReq:false,pivT:9,fakie:false,upAir:new THREE.Vector3(0,1,0),dwn:0,sw:false,cl:0,gl:[],curG:null,curGT:0,lastFigure:"",cH:0,cV:0,low:false,airRf:1,jumped:false,lF:0,lH:0,lV:0,nH:0,nV:0,pwd:0,icd:0,urd:0,frm:1,sink:0,push:false,trk:null,lastTrk:null,goofy:false,walked:false};
 const n=new THREE.Vector3(),hd=new THREE.Vector3(),lat=new THREE.Vector3(),f=new THREE.Vector3(),tmp=new THREE.Vector3();
 
@@ -719,9 +721,9 @@ function trailBuild(){const T=TR;if(!T.mesh)trailInit();if(!T.mesh)return;const 
   T.g.attributes.position.needsUpdate=T.g.attributes.uv.needsUpdate=T.g.attributes.aA.needsUpdate=T.g.attributes.aF.needsUpdate=true;T.g.setDrawRange(0,(n-1)*6);}
 S.Qa=new THREE.Quaternion();S.U0=new THREE.Vector3(0,1,0);S.X0=new THREE.Vector3(1,0,0);S.tiltUp=new THREE.Vector3(0,1,0);S.rb=false;
 const _rw=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rm=new THREE.Matrix4(),_rt=new THREE.Vector3(),_rx=new THREE.Vector3(),_rQT=new THREE.Quaternion(),_rQ2=new THREE.Quaternion(),_rY=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
-const PUSH_KICK=3.1,PUSH_PERIOD=0.85,PUSH_AT=0.55,PUSH_FLAT=5.5,PUSH_MAX=50/3.6;   // coup de poussee : +3,1 m/s (11 km/h), un cycle de 0,85 s ; plafond 20 km/h a plat, 50 km/h dans la pente
+const PUSH_KICK=PB.pousseeCoup,PUSH_PERIOD=PB.pousseePeriode,PUSH_AT=PB.pousseeInstant,PUSH_FLAT=PB.pousseePlat,PUSH_MAX=PB.pousseePente;   // coup de poussee : +3,1 m/s (11 km/h), un cycle de 0,85 s ; plafond 20 km/h a plat, 50 km/h dans la pente
 const keys={},INP={run:false,steer:0,fy:0,down:0,push:false,tuck:false,brake:false,jump:false,g1:false,g2:false,g3:false};
-const LOG=[];let HIT=null;let TKM=0.5,TKH=0.3;
+const LOG=[];let HIT=null;let TKM=0.5,TKH=PR.toleranceDecollage;
 function place(x,z,yaw,speed){try{camReset();}catch(e){}
   S.p.set(x,height(x,z),z);S.yaw=yaw;S.grounded=true;S.fall=0;S.charge=0;S.spin=0;S.flip=0;S.flipV=0;S.grab=0;S.grabT=0;S.tumble=0;S.wYaw=0;S.wFlip=0;S.gH=0;S.gV=0;S.yo=0;S.bk=0;S.fkLock=false;S.sw=false;S.cl=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;S.nH=S.nV=0;S.pwd=0;S.icd=0;S.sink=0;TR.pts.length=0;TR.off=false;S.pivT=9;S.trk=null;
   normal(x,z,n);f.set(Math.sin(yaw),0,Math.cos(yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();S.v.copy(hd).multiplyScalar(speed);
@@ -783,7 +785,7 @@ function step(dt){
   let steer=INP.steer,push=INP.push,tuck=INP.tuck,brake=INP.brake||WK.req,down=INP.down;const jumpKey=INP.jump;let fy=INP.fy;
   if(S.auto){const i=pidx,t=path[Math.min(i+2+Math.round(S.v.length()/9),path.length-1)];
     const want=S.grounded?Math.atan2(t[0]-S.p.x,t[1]-S.p.z):Math.atan2(S.v.x,S.v.z);let e=want-S.yaw;e=Math.atan2(Math.sin(e),Math.cos(e));
-    steer=clamp(-e*2.2,-1,1);push=S.v.length()<8;tuck=Math.abs(e)<0.1&&S.v.length()>14;down=0;fy=0;}
+    steer=clamp(-e*2.2,-1,1);push=S.v.length()<PB.depart;tuck=Math.abs(e)<0.1&&S.v.length()>14;down=0;fy=0;}
   S.dwn+=(down-S.dwn)*Math.min(1,dt*8);S.push=push;
   S.pivT+=dt;S.yo+=(0-S.yo)*Math.min(1,dt*6);
   {const vfw=S.v.x*Math.sin(S.yaw)+S.v.z*Math.cos(S.yaw);S.fakie=vfw<-0.5;
@@ -792,8 +794,8 @@ function step(dt){
    else if(S.grounded&&S.fall<=0){                                                                    // gravite : on glisse en arriere -> le repere de jeu est retourne (comme si le sens complet avait change)
      if(vfw<-1.2&&!S.fkLock&&S.pivT>1.3){S.bk+=dt;if(S.bk>0.45){S.yaw+=Math.PI;S.cl+=Math.PI;S.sw=!S.sw;S.pivT=0;S.bk=0;S.fkLock=false;}}else S.bk=Math.max(0,S.bk-dt*2);
      if(vfw>1.2)S.fkLock=false;}}
-  if(RG){const rr=0.1*(1+1.2*S.dwn)*dt/0.01;S.steer+=clamp(steer-S.steer,-rr,rr);}   /* PHYS : rampe lineaire a pente bornee par pas de 10 ms (FUN_100d2eb0 ; pente 0,1 supposee) */
-  else S.steer+=(steer-S.steer)*Math.min(1,dt*(10+12*S.dwn));
+  if(RG){const rr=PR.rampeDirection*(1+PR.rampeBas*S.dwn)*dt/PR.pas;S.steer+=clamp(steer-S.steer,-rr,rr);}   /* PHYS : rampe lineaire a pente bornee par pas de 10 ms (FUN_100d2eb0 ; pente 0,1 supposee) */
+  else S.steer+=(steer-S.steer)*Math.min(1,dt*(PC.lissageDirection+PC.lissageBas*S.dwn));
   S.hold=(S.dwn>0.5&&Math.abs(S.steer)>0.25)?Math.min(3.5,(S.hold||0)+dt):Math.max(0,(S.hold||0)-dt*2.5);   // temps passe en 'bas + direction' : le freinage augmente tant que c'est tenu
   normal(S.p.x,S.p.z,n);const speed=S.v.length();
   if(S.fall>0){
@@ -810,7 +812,7 @@ function step(dt){
     let vn=S.v.dot(n);if(vn<0)S.v.addScaledVector(n,-vn);
     {const mt=matAt(S.p.x,S.p.z);S.pwd+=(mt.pw-S.pwd)*Math.min(1,dt*4);S.pdp=clamp((S.pwd-0.35)/0.45,0,1);S.icd+=(mt.ice-S.icd)*Math.min(1,dt*4);S.urd+=(mt.ur-S.urd)*Math.min(1,dt*4);S.frm+=(mt.fr-S.frm)*Math.min(1,dt*4);
     if(RG){const wr=clamp(mt.rk,0,1),wi=clamp(mt.ice,0,1-wr),wp=clamp(mt.pw,0,1-wr-wi),wa=clamp(mt.ua,0,1-wr-wi-wp),wc=clamp(mt.uc,0,1-wr-wi-wp-wa),ws=1-wr-wi-wp-wa-wc;   /* facteurs d'origine (MATERIAL_CONFIGS) melanges par poids, sans lissage : friction / fluide */
-      S.mF=ws+3*wp+0.3*wi+2*wr+1.8*wa+0.7*wc;S.mFl=ws+3*wp+0.3*wi+wr+wa+0.7*wc;const q=frAt(S.p.x,S.p.z);if(q){S.mF=q[0];S.mFl=q[1];}};}   // poudreuse : friction x3 (Powder00) ; glace : friction x0,3
+      S.mF=ws*PM.neige[0]+wp*PM.poudreuse[0]+wi*PM.glace[0]+wr*PM.roche[0]+wa*PM.asphalte[0]+wc*PM.beton[0];S.mFl=ws*PM.neige[1]+wp*PM.poudreuse[1]+wi*PM.glace[1]+wr*PM.roche[1]+wa*PM.asphalte[1]+wc*PM.beton[1];const q=frAt(S.p.x,S.p.z);if(q){S.mF=q[0];S.mFl=q[1];}};}   // poudreuse : friction x3 (Powder00) ; glace : friction x0,3
     S.pushCd=Math.max(0,(S.pushCd||0)-dt);
     {// poussee a l'arret : "haut" = coups de baton / de jambe successifs (un coup par cycle de l'animation start_push), plus forts dans le sens de la pente (jusqu'a 50 km/h), nuls en montee
       const fwd=S.v.dot(hd),lim=PUSH_FLAT+(PUSH_MAX-PUSH_FLAT)*clamp(-hd.y/0.12,0,1);
@@ -819,21 +821,21 @@ function step(dt){
         if(S.pushPh>=PUSH_AT&&!S.pushHit){S.pushHit=true;const slope=clamp(-hd.y*4,0,0.6),up=clamp(1-hd.y*7,0,1);S.v.addScaledVector(hd,Math.min(PUSH_KICK*(1+slope)*up,Math.max(0,lim-fwd)+0.4));S.kickT=0.25;}
         if(S.pushPh>=1){S.pushPh-=1;S.pushHit=false;}}
       else{S.pushPh=null;S.pushHit=false;}
-      if(hd.y>0.03&&fwd>0)S.v.addScaledVector(hd,-clamp(hd.y/0.1,0,1)*5.5*dt);   // en montee, la gravite ralentit beaucoup plus
+      if(hd.y>0.03&&fwd>0)S.v.addScaledVector(hd,-clamp(hd.y/0.1,0,1)*PB.montee*dt);   // en montee, la gravite ralentit beaucoup plus
     }
     let sp=S.v.length();
-    if(sp>1e-3){const dn=S.tuck,fm=RG?(S.mF||1):S.frm*(1+2*S.pwd)*(1-0.7*S.icd),fl=RG?(S.mFl||1):fm,decel=P.mu*P.g*fm+(P.fluid/P.mass)*sp*fl*(1-(1-P.sqFl)*dn)+(brake?6:0)+4.5*S.dwn*Math.min(1,sp/5)+(5.5*S.dwn*Math.abs(S.steer)+17*clamp(S.hold/1.1,0,1)+0.32*sp*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.6,0,1))*Math.min(1,sp/3)+1.2*dn*Math.abs(S.steer)*Math.min(1,sp/12);S.v.multiplyScalar(Math.max(0,sp-decel*dt)/sp);}
+    if(sp>1e-3){const dn=S.tuck,fm=RG?(S.mF||1):S.frm*(1+2*S.pwd)*(1-0.7*S.icd),fl=RG?(S.mFl||1):fm,decel=P.mu*P.g*fm+(P.fluid/P.mass)*sp*fl*(1-(1-P.sqFl)*dn)+(brake?PB.frein:0)+PB.bas*S.dwn*Math.min(1,sp/PB.basVitesse)+(PB.basVirage*S.dwn*Math.abs(S.steer)+PB.tenue*clamp(S.hold/PB.tenueDuree,0,1)+PB.tenueVitesse*sp*S.dwn*Math.abs(S.steer)*clamp(S.hold/PB.tenueVitesseDuree,0,1))*Math.min(1,sp/3)+PB.accroupiVirage*dn*Math.abs(S.steer)*Math.min(1,sp/PB.accroupiVitesse);S.v.multiplyScalar(Math.max(0,sp-decel*dt)/sp);}
     if(WK.req&&S.grounded&&sp>1e-3)S.v.multiplyScalar(Math.max(0,1-9*dt));   /* demande de dechaussage : freinage fort (la pente ne doit pas empecher l'arret) */
-    const vf=S.v.dot(hd),vl=S.v.dot(lat),grip=RG?Math.max(0.6,(0.5*Math.sin(Math.abs(S.cant||0))+0.5)*rgCurve(sp)*3.3*(1.2+(0.3-1.2)*S.icd)+(brake?6:0)):Math.max(1.2,((brake?9:4.5)+5*Math.abs(S.steer)+4*S.tuck*Math.abs(S.steer)-2.6*S.dwn*Math.abs(S.steer))*(1-0.45*S.icd)),vl2=vl*Math.exp(-grip*dt),lost=Math.abs(vl)-Math.abs(vl2),vf2=vf+Math.sign(vf||1)*lost*0.65*(1-0.95*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.7,0,1)*0.6);
+    const vf=S.v.dot(hd),vl=S.v.dot(lat),grip=RG?Math.max(PR.gripMini,(PR.gripCarre*Math.sin(Math.abs(S.cant||0))+PR.gripPlanche)*rgCurve(sp)*PR.gripEchelle*(PR.gripNeige+(PR.gripGlace-PR.gripNeige)*S.icd)+(brake?PR.gripFrein:0)):Math.max(PC.gripMini,((brake?PC.gripFrein:PC.gripBase)+PC.gripDirection*Math.abs(S.steer)+PC.gripAccroupi*S.tuck*Math.abs(S.steer)-PC.gripBas*S.dwn*Math.abs(S.steer))*(1-PC.gripGlace*S.icd)),vl2=vl*Math.exp(-grip*dt),lost=Math.abs(vl)-Math.abs(vl2),vf2=vf+Math.sign(vf||1)*lost*PB.glissement*(1-0.95*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.7,0,1)*0.6);
     S.skid+=((sp>2?clamp(Math.abs(vl)/6,0,1):0)-S.skid)*Math.min(1,dt*6);
     S.v.copy(n).multiplyScalar(Math.max(0,S.v.dot(n))).addScaledVector(hd,vf2).addScaledVector(lat,vl2);
-    sp=S.v.length();if(RG){{const kk=clamp(S.steer*(1-(1-P.squatCtl)*S.tuck),-1,1)*0.65,ct=Math.sign(kk)*Math.atan2(Math.abs(kk),1-Math.abs(kk));S.cant=(S.cant||0)+(ct-(S.cant||0))*(1-Math.pow(0.995,dt/0.01));}   /* inclinaison dynamique : cible normalize(-lat*(1-k)+haut*k), k=0,65*steer, lissage 0,995/0,005 par 10 ms (FUN_1009d760) */
-    const f=Math.pow(0.95,dt/0.01),se=S.steer*(1-(1-P.squatCtl)*S.tuck)*(S.charge>0?0.3:1),tg=P.mass*0.16*0.7*se*rgCurve(sp);S.rgL=(S.rgL||0)*f;S.rgA=(S.rgA||0)*f;const im=tg-S.rgA;S.rgL+=im;S.rgA+=im;S.yaw-=(S.rgL/(P.mass/12))*dt;}   /* couple de direction de la DLL : accumulateur lisse x0,95 par 0,01 s, moment cinetique amorti x0,95, inertie = masse/12 */
-    else{S.rgL=S.rgA=0;S.yaw-=S.steer*(2.3/(1+sp/14))*(1-(1-P.squatCtl)*S.tuck+0.5*S.dwn*Math.min(1,0.3+sp/9))*(S.charge>0?0.3:1)*dt;}
+    sp=S.v.length();if(RG){{const kk=clamp(S.steer*(1-(1-P.squatCtl)*S.tuck),-1,1)*PR.inclinaisonCible,ct=Math.sign(kk)*Math.atan2(Math.abs(kk),1-Math.abs(kk));S.cant=(S.cant||0)+(ct-(S.cant||0))*(1-Math.pow(PR.inclinaisonLissage,dt/PR.pas));}   /* inclinaison dynamique : cible normalize(-lat*(1-k)+haut*k), k=0,65*steer, lissage 0,995/0,005 par 10 ms (FUN_1009d760) */
+    const f=Math.pow(PR.amortCouple,dt/PR.pas),se=S.steer*(1-(1-P.squatCtl)*S.tuck)*(S.charge>0?0.3:1),tg=P.mass*PR.virage*PR.echelleDirection*se*rgCurve(sp);S.rgL=(S.rgL||0)*f;S.rgA=(S.rgA||0)*f;const im=tg-S.rgA;S.rgL+=im;S.rgA+=im;S.yaw-=(S.rgL/(P.mass/12))*dt;}   /* couple de direction de la DLL : accumulateur lisse x0,95 par 0,01 s, moment cinetique amorti x0,95, inertie = masse/12 */
+    else{S.rgL=S.rgA=0;S.yaw-=S.steer*(PC.virage/(1+sp/PC.virageVitesse))*(1-(1-P.squatCtl)*S.tuck+0.5*S.dwn*Math.min(1,0.3+sp/9))*(S.charge>0?0.3:1)*dt;}
     if(jumpKey){S.charge=Math.min(P.jumpLoad,S.charge+dt);   // jauges : force (temps), rotation horizontale (gauche/droite), rotation verticale (haut/bas)
       if(Math.abs(S.steer)>0.3){S.gH=clamp(S.gH+S.steer*dt/0.6,-Math.abs(S.steer),Math.abs(S.steer));S.nH=0;}else if((S.nH+=dt)>0.3)S.gH=0;if(Math.abs(fy)>0.3){S.gV=clamp(S.gV+fy*dt/0.6,-Math.abs(fy),Math.abs(fy));S.nV=0;}else if((S.nV+=dt)>0.3)S.gV=0;}   // joystick relache plus de 0,3 s : la charge de rotation correspondante repart de zero (delai de grace pour preparer le grab)
     else if(S.charge>0){const gf=S.charge/P.jumpLoad,j=(P.jumpImp/P.mass)*(P.jumpInit+(1-P.jumpInit)*gf);S.v.addScaledVector(n,j);S.p.y+=P.jumpUp;S.grounded=false;S.charge=0;S.spin=0;S.flip=0;S.flipV=0;S.grab=0;S.grabT=0;S.trk=null;S.gl=[];S.curG=null;S.curGT=0;S.airRf=(S.goofy!==S.sw)?0:1;S.cH=0;S.cV=0;   // pied avant fige a l'impulsion : le mapping des grabs ne change plus pendant les rotations
-      S.wYaw=S.gH*7*(0.75+0.25*gf);S.wFlip=S.gV*6.5*(0.75+0.25*gf);S.lF=gf;S.lH=S.gH;S.lV=S.gV;S.jumped=true;S.rb=true;S.U0.copy(n);S.X0.copy(lat);S.Qa.setFromRotationMatrix(_rm.makeBasis(lat,n,hd));S.gH=0;S.gV=0;S.nH=S.nV=0;sfx("jump");}   // impulsion de rotation appliquee au decollage ; ne s'arrete pas en vol (frottement faible)
+      S.wYaw=S.gH*PJ.vrille*(PJ.chargeMini+(1-PJ.chargeMini)*gf);S.wFlip=S.gV*PJ.salto*(PJ.chargeMini+(1-PJ.chargeMini)*gf);S.lF=gf;S.lH=S.gH;S.lV=S.gV;S.jumped=true;S.rb=true;S.U0.copy(n);S.X0.copy(lat);S.Qa.setFromRotationMatrix(_rm.makeBasis(lat,n,hd));S.gH=0;S.gV=0;S.nH=S.nV=0;sfx("jump");}   // impulsion de rotation appliquee au decollage ; ne s'arrete pas en vol (frottement faible)
     else{S.gH=0;S.gV=0;S.nH=S.nV=0;}
     S.tuck+=(((tuck&&sp>5&&S.dwn<0.3)?1:0)-S.tuck)*Math.min(1,dt*8);
     {// particules : (1) quelques flocons qui retombent vite derriere la planche, uniquement dans la poudreuse ; (2) gerbes projetees cote exterieur du virage (opposé a la direction du virage) par la friction du carre
@@ -855,27 +857,27 @@ function step(dt){
     }
   }else{
     S.v.y-=P.g*dt;const sp=S.v.length();S.v.multiplyScalar(Math.max(0,sp-(P.airFl/P.mass)*sp*dt)/Math.max(sp,1e-3));
-    S.skid*=Math.max(0,1-dt*8);S.cant=(S.cant||0)*Math.exp(-3*dt);
-    {const k=Math.exp(-0.18*dt);S.wYaw*=k;S.wFlip*=k;
+    S.skid*=Math.max(0,1-dt*8);S.cant=(S.cant||0)*Math.exp(-PR.inclinaisonAir*dt);
+    {const k=Math.exp(-PJ.amortRotation*dt);S.wYaw*=k;S.wFlip*=k;
       if(S.rb){   // corps rigide : vrille autour de la normale du decollage + salto autour de l'axe lateral du decollage, composes en une seule rotation (moment cinetique conserve)
         _rw.set(0,0,0).addScaledVector(S.U0,-S.wYaw).addScaledVector(S.X0,S.wFlip);const wl=_rw.length();if(wl>1e-6){_rq.setFromAxisAngle(_rw.multiplyScalar(1/wl),wl*dt);S.Qa.premultiply(_rq);}
         S.spin+=S.wYaw*dt;S.flip+=S.wFlip*dt;S.flipV=S.wFlip;}
       else{S.yaw-=S.wYaw*dt;S.spin+=S.wYaw*dt;S.flip+=S.wFlip*dt;S.flipV=S.wFlip;}}
     if(!S.jumped&&!jumpKey&&S.charge>0){S.charge=0;S.gH=0;S.gV=0;}   // decollage involontaire (rupture de pente) : la preparation est conservee tant que le bouton reste tenu
     if(S.jumped&&S.rb){   // le surfeur redresse de lui-meme les petits ecarts (rotation quasi nulle) : on rejoint l'orientation alignee sur la vitesse, a 180 deg pres (switch)
-      const hN=S.p.y-height(S.p.x,S.p.z),near=(S.v.y<0.5&&hN<2.8)?1-hN/2.8:0;   // preparation de reception (landing_start_height d'origine 2,8 m) : le surfeur amortit sa rotation et se replace
+      const hN=S.p.y-height(S.p.x,S.p.z),near=(S.v.y<0.5&&hN<PJ.receptionHauteur)?1-hN/PJ.receptionHauteur:0;   // preparation de reception (landing_start_height d'origine 2,8 m) : le surfeur amortit sa rotation et se replace
       if(near>0){const kd=Math.exp(-3*near*dt);S.wYaw*=kd;S.wFlip*=kd;}
-      const calm=Math.abs(S.wYaw)<1.5&&Math.abs(S.wFlip)<1.5,rate=Math.max(calm?2.5:0,near*8);
+      const calm=Math.abs(S.wYaw)<1.5&&Math.abs(S.wFlip)<1.5,rate=Math.max(calm?PJ.redressement:0,near*8);
       if(rate>0&&Math.hypot(S.v.x,S.v.z)>2){_rt.copy(S.v).addScaledVector(S.U0,-S.v.dot(S.U0));if(_rt.lengthSq()>1e-4){_rt.normalize();_rx.crossVectors(S.U0,_rt).normalize();
         _rQT.setFromRotationMatrix(_rm.makeBasis(_rx,S.U0,_rt));_rQ2.copy(_rQT).multiply(_rY);
         const d1=Math.abs(_rQT.dot(S.Qa)),d2=Math.abs(_rQ2.dot(S.Qa)),tq=d1>=d2?_rQT:_rQ2,ang=2*Math.acos(Math.min(1,Math.max(d1,d2)));
         if(ang<(near>0?1.5:1.0))S.Qa.slerp(tq,Math.min(1,dt*rate));}}}
     else if(S.jumped){const eyw=Math.atan2(Math.sin(S.yaw-Math.atan2(S.v.x,S.v.z)),Math.cos(S.yaw-Math.atan2(S.v.x,S.v.z)));   // experience du surfeur : petits ecarts corriges (sans jamais arreter la rotation)
-      if(Math.abs(S.wYaw)<1.5){const e=Math.abs(eyw)<1?eyw:(Math.abs(eyw)>Math.PI-1?eyw-Math.sign(eyw)*Math.PI:0);S.yaw-=e*Math.min(1,dt*2.5);}
-      const ef=Math.atan2(Math.sin(S.flip),Math.cos(S.flip));if(Math.abs(S.wFlip)<1.5&&Math.abs(ef)<1)S.flip-=ef*Math.min(1,dt*2.5);}
+      if(Math.abs(S.wYaw)<1.5){const e=Math.abs(eyw)<1?eyw:(Math.abs(eyw)>Math.PI-1?eyw-Math.sign(eyw)*Math.PI:0);S.yaw-=e*Math.min(1,dt*PJ.redressement);}
+      const ef=Math.atan2(Math.sin(S.flip),Math.cos(S.flip));if(Math.abs(S.wFlip)<1.5&&Math.abs(ef)<1)S.flip-=ef*Math.min(1,dt*PJ.redressement);}
     S.low=false;
     if(S.jumped){const hh=S.p.y-height(S.p.x,S.p.z);   // correction de reception : sous 2 m en descente, le joystick rectifie la rotation (max 90 deg cumules par axe)
-      if(hh<2&&S.v.y<0.5){S.low=true;const R=3.2,L=Math.PI/2;
+      if(hh<PJ.receptionCorrection&&S.v.y<0.5){S.low=true;const R=PJ.receptionVitesse,L=PJ.receptionMax;
         let d=clamp(INP.steer,-1,1)*R*dt,nc=clamp(S.cH+d,-L,L);d=nc-S.cH;S.cH=nc;if(S.rb){_rq.setFromAxisAngle(S.U0,-d);S.Qa.premultiply(_rq);}else S.yaw-=d;S.spin+=d;
         d=clamp(INP.fy,-1,1)*R*dt;nc=clamp(S.cV+d,-L,L);d=nc-S.cV;S.cV=nc;if(S.rb){_rx.set(1,0,0);_rq.setFromAxisAngle(_rx,d);S.Qa.multiply(_rq);}S.flip+=d;}}
     if(S.rb){_rt.set(0,0,1).applyQuaternion(S.Qa);if(Math.hypot(_rt.x,_rt.z)>1e-3)S.yaw=Math.atan2(_rt.x,_rt.z);S.tiltUp.set(0,1,0).applyQuaternion(S.Qa);}
@@ -890,26 +892,26 @@ function step(dt){
     normal(S.p.x,S.p.z,n);const vn=S.v.dot(n),wasAir=!S.grounded;
     if(wasAir){
       const hs=Math.hypot(S.v.x,S.v.z);
-      if(hs>4){const vy=Math.atan2(S.v.x,S.v.z),e=Math.abs(Math.atan2(Math.sin(S.yaw-vy),Math.cos(S.yaw-vy)));if(e>1.15&&Math.abs(e-Math.PI)>0.75){
+      if(hs>PX.vitesseMini){const vy=Math.atan2(S.v.x,S.v.z),e=Math.abs(Math.atan2(Math.sin(S.yaw-vy),Math.cos(S.yaw-vy)));if(e>PX.atterrissageAngle&&Math.abs(e-Math.PI)>0.75){
         if(inPipe()){S.yaw=vy+(e>Math.PI/2?Math.PI:0);}   // dans le half-pipe la vitesse est souvent de travers (montee/descente du mur) : on realigne la planche au lieu de punir
         else{S.p.y=g2;crash("Mauvais atterrissage !");return;}}}
-      if(-vn>24){S.p.y=g2;crash("Atterrissage trop dur !");return;}
-      {const TP=Math.PI*2,r=Math.abs(S.flip)%TP,fe=S.rb?Math.acos(clamp(S.tiltUp.dot(n),-1,1)):Math.min(r,TP-r);if(Math.abs(S.flip)>1.2&&fe>0.95){S.p.y=g2;crash("Salto rate !");S.flip=0;return;}}
+      if(-vn>PX.atterrissageDur){S.p.y=g2;crash("Atterrissage trop dur !");return;}
+      {const TP=Math.PI*2,r=Math.abs(S.flip)%TP,fe=S.rb?Math.acos(clamp(S.tiltUp.dot(n),-1,1)):Math.min(r,TP-r);if(Math.abs(S.flip)>1.2&&fe>PX.saltoRate){S.p.y=g2;crash("Salto rate !");S.flip=0;return;}}
       const deg=Math.abs(S.spin)*57.3,tn=S.jumped?trickName(S.spin,S.flip,S.gl):null;   // pas de figure ni de grab si le saut n'etait pas voulu (decollage a la vitesse)
       if(tn){S.score+=tn.pts;S.lastFigure=tn.name;toast(tn.name+"  +"+tn.pts,2200);}
       if(-vn>5){sfx("land");rumble(.3,.5,120);}
     }
     S.p.y=g2;if(vn<0)S.v.addScaledVector(n,-vn);S.grounded=true;S.gl=[];S.curG=null;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.grab=0;S.trk=null;S.lastTrk=null;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;
   }else if(S.grounded&&(RG?S.p.y>g2+TKH:((S.p.y>g2+0.3&&S.v.dot(n)>0.3)||(S.p.y>g2+0.02&&S.v.lengthSq()>16&&(()=>{const la=0.12,qx=S.p.x+S.v.x*la,qz=S.p.z+S.v.z*la;return S.p.y+S.v.y*la-0.5*P.g*la*la-height(qx,qz)>TKM;})())))){TKO.push([+S.t.toFixed(2),S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),+(S.p.y-g2).toFixed(2),+S.v.dot(n).toFixed(2)]);S.grounded=false;S.gl=[];S.curG=null;S.trk=null;S.lastTrk=null;S.grab=0;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;}   // decollage involontaire : pas d'impulsion, donc pas de grab ; jauges de preparation conservees
-  else if(S.grounded){if(RG)S.p.y=g2+(S.p.y-g2)*Math.exp(-8*dt);else S.p.y=g2;}   /* PHYS : contact souple (tolerance 0,1 m de la DLL) au lieu du collage a la heightmap ; decollage balistique au-dela */
+  else if(S.grounded){if(RG)S.p.y=g2+(S.p.y-g2)*Math.exp(-PR.rappelSol*dt);else S.p.y=g2;}   /* PHYS : contact souple (tolerance 0,1 m de la DLL) au lieu du collage a la heightmap ; decollage balistique au-dela */
   trailAdd(dt);
   const cx=Math.floor(S.p.x/CELL),cz=Math.floor(S.p.z/CELL);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=grid.get((cx+a)+","+(cz+b));if(!l)continue;
     for(const o of l){const dx=S.p.x-o.x,dz=S.p.z-o.z,R=o.r+0.2,d2=dx*dx+dz*dz;if(d2<R*R&&S.p.y-g2<o.r+2){
       // impact : seul un choc franc (de face, vitesse notable) arrete le surfeur ; un frottement lateral le devie en le ralentissant
       const d=Math.sqrt(d2)||1e-3,nx=dx/d,nz=dz/d,vin=-(S.v.x*nx+S.v.z*nz),sp=Math.hypot(S.v.x,S.v.z);
-      if(S.grounded&&sp>5&&vin>0.62*sp){HIT=[o.x|0,o.z|0,+o.r.toFixed(1),o.cls||'?'];crash("Collision !",true);return;}
-      S.p.x=o.x+nx*R;S.p.z=o.z+nz*R;if(vin>0){S.v.x+=nx*vin;S.v.z+=nz*vin;S.v.multiplyScalar(1-0.25*vin/Math.max(sp,1));}}}}
+      if(S.grounded&&sp>PX.collisionVitesse&&vin>PX.collisionPart*sp){HIT=[o.x|0,o.z|0,+o.r.toFixed(1),o.cls||'?'];crash("Collision !",true);return;}
+      S.p.x=o.x+nx*R;S.p.z=o.z+nz*R;if(vin>0){S.v.x+=nx*vin;S.v.z+=nz*vin;S.v.multiplyScalar(1-PX.collisionRalenti*vin/Math.max(sp,1));}}}}
   if(PIPE){let bi=-1,bd=1e9;for(let i=0;i<PIPE.length;i++){const q=PIPE[i],d=(S.p.x-q[0])**2+(S.p.z-q[1])**2;if(d<bd){bd=d;bi=i;}}
     if(bi>=0&&bd<2500){const q=PIPE[bi],lat=(S.p.x-q[0])*q[2]+(S.p.z-q[1])*q[3],hi=q[4],lo=q[5];
       if(hi===hi&&lo===lo&&lo<0&&hi>0&&hi-lo>8&&hi-lo<40){   // les deux ledges ont ete trouves
@@ -1677,7 +1679,7 @@ let last=performance.now(),acc=0;
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;if(SB.mountain&&SB.mountain.on){try{SB.mountain.frame(dt);}catch(e){SB.mountain.close();console.error(e);}requestAnimationFrame(frame);return;}if(!Lv){requestAnimationFrame(frame);return;}acc+=dt;
   pollPad();readInput();
-  const h=RG?0.01:1/120;let k=0;   /* PHYS : pas fixe de 10 ms comme la DLL */if(window.__hold){acc=0;}else{while(acc>=h&&k<12){step(h);acc-=h;k++;}if(k===12)acc=0;}
+  const h=RG?PR.pas:1/120;let k=0;   /* PHYS : pas fixe de 10 ms comme la DLL */if(window.__hold){acc=0;}else{while(acc>=h&&k<12){step(h);acc-=h;k++;}if(k===12)acc=0;}
   raceLogic();updateRivals();
   for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pAge[i]=Math.min(1,1-pLife[i]/pMax[i]);pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;pVel[i*3+1]-=24*dt;if(pLife[i]<=0||(pVel[i*3+1]<0&&pPos[i*3+1]<height(pPos[i*3],pPos[i*3+2])+0.02))pPos[i*3+1]=-9999,pLife[i]=0;}}
   pg.attributes.position.needsUpdate=true;pg.attributes.aAge.needsUpdate=true;pg.attributes.aVel.needsUpdate=true;PU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];

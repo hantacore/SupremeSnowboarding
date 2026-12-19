@@ -1,0 +1,142 @@
+/* ============================================================================
+   PHYSIQUE : toutes les constantes du jeu au meme endroit, modifiables a la main.
+   ----------------------------------------------------------------------------
+   Comment s'en servir
+   - Ouvrir ce fichier dans un editeur de texte, changer un nombre, enregistrer, recharger la page (F5).
+   - Aucun outil a installer, ca marche aussi en double-clic.
+   - En cours de partie, on peut aussi essayer une valeur dans la console du navigateur (F12), par exemple
+         SB_PHYS.joueur.mu = 0.05      (effet immediat, perdu au rechargement : pensez a le reporter ici)
+   - Si une valeur est cassee, il suffit de remettre celle indiquee en commentaire apres "defaut".
+
+   Origine de chaque valeur (etiquette entre crochets)
+     [config]   copie de plrgencnf.txt du jeu d'origine (fait foi)
+     [DLL]      lue dans le code de Supreme_Game.dll (decompilation), pas dans un fichier texte
+     [reglage]  choix du prototype, ne vient pas du jeu d'origine : a modifier librement
+   Unites : metres, secondes, radians, m/s (1 m/s = 3,6 km/h). Le haut est +y.
+   ============================================================================ */
+window.SB_PHYS = {
+
+  /* ---------- Le surfeur (plrgencnf.txt) ---------- */
+  joueur: {
+    mu: 0.075,            // [config] normal_friction_coeff : frottement de glissement sur la neige (0 = glace parfaite, plus haut = plus de freinage)
+    k: 0.0095,            // [reglage] ancien coefficient de traînee, plus utilise directement
+    g: 9.81,              // [DLL] gravite
+    mass: 50,             // [DLL] masse du surfeur + planche (kg) ; joue sur le freinage fluide et l'inertie de virage
+    fluid: 3,             // [reglage] frottement fluide sur la neige (traînee proportionnelle a la vitesse, multipliee par le facteur de la neige)
+    airFl: 4,             // [config] air_fluid_friction_coeff : traînee de l'air quand on saute
+    fallN: 8,             // [config] fall_friction_factor_norm : frottement de Coulomb pendant une chute
+    fallFl: 7.5,          // [config] fall_friction_factor_fluid : frottement fluide pendant une chute
+    jumpImp: 250,         // [reglage] impulsion de saut (N.s) ; la vitesse ajoutee = jumpImp / mass * (charge)
+    jumpInit: 0.4,        // [config] jump_init_magnitude_factor : force minimale d'un saut sans charge (0 a 1)
+    sqFl: 0.5,            // [config] squat_fluid_friction_factor : en position accroupie, la traînee est multipliee par ce facteur
+    initSpeed: 3.5,       // [config] player_init_speed : vitesse de depart (m/s)
+    pushLimit: 9.7,       // [config] start_push_speed_limit
+    jumpLoad: 0.85,       // [config] jump_max_load_time : duree de charge maximale du saut (s)
+    fallWait: 2.5,        // [config] fall_wait_time : duree d'une chute avant de repartir (s)
+    jumpUp: 0.3,          // [config] jump_move_up : le surfeur est releve de cette hauteur au decollage (m)
+    spinScale: 1,         // [config] spin_scale
+    flipScale: 2.5,       // [config] flip_scale
+    squatCtl: 0.4,        // [config] squat_control_factor : en position accroupie, la direction n'est efficace qu'a ce taux
+  },
+
+  /* ---------- Mode PHYS (bouton PHYS) : modele proche du jeu d'origine ---------- */
+  phys: {
+    pas: 0.01,                  // [DLL] pas de calcul fixe (s) : le jeu d'origine tourne a 100 Hz
+    rampeDirection: 0.1,        // [reglage] vitesse max de variation de la direction par pas (0 a 1) ; la vraie valeur de la DLL n'est pas encore lue
+    rampeBas: 1.2,              // [reglage] la rampe est (1 + ceci) fois plus rapide quand on tire vers le bas
+    inclinaisonCible: 0.65,     // [DLL] FUN_1009d760 : melange direction -> angle de la planche ; angle = atan2(k, 1-k), k = 0,65 x direction
+    inclinaisonLissage: 0.995,  // [DLL] la planche se rapproche de la cible de (1 - ceci) par pas de 10 ms ; plus proche de 1 = virages plus mous
+    inclinaisonAir: 3,          // [reglage] en l'air, l'inclinaison revient a zero a cette vitesse (1/s)
+    gripCarre: 0.5,             // [config] board_canting_friction_coeff : part de la prise de carre qui depend de l'inclinaison (sin)
+    gripPlanche: 0.5,           // [config] board_friction_coeff : part fixe de la prise de carre
+    gripEchelle: 3.3,           // [config] board_friction_scale : multiplicateur de toute la prise de carre
+    gripMini: 0.6,              // [reglage] prise de carre minimale (evite que la planche parte completement de cote)
+    gripNeige: 1.2,             // [reglage] facteur de prise sur neige normale
+    gripGlace: 0.3,             // [reglage] facteur de prise sur glace
+    gripFrein: 6,               // [reglage] prise supplementaire quand on freine
+    virage: 0.16,               // [config] turning_factor : force du couple de direction
+    echelleDirection: 0.7,      // [config] board_dir_scale
+    amortCouple: 0.95,          // [DLL] le couple de direction est amorti de ce facteur a chaque pas de 10 ms
+    toleranceDecollage: 0.3,    // [reglage] hauteur (m) au-dessus du sol a partir de laquelle on est en l'air ; la DLL utilise 0,1 mais notre terrain est plus bosselé
+    rappelSol: 8,               // [reglage] le surfeur au-dessus du sol mais sous la tolerance est ramene vers le sol a cette vitesse (1/s)
+    courbeCarre: {              // [config] amortissement de la prise de carre selon la vitesse (canting_damping_*)
+      debut: 17,                //   canting_damping_start_speed : en dessous, aucun amortissement (m/s)
+      fin: 60,                  //   canting_damping_end_speed : au-dessus, amortissement maximal (m/s)
+      mini: 0.15,               //   max_canting_damping : facteur residuel a la vitesse maximale
+    },
+  },
+
+  /* ---------- Neige : facteurs de frottement selon le materiau ----------
+     Les niveaux dont la carte d'origine a ete convertie lisent ces facteurs directement dans les fichiers *_Material.txt
+     (voir sol_friction.png). Ce tableau ne sert que pour les niveaux sans cette carte et pour les zones repeintes dans l'editeur.
+     Format : [friction, fluide] ; 1 = neige normale. */
+  materiaux: {
+    neige: [1, 1],              // [config] Snow00
+    poudreuse: [3, 3],          // [config] Powder00
+    glace: [0.3, 0.3],          // [config] Ice00
+    roche: [2, 1],              // [config] Rock00
+    asphalte: [1.8, 1],         // [config] Asphalt00
+    beton: [0.7, 0.7],          // [config] Concrete00
+  },
+
+  /* ---------- Mode classique (PHYS desactive) : loi de virage et de prise de carre du prototype ---------- */
+  classique: {
+    lissageDirection: 10,       // [reglage] vitesse de reponse de la direction (1/s) ; + 'lissageBas' quand on tire vers le bas
+    lissageBas: 12,
+    gripBase: 4.5,              // [reglage] prise de carre de base (1/s)
+    gripFrein: 9,               // [reglage] prise de base quand on freine
+    gripDirection: 5,           // [reglage] prise supplementaire proportionnelle a la direction
+    gripAccroupi: 4,            // [reglage] idem en position accroupie
+    gripBas: 2.6,               // [reglage] retrait de prise quand on tire vers le bas en tournant (derapage controle)
+    gripMini: 1.2,              // [reglage] prise minimale
+    gripGlace: 0.45,            // [reglage] la glace retire cette part de la prise
+    virage: 2.3,                // [reglage] vitesse de rotation maximale (rad/s) a basse vitesse
+    virageVitesse: 14,          // [reglage] la rotation diminue en 1 / (1 + vitesse / ceci)
+  },
+
+  /* ---------- Freinage et poussee (les deux modes) ---------- */
+  frein: {
+    frein: 6,                   // [reglage] deceleration quand on freine (m/s2)
+    bas: 4.5,                   // [reglage] deceleration de base quand on tire vers le bas
+    basVitesse: 5,              //   ... atteinte pleinement a cette vitesse (m/s)
+    basVirage: 5.5,             // [reglage] deceleration en tirant vers le bas en tournant
+    tenue: 17,                  // [reglage] deceleration max apres une longue tenue de bas + direction
+    tenueDuree: 1.1,            //   duree (s) pour atteindre la tenue maximale
+    tenueVitesse: 0.32,         // [reglage] part proportionnelle a la vitesse de ce freinage
+    tenueVitesseDuree: 0.6,     //   duree (s) pour atteindre cette part
+    accroupiVirage: 1.2,        // [reglage] petite perte de vitesse en tournant accroupi
+    accroupiVitesse: 12,        //   vitesse (m/s) a partir de laquelle elle est complete
+    glissement: 0.65,           // [reglage] part de l'energie perdue en derapant qui est rendue en vitesse vers l'avant
+    montee: 5.5,                // [reglage] deceleration supplementaire en montee
+    pousseeCoup: 3.1,           // [reglage] gain de vitesse a chaque coup de baton / de jambe a l'arret (m/s)
+    pousseePeriode: 0.85,       // [reglage] duree d'un cycle de poussee (s)
+    pousseeInstant: 0.55,       // [reglage] instant du coup dans le cycle (0 a 1)
+    pousseePlat: 5.5,           // [reglage] vitesse maximale atteignable en poussant a plat (m/s)
+    pousseePente: 50 / 3.6,     // [reglage] vitesse maximale atteignable en poussant dans la pente (m/s)
+    depart: 8,                  // [reglage] sous cette vitesse (m/s) le pilote automatique pousse
+  },
+
+  /* ---------- Saut, figures et reception ---------- */
+  saut: {
+    vrille: 7,                  // [reglage] vitesse de vrille (rad/s) pour une jauge pleine
+    salto: 6.5,                 // [reglage] vitesse de salto (rad/s) pour une jauge pleine
+    chargeMini: 0.75,           // [reglage] part de la rotation obtenue sans charge ; le reste (1 - ceci) vient de la charge
+    amortRotation: 0.18,        // [reglage] amortissement de la rotation en l'air (1/s) ; plus bas = rotation qui dure
+    redressement: 2.5,          // [reglage] vitesse a laquelle le surfeur corrige de petits ecarts en l'air (1/s)
+    receptionHauteur: 2.8,      // [config] landing_start_height : sous cette hauteur le surfeur prepare sa reception (m)
+    receptionCorrection: 2,     // [reglage] sous cette hauteur le joystick peut corriger la rotation (m)
+    receptionVitesse: 3.2,      // [reglage] vitesse de cette correction (rad/s)
+    receptionMax: Math.PI / 2,  // [reglage] correction maximale cumulee par axe (rad)
+  },
+
+  /* ---------- Chutes ---------- */
+  chute: {
+    atterrissageDur: 24,        // [reglage] vitesse verticale (m/s) au-dela de laquelle l'atterrissage est trop dur
+    atterrissageAngle: 1.15,    // [reglage] ecart (rad) entre la planche et la direction a l'atterrissage au-dela duquel on tombe
+    saltoRate: 0.95,            // [reglage] ecart d'inclinaison (rad) apres un salto au-dela duquel on tombe
+    vitesseMini: 4,             // [reglage] sous cette vitesse horizontale (m/s) on ne tombe pas a l'atterrissage
+    collisionVitesse: 5,        // [reglage] vitesse (m/s) a partir de laquelle un choc de face est une chute
+    collisionPart: 0.62,        // [reglage] part de la vitesse dirigee contre l'obstacle au-dela de laquelle c'est un choc de face
+    collisionRalenti: 0.25,     // [reglage] ralentissement en frottant lateralement un obstacle
+  },
+};
