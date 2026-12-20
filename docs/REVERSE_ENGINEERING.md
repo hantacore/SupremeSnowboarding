@@ -353,3 +353,10 @@ Test : `d = y_fichier - H(x, z)` avec la B-spline decalee de 9.11, pour les obje
 - Village Easy / Hard : 25 % / 18 % d'objets a moins de 0,5 m, le reste disperse.
 - `melt_height` n'explique pas l'ecart (correlation 0,25 avec d, `d + melt` mediane 2 m).
 Regle du proto (v110) : hauteur d'origine si |d| <= 1,5 m (`?objy=`), sinon pose au sol (point le plus bas de l'emprise, ou pose du modele incline pour les rochers).
+
+
+### 9.13 Alpine Easy : les hauteurs d'objets sont perimees, le relief est bon (verifie par les replays)
+- `Levels_Aline_Tracks_Easy.zip` contient `Easy/replays/Replay_0..4.dat` et `Guide.dat` (1,2 a 1,5 Mo ; absents de Data_cleared). Dans `Replay_0.dat` et `Replay_1.dat`, les enregistrements font 109 floats (436 octets) a partir du float 44 ; la position du surfeur (x, y, z ; y vers le bas) est aux floats +6, +7, +8 de chaque enregistrement (premier enregistrement : 642,7 / -842,6 / 97,8 = le depart). `Guide.dat` et `Replay_2.dat` ont une disposition decalee (y, z, ?), `Replay_3/4.dat` n'ont pas ete decodes.
+- Sur tout le parcours (2 888 et 2 897 enregistrements), `y_replay - H(x, z)` avec la B-spline decalee de 9.11 a pour mediane -0,7 a -1,25 m (le surfeur est ~0,75 m au-dessus du sol) et p10..p90 de -3 a +2 m hors sauts. Le relief du `.bin` est donc exact sur le couloir d'Alpine Easy.
+- Les hauteurs `loc` y des objets Easy sont, elles, 22 a 90 m au-dessus de ce relief pres de la piste (arbres, panneaux Slope_Easy, arche d'arrivee), alors que les panneaux des couloirs Hard (loin de la piste Easy) collent a +-3 m. Meme motif dans Medium et Hard : chaque niveau a ses objets proches de sa propre piste a peu pres en accord avec le .bin partage (mediane -0,4 m pour Hard a moins de 30 m de sa piste, -4,5 m pour Medium, -33,6 m pour Easy). Les objets ont ete poses sur un etat anterieur du terrain.
+- Conclusion : on ne peut pas se fier au `loc` y des objets Easy ; le moteur doit les poser lui-meme ou les laisser flotter, ce que le dump ne permet pas de trancher. A verifier par capture du jeu d'origine.
