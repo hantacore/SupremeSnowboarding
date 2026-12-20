@@ -376,3 +376,6 @@ Regle du proto (v110) : hauteur d'origine si |d| <= 1,5 m (`?objy=`), sinon pose
 - Profil Medium/Hard : le coefficient est le meme qu'Easy, donc `profile_map_range` -450 / -500 ne change pas l'amplitude mesuree.
 - Les hauteurs d'objets de Forest sont en grande partie perimees comme celles d'Alpine (seulement ~25 % a < 1,5 m) ; l'ajustement ne repose que sur le sous-ensemble qui colle. Pas de replay Forest pour confirmer.
 - Le point exact de lecture du profil (decalage de 0 a 2 cases fines) est faiblement contraint ; Special (track00m/d.tga) n'a pas ete refait faute de TGA dans le dossier de travail.
+
+### 9.16 Replacement automatique des objets (v117)
+Supreme_Game.dll FUN_100d38c0 : position d'un objet = (x + offset.x, H(x,z) * [sampler+0x10] + offset.y, z + offset.z), H = echantillonneur de relief FUN_100c8e30 (x et z multiplies par [sampler+0xc]). Le y de `loc` dans Object_Data.txt est ecrase au chargement. Appelee depuis ~18 sites (classes d'objets, cameras, checkpoints). Les hauteurs du fichier sont celles de l'editeur a une version anterieure du terrain (Alpine Easy : +-0 m jusqu'a z~1500, puis 70-85 m trop haut pour 158 arbres apres z=2100) ; positions x,z fiables (peu d'objets sur la ligne de course). Avions/zeppelins/helicopteres gardes au y du fichier par le moteur web (classe non confirmee).

@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v117 (2026-12-20)
+- Placement des objets : le code d'origine replace automatiquement les objets. Supreme_Game.dll FUN_100d38c0 calcule la position d'un objet comme (x+offset.x, hauteur du relief en (x,z) * echelle verticale + offset.y, z+offset.z) : le y du fichier Object_Data.txt est ecrase (sauf avions, zeppelins, helicopteres, gardes tels quels). Les hauteurs perimees du fichier (jusqu'a 70-85 m sur Alpine Easy apres z=2100, 158 arbres) n'ont donc aucune incidence dans le jeu d'origine ; le relief, lui, est exact le long du chemin (rider a 0,5-1 m au-dessus du relief sur tout le replay).
+- Moteur : tous les objets sont poses au sol (OBJY=0 par defaut, ?objy=1.5 rend l'ancienne regle) ; les bannieres suivent le relief + offset au lieu de y fichier + offset (doublon).
+
 ## v116 (2026-12-20)
 - Forest : formule du relief retrouvee et exacte, sans constante : hauteur = (1600/255)*profil + (100/255)*detail + 4*delta (profil Forest_M.tga bilineaire, 1 pixel = 8 cases, meme decalage d'une case + lissage B-spline que les .bin). 756 objets sur 1971 tombent a +-0.5 m du relief (360 avant), medianes d'ecart ~0 sur les 3 difficultes. Coefficients = pixel_size x plage / 255 (plage profil 400, detail 25).
 - Format unifie : chaque level.json declare `meta.sampler` ('bspline' ou 'bilinear') et `meta.edge_walls` ; plus aucune liste de niveaux en dur dans le moteur. Les murs de bord restent actifs (edge_walls=true) et se retirent par niveau pour l'open world.
