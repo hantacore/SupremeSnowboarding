@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v112 (2026-12-20)
+- Relief : la couche `height_delta.bin` d'origine est maintenant appliquee (elle manquait depuis le debut : c'est ce qui donnait des reliefs trop ecrases sur Alpine). Le moteur lit hauteur = brut - k x delta, avec k = taille de case (4 m Alpine/Village, 2 m Practice et rampe Alpine, 0,5 m half-pipe Village). Alpine Easy/Medium/Hard : jusqu'a +-320 m de modelage local (falaises, creux, bosses).
+- Preuves independantes : (1) replays d'Alpine Easy : ecart surfeur - relief = -4,05 x delta (correlation -0,94 sur les cases modifiees) ; (2) objets : le nombre d'objets poses exactement sur le relief (< 0,5 m) passe de 251 a 402 (Village Easy), 88 a 154 (Practice), 63 a 97 (Village Hard), 742 a 786 (Village Medium), et le pic est net a k = taille de case (testee 0 a 8).
+- Valeurs hors de la plage declaree {100,-100} du fichier (parasites dans un coin de carte) ignorees. Non traites : Forest et Special (relief reconstruit depuis les TGA, k non verifiable), autres rampes et half-pipes.
+- Outil : `tools/apply_height_delta.py` (conversion seulement, deja applique aux fichiers du jeu).
+
 ## v111 (2026-12-20)
 - Checkpoints : retour aux 2 points de passage d'origine par piste (Check_Point_1 et Check_Point_2 de Object_Data.txt ; pour Alpine Easy (486,676) et (497,1612)). Les 6 autres par piste avaient ete ajoutes par moi en v36 (aucun equivalent dans le jeu d'origine) ; ils sont retires sur les 13 niveaux concernes.
 - Audit du zip Alpine Easy d'origine : fichiers de terrain, objets, materiaux, ombres, IA identiques a nos sources ; ecarts restants connus : 6 cloches visibles (Fence, safety_spline=0) non reprises, 12 Player_Start_Location (le proto n'en utilise qu'un), murs de bord ajoutes par raiseEdges (absents de l'original).
