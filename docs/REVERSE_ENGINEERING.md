@@ -335,3 +335,11 @@ La classe d'entree humaine (derivee de `Supreme_Snowboarding::Input`, vtable 0x4
 - Axe vertical brut : touche 5 -> +1, touche 6 -> -1 (champ +0x20) ; l'octet +4/+5 vaut 1 quand l'axe > 0,2 (c'est lui qui arme l'accroupi / la poussee dans l'automate). Octet +6 = etat de la touche (0), octet +7 = etat de la touche (2).
 - Non porte : l'amplitude 0,5 par defaut du clavier (1 seulement avec la touche (0)) et l'annulation de la direction pendant la charge de saut. Le proto garde l'amplitude 1 pour ne pas changer la prise en main sans decision explicite.
 - Les entrees manette (Joystick_Input) et souris (Mouse_Input, vtable 0x46d8a0, update 0x40f2b0) sont d'autres classes du meme exe, non lues.
+
+
+### 9.11 Heightmap : B-spline cubique decalee d'une case (FUN_100c8e30)
+`FUN_10014200(hmap, x, z)` multiplie x, z par `1/pas` (+0x0c) puis appelle `FUN_100c8e30`, qui fait `u' = u - 2.0`, `i = round(u' - 0.5)`, `t = u' - i`, puis combine les 4 appuis `i..i+3` (indices bornes a [0, taille-1]) avec les poids d'une B-spline cubique uniforme ((1-t)^3/6, (3t^3-6t^2+4)/6, (-3t^3+3t^2+3t+1)/6, t^3/6) dans chaque axe, et multiplie par l'echelle verticale (+0x10). Consequences :
+- l'echantillon k du .bin est centre en x = (k+1) x pas (decalage d'une case en x et z par rapport a l'ancien proto, qui le mettait en k x pas) ;
+- la surface est lissee, pas interpolante : valeur aux noeuds = (h[k-1] + 4 h[k] + h[k+1]) / 6 par axe.
+Verification independante : sous la ligne de piste, la pente laterale moyenne (+-3 m) baisse quand on decale le relief d'une case : alpine_easy 2,57 -> 1,68, alpine_medium 2,03 -> 1,45, alpine_hard 1,83 -> 1,41, village_easy 1,12 -> 0,87, village_hard 1,23 -> 1,15, village_medium inchange, practice 1,86 -> 1,75 (cases de 2 m). Les altitudes des objets (arbres, panneaux) ne servent pas de test : elles s'ecartent de 40 a 70 m du relief dans la derniere partie d'Alpine, ecart non explique (hypothese non retenue : height_delta.bin, qui n'a pas de correlation avec l'ecart).
+Applique en v109 a alpine/village (easy, medium, hard) et practice. Forest/Special (reconstruits depuis les TGA), tremplins et half-pipes : non verifies.
