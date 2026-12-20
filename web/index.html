@@ -541,12 +541,14 @@ function buildWorld(L){
   const eul=new THREE.Euler(),ALIGN=/^(Rock_[0-9]|Boulder|Rock_Wall|Tree|Bush)/,tn=new THREE.Vector3(),qn=new THREE.Quaternion(),groups=new Map(),rest=[],FLOAT=new Set(["Airplane","Zeppelin","Helicopter"]);
   for(const o of O){const c=SUBST[o[0]]||o[0];if(MODELS[c]){(groups.get(c)||groups.set(c,[]).get(c)).push(o);}else rest.push(o);}
   const OBJC=new Map();   // classe -> {im, items, geo, m, cap} : instances modifiables par l'editeur
-  function instY(o,cls,m,x,z,s,r,Q){const rk=/^(Rock_[0-9]|Boulder|Rock_Wall)/.test(cls),dy=o[6]||0;
+  const POSE_PROTO=QP.get('pose')==='proto';   /* v118 : pose d'origine (FUN_100d38c0) : origine du modele au relief en (x,z) + offset.y, rotation quat du fichier telle quelle ; ?pose=proto rend l'ancienne pose (appui sur la pente, base abaissee, alignement a la normale) */
+  function instY(o,cls,m,x,z,s,r,Q){const rk=/^(Rock_[0-9]|Boulder|Rock_Wall)/.test(cls),dy=o[6]||0;const PO=!POSE_PROTO&&!o._g;
     const ex=o[9],tilt=ex&&(ex[0]||ex[1]);
     if(Q)qq.set(Q[0],Q[1],Q[2],Q[3]);   // rotation complete d'origine (inclinaison comprise)
-    else{eul.set(ex?ex[0]||0:0,r,ex?ex[1]||0:0,'YXZ');qq.setFromEuler(eul);if(rk?!(ex&&ex[2]===1):(ex&&ex[2]===2)){normal(x,z,tn);qn.setFromUnitVectors(Y,tn);qq.premultiply(qn);}}   // rochers : perpendiculaires au sol (option « ignorer la pente ») ; arbres et buissons : verticaux (option « suivre la pente »)   // sans inclinaison d'origine (decor) : base perpendiculaire a la pente
+    else{eul.set(ex?ex[0]||0:0,r,ex?ex[1]||0:0,'YXZ');qq.setFromEuler(eul);if(!PO&&(rk?!(ex&&ex[2]===1):(ex&&ex[2]===2))){normal(x,z,tn);qn.setFromUnitVectors(Y,tn);qq.premultiply(qn);}}   // rochers : perpendiculaires au sol (option « ignorer la pente ») ; arbres et buissons : verticaux (option « suivre la pente »)   // sans inclinaison d'origine (decor) : base perpendiculaire a la pente
     if(MELT&&o[8]!=null&&!FLOAT.has(cls))return height(x,z)-o[8]*s+dy;   // EXPERIENCE ?melt=1
     if(FLOAT.has(cls))return o[2]+dy;
+    if(PO)return height(x,z)+dy;
     if(cls.startsWith("Banner_"))return height(x,z)+dy;
     if(OBJY>0&&!o._g&&o[2]!=null&&Math.abs(o[2]-height0(x,z))<=OBJY){L._objyN++;const bb=(Q||rk||tilt||cls.startsWith("Arch_"))?0:(m.b[1]>0.2&&!cls.startsWith("Valo_Tolppa")?m.b[1]*s:0);return o[2]-bb+dy;}   // v109 : hauteur d'origine du fichier quand elle colle au relief corrige (ecart <= OBJY m) ; sinon pose au sol
     if(Q||rk||tilt||cls.startsWith("Arch_"))return seat(m,x,z,s,qq)+dy;   // pose reelle du modele tourne : ses points les plus bas epousent le terrain

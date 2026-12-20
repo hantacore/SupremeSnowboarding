@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v118 (2026-12-20)
+- Pose des objets d'origine : origine du modele au relief en (x,z) + offset.y, rotation `quat` du fichier telle quelle (FUN_100d38c0). Suppression pour les objets d'origine de l'appui sur la pente (groundLow, seat), de l'abaissement de la base des modeles (Tree_Fir_2, Bridge_Small, Train_Car_Log...) et de l'alignement des rochers a la normale (leur quat est yaw seul : tilt median 0 deg). Decor genere (scatter) inchange. `?pose=proto` rend l'ancienne pose pour comparer. tricnf.txt (maillage, echelle, LOD) ne contient aucune info de pivot ; offset.x/z toujours nuls sur les 10947 objets.
+
 ## v117 (2026-12-20)
 - Placement des objets : le code d'origine replace automatiquement les objets. Supreme_Game.dll FUN_100d38c0 calcule la position d'un objet comme (x+offset.x, hauteur du relief en (x,z) * echelle verticale + offset.y, z+offset.z) : le y du fichier Object_Data.txt est ecrase (sauf avions, zeppelins, helicopteres, gardes tels quels). Les hauteurs perimees du fichier (jusqu'a 70-85 m sur Alpine Easy apres z=2100, 158 arbres) n'ont donc aucune incidence dans le jeu d'origine ; le relief, lui, est exact le long du chemin (rider a 0,5-1 m au-dessus du relief sur tout le replay).
 - Moteur : tous les objets sont poses au sol (OBJY=0 par defaut, ?objy=1.5 rend l'ancienne regle) ; les bannieres suivent le relief + offset au lieu de y fichier + offset (doublon).
