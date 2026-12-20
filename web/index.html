@@ -444,7 +444,7 @@ function buildWorld(L){
   const hq=L.hq,hs=(M.hmax-M.hmin)/65535;hv=new Float32Array(W*H);for(let i=0;i<hv.length;i++)hv[i]=M.hmin+hq[i]*hs;
   /* v109 : le DLL lit la heightmap (.bin) par une B-spline cubique dont l'echantillon k est centre en (k+1)*pas (FUN_100c8e30 : u-2, 4 appuis i..i+3, poids 1/6 2/3 1/6) :
      le relief est donc decale d'une case en x et z par rapport aux objets et aux materiaux, et lisse (h[c-2]+4h[c-1]+h[c])/6 aux noeuds. Niveaux .bin seulement (alpine, village, practice) */
-  if(/^(alpine|village|forest)_(easy|medium|hard)$|^practice$/.test(L.id)){const tt=new Float32Array(W*H);
+  if(/^(alpine|village|forest)_(easy|medium|hard)$|^practice$|^(alpine|village)_ramp$/.test(L.id)){const tt=new Float32Array(W*H);
     for(let r=0;r<H;r++)for(let c=0;c<W;c++)tt[r*W+c]=(hv[r*W+Math.max(c-2,0)]+4*hv[r*W+Math.max(c-1,0)]+hv[r*W+c])/6;
     for(let r=0;r<H;r++)for(let c=0;c<W;c++)hv[r*W+c]=(tt[Math.max(r-2,0)*W+c]+4*tt[Math.max(r-1,0)*W+c]+tt[r*W+c])/6;}
   SNOWF=null;if(L.snow){const dec=b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};SNOWF={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,ice:L.snow.ice,pw:L.snow.pw};}

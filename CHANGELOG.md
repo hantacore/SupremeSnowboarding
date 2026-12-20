@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v114 (2026-12-20)
+- Village : la rampe (village_ramp) recoit le delta d'origine (k = 2, meme config que la rampe Alpine) ; village_ramp et alpine_ramp passent aussi par la lecture B-spline decalee d'une case comme les autres niveaux .bin (objets a < 0,5 m de la rampe Alpine : 14 -> 32 avec le decalage ; Village : 7 -> 9).
+- Village, etat complet : Easy/Medium/Hard (k = 4), Practice (k = 2), half-pipe (k = 0,5) et rampe (k = 2) ont le delta ; verification par objets : Easy 251 -> 402 objets a < 0,5 m, Hard 63 -> 97, Medium 742 -> 786. Le reste des objets Village est a l'ancien etat du terrain (meme phenomene que sur Alpine/Forest).
+- Preuve plus faible pour la rampe Village : 33 objets seulement sont sur des cases modifiees ; l'ecart median passe par zero entre k = 1 et k = 2.
+
 ## v113 (2026-12-20)
 - Forest Easy/Medium/Hard : relief reconstruit avec les vrais coefficients au lieu de mes estimations. hauteur = 6,24 x profil (Forest_M) + 0,392 x detail (Forest_D) + 1,75 + 4 x delta (height_delta.bin), avec le meme decalage d'une case et le meme lissage B-spline que les autres niveaux. Avant, le detail etait 4 fois trop faible (0,098), le delta absent, et Medium/Hard etaient ~115 m trop hauts par rapport aux objets.
 - Ajustement par regression robuste sur les hauteurs d'objets (672, 639, 660 objets), coefficients stables d'un niveau a l'autre : profil 6,22 a 6,25 ; detail 0,37 a 0,38 ; delta 3,7 a 4,0 (4 = taille de case, comme Alpine/Village). Le profil n'est PAS multiplie par 500/450 sur Medium/Hard (la plage de profil ne change pas le coefficient mesure). Pres de la piste le delta a k=4 est le meilleur sur Medium et Hard (Hard : 26 a 50 objets a < 1,5 m).
