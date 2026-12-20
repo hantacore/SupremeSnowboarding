@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v111 (2026-12-20)
+- Checkpoints : retour aux 2 points de passage d'origine par piste (Check_Point_1 et Check_Point_2 de Object_Data.txt ; pour Alpine Easy (486,676) et (497,1612)). Les 6 autres par piste avaient ete ajoutes par moi en v36 (aucun equivalent dans le jeu d'origine) ; ils sont retires sur les 13 niveaux concernes.
+- Audit du zip Alpine Easy d'origine : fichiers de terrain, objets, materiaux, ombres, IA identiques a nos sources ; ecarts restants connus : 6 cloches visibles (Fence, safety_spline=0) non reprises, 12 Player_Start_Location (le proto n'en utilise qu'un), murs de bord ajoutes par raiseEdges (absents de l'original).
+- Mesure : AI_Path_0 = Replay_0 sous-echantillonne ; les replays donnent une verite terrain de vitesse (moyenne ~84 km/h, pic ~124 km/h sur Alpine Easy).
+
 ## v110 (2026-12-20)
 - Objets : la hauteur d'origine du fichier (`Object_Data.txt`, `loc` y) est de nouveau utilisee quand elle colle au relief corrige (ecart <= 1,5 m, reglage `?objy=1.5`, `?objy=0` = tout poser au sol comme en v109). Sinon la pose au sol reste. Avec le relief corrige, la hauteur du fichier est exactement celle du terrain pour 63 % des objets de Village Medium (85 % des sapins, ecart 0,00 m) : c'est la preuve que la fonction de hauteur est maintenant juste, et que ces objets etaient mal poses par la pose « au point le plus bas de l'emprise ».
 - Mesure : ecart residuel de decalage du relief par rapport aux objets = (0, 0) m sur les 6 niveaux Alpine / Village. Alpine : seulement 5 % des objets ont une hauteur de fichier egale au relief (61 % sont plus de 6 m au-dessus, jusqu'a 90 m a l'arrivee) : les hauteurs du fichier y sont perimees, la pose au sol reste utilisee.
