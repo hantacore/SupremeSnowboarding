@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v115 (2026-12-20)
+- Alpine Medium et Hard : ils n'avaient AUCUNE donnee de sol (ni carte de materiaux, ni frottements, ni ombres) ; la roche venait d'une heuristique de pente. Leur Resource_Config pointe pourtant vers les fichiers d'Easy (Material_Map.bin, Land_Materials, alpine_easy.bin, height_delta.bin). Ils recoivent maintenant les memes cartes de sol qu'Alpine Easy (outil : tools/share_alpine_ground.py). Les ombres propres a Medium sont identiques a 99,8 % a celles d'Easy.
+- Verification de l'alignement materiaux / relief sur Alpine Easy avec les replays d'origine : en decalant la carte de materiaux, la part de roche sous le coureur est minimale a decalage 0 (3,4 % ; 11 % a 4 m de decalage, 60 % au pire) ; l'interpretation du poids (255 = 100 % materiau A) est la bonne (l'inverse mettrait 55 % de roche sous le trace). Pas de decalage a corriger : le jeu d'origine passe lui aussi sur ~3 % de roche (vitesse inchangee sur roche).
+- Trace IA : roche sous le trace 2,3 % (Easy) / 1,2 % (Medium) / 3,1 % (Hard), conforme aux replays.
+
 ## v114 (2026-12-20)
 - Village : la rampe (village_ramp) recoit le delta d'origine (k = 2, meme config que la rampe Alpine) ; village_ramp et alpine_ramp passent aussi par la lecture B-spline decalee d'une case comme les autres niveaux .bin (objets a < 0,5 m de la rampe Alpine : 14 -> 32 avec le decalage ; Village : 7 -> 9).
 - Village, etat complet : Easy/Medium/Hard (k = 4), Practice (k = 2), half-pipe (k = 0,5) et rampe (k = 2) ont le delta ; verification par objets : Easy 251 -> 402 objets a < 0,5 m, Hard 63 -> 97, Medium 742 -> 786. Le reste des objets Village est a l'ancien etat du terrain (meme phenomene que sur Alpine/Forest).
