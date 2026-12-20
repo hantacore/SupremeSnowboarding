@@ -527,6 +527,7 @@ function buildWorld(L){
   path=L.path;cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));ptotal=Math.max(1,cum[cum.length-1]);
   buildPipe(L);buildShapeWalls(L);
   // objets : vrais modeles .hx (couleurs deduites des noms de materiaux, pas de textures) ; formes simples pour le reste
+  const OBJY=QP.has('objy')?+QP.get('objy'):1.5;L._objyN=0;   /* ?objy=0 : tout poser au sol (ancien comportement) */
   const GEN=scatterDecor(L);GEN.forEach(o=>{o._g=1;});L._gen=GEN;const O=L.objects.concat(GEN),SUBST={Tree_Fir_Cross:"Tree_Fir_1",Tree_Fir_Cross_2:"Tree_Fir_2",Tree_Snow_P1:"Tree_Alpine02",Tree_Snow_P2:"Tree",Tree_Snow_P3:"Tree_Alpine02",Tree_Snow_B1:"Tree_Fir_2",Tree_Snow_B2:"Tree_Fir_1",Tree_Snow_B3:"Tree_Fir_2"},MODELS=SB.models||{};
   // base posee sur le point le plus bas du terrain sous l'emprise du modele (grille 4x4 de l'emprise basse, tournee/echelonnee)
   function groundLow(m,x,z,s,r){const f=m.fp;if(!f)return height(x,z);const cr=Math.cos(r),sr=Math.sin(r);let lo=1e9;
@@ -546,6 +547,7 @@ function buildWorld(L){
     else{eul.set(ex?ex[0]||0:0,r,ex?ex[1]||0:0,'YXZ');qq.setFromEuler(eul);if(rk?!(ex&&ex[2]===1):(ex&&ex[2]===2)){normal(x,z,tn);qn.setFromUnitVectors(Y,tn);qq.premultiply(qn);}}   // rochers : perpendiculaires au sol (option « ignorer la pente ») ; arbres et buissons : verticaux (option « suivre la pente »)   // sans inclinaison d'origine (decor) : base perpendiculaire a la pente
     if(MELT&&o[8]!=null&&!FLOAT.has(cls))return height(x,z)-o[8]*s+dy;   // EXPERIENCE ?melt=1
     if(FLOAT.has(cls)||cls.startsWith("Banner_"))return o[2]+dy;
+    if(OBJY>0&&!o._g&&o[2]!=null&&Math.abs(o[2]-height0(x,z))<=OBJY){L._objyN++;const bb=(Q||rk||tilt||cls.startsWith("Arch_"))?0:(m.b[1]>0.2&&!cls.startsWith("Valo_Tolppa")?m.b[1]*s:0);return o[2]-bb+dy;}   // v109 : hauteur d'origine du fichier quand elle colle au relief corrige (ecart <= OBJY m) ; sinon pose au sol
     if(Q||rk||tilt||cls.startsWith("Arch_"))return seat(m,x,z,s,qq)+dy;   // pose reelle du modele tourne : ses points les plus bas epousent le terrain
     const g=groundLow(m,x,z,s,r);return g-(m.b[1]>0.2&&!cls.startsWith("Valo_Tolppa")?m.b[1]*s:0)+dy;}
   function setRamp(o,geo,M){const pa=geo.attributes.position,n=pa.count,v=new THREE.Vector3(),T=new Float32Array(n*3),b=[1e9,1e9,-1e9,-1e9];let k=0;

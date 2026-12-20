@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v110 (2026-12-20)
+- Objets : la hauteur d'origine du fichier (`Object_Data.txt`, `loc` y) est de nouveau utilisee quand elle colle au relief corrige (ecart <= 1,5 m, reglage `?objy=1.5`, `?objy=0` = tout poser au sol comme en v109). Sinon la pose au sol reste. Avec le relief corrige, la hauteur du fichier est exactement celle du terrain pour 63 % des objets de Village Medium (85 % des sapins, ecart 0,00 m) : c'est la preuve que la fonction de hauteur est maintenant juste, et que ces objets etaient mal poses par la pose « au point le plus bas de l'emprise ».
+- Mesure : ecart residuel de decalage du relief par rapport aux objets = (0, 0) m sur les 6 niveaux Alpine / Village. Alpine : seulement 5 % des objets ont une hauteur de fichier egale au relief (61 % sont plus de 6 m au-dessus, jusqu'a 90 m a l'arrivee) : les hauteurs du fichier y sont perimees, la pose au sol reste utilisee.
+- Doc : section 9.12 de `docs/REVERSE_ENGINEERING.md`.
+
 ## v109 (2026-12-20)
 - Heightmap decalee d'une case : la fonction de hauteur du DLL (FUN_100c8e30, utilisee par FUN_10014200) lit le .bin par une B-spline cubique avec u-2 et 4 appuis i..i+3, donc l'echantillon k est centre en (k+1) x pas, et non en k x pas. Le relief etait donc 4 m trop haut en x et z (2 m sur Practice) par rapport aux objets, a la piste et aux cartes de materiaux, et plus pointu que l'original (noeuds = (h[c-2]+4h[c-1]+h[c])/6 par axe). Corrige pour les niveaux .bin (alpine, village, practice) ; confirme par la pente laterale sous la ligne de piste (Alpine 2,57 -> 1,68, Village 1,12 -> 0,87).
 - Non touche (non verifie) : Forest et Special (heightmap reconstruite depuis les TGA), tremplins et half-pipes.

@@ -343,3 +343,13 @@ La classe d'entree humaine (derivee de `Supreme_Snowboarding::Input`, vtable 0x4
 - la surface est lissee, pas interpolante : valeur aux noeuds = (h[k-1] + 4 h[k] + h[k+1]) / 6 par axe.
 Verification independante : sous la ligne de piste, la pente laterale moyenne (+-3 m) baisse quand on decale le relief d'une case : alpine_easy 2,57 -> 1,68, alpine_medium 2,03 -> 1,45, alpine_hard 1,83 -> 1,41, village_easy 1,12 -> 0,87, village_hard 1,23 -> 1,15, village_medium inchange, practice 1,86 -> 1,75 (cases de 2 m). Les altitudes des objets (arbres, panneaux) ne servent pas de test : elles s'ecartent de 40 a 70 m du relief dans la derniere partie d'Alpine, ecart non explique (hypothese non retenue : height_delta.bin, qui n'a pas de correlation avec l'ecart).
 Applique en v109 a alpine/village (easy, medium, hard) et practice. Forest/Special (reconstruits depuis les TGA), tremplins et half-pipes : non verifies.
+
+
+### 9.12 Hauteur des objets du fichier vs relief corrige
+Test : `d = y_fichier - H(x, z)` avec la B-spline decalee de 9.11, pour les objets au sol (hors flares, cameras, bannieres, aeronefs).
+- **Village Medium** : 63 % des objets ont |d| < 0,1 m ; sapins (`Tree_Fir_2`) 85 % avec une mediane et une MAD de 0,00 m. L'editeur avait donc enregistre `loc` y = hauteur du terrain au centre de l'objet, avec cette fonction exacte (a 1 cm pres, ce qui valide formule, decalage d'une case et poids).
+- Ecart residuel de decalage horizontal (recherche de translation x, z minimisant l'ecart tronque) : (0, 0) sur alpine easy/medium/hard et village easy/medium/hard.
+- **Alpine** (Easy, Medium, Hard) : seulement 5 % des objets sont a |d| < 0,5 m, 61 % sont plus de 6 m AU-DESSUS du relief du .bin (mediane des arbres -69 m, plateau a -91 m a l'arrivee), 11 % enterres. L'ecart est lisse avec la distance (z) et ne depend ni de `height_delta.bin` (correlation -0,17, pas de gain), ni d'un decalage horizontal ou d'une echelle verticale unique (RANSAC : 105 inliers sur 461). Les hauteurs du fichier y viennent d'une version anterieure du terrain.
+- Village Easy / Hard : 25 % / 18 % d'objets a moins de 0,5 m, le reste disperse.
+- `melt_height` n'explique pas l'ecart (correlation 0,25 avec d, `d + melt` mediane 2 m).
+Regle du proto (v110) : hauteur d'origine si |d| <= 1,5 m (`?objy=`), sinon pose au sol (point le plus bas de l'emprise, ou pose du modele incline pour les rochers).
