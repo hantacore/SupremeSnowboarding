@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v116 (2026-12-20)
+- Forest : formule du relief retrouvee et exacte, sans constante : hauteur = (1600/255)*profil + (100/255)*detail + 4*delta (profil Forest_M.tga bilineaire, 1 pixel = 8 cases, meme decalage d'une case + lissage B-spline que les .bin). 756 objets sur 1971 tombent a +-0.5 m du relief (360 avant), medianes d'ecart ~0 sur les 3 difficultes. Coefficients = pixel_size x plage / 255 (plage profil 400, detail 25).
+- Format unifie : chaque level.json declare `meta.sampler` ('bspline' ou 'bilinear') et `meta.edge_walls` ; plus aucune liste de niveaux en dur dans le moteur. Les murs de bord restent actifs (edge_walls=true) et se retirent par niveau pour l'open world.
+- Couches deja lisibles : relief.png (16 bits), sol_*.png, ombres_*.png ; delta integre au relief a la conversion.
+
 ## v115 (2026-12-20)
 - Alpine Medium et Hard : ils n'avaient AUCUNE donnee de sol (ni carte de materiaux, ni frottements, ni ombres) ; la roche venait d'une heuristique de pente. Leur Resource_Config pointe pourtant vers les fichiers d'Easy (Material_Map.bin, Land_Materials, alpine_easy.bin, height_delta.bin). Ils recoivent maintenant les memes cartes de sol qu'Alpine Easy (outil : tools/share_alpine_ground.py). Les ombres propres a Medium sont identiques a 99,8 % a celles d'Easy.
 - Verification de l'alignement materiaux / relief sur Alpine Easy avec les replays d'origine : en decalant la carte de materiaux, la part de roche sous le coureur est minimale a decalage 0 (3,4 % ; 11 % a 4 m de decalage, 60 % au pire) ; l'interpretation du poids (255 = 100 % materiau A) est la bonne (l'inverse mettrait 55 % de roche sous le trace). Pas de decalage a corriger : le jeu d'origine passe lui aussi sur ~3 % de roche (vitesse inchangee sur roche).

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Reconstruit le relief de Forest (v113) : hauteur_haut = A_M*profil + A_D*detail + c + 4*delta.
-Coefficients ajustes (regression robuste L1) sur les hauteurs d'objets des 3 niveaux (voir docs/REVERSE_ENGINEERING.md 9.15) :
-A_M = 6.24 (profil Forest_M.tga, 32x76, 1 pixel = 8 cases, bilineaire), A_D = 25*4/255 = 0.392 (detail Forest_D.tga),
-k_delta = 4 (taille de case), c = 1.75 (mode du residu objets-relief : 2.3 / 1.6 / 1.6). Meme decalage d'une case que les .bin.
+"""Reconstruit le relief de Forest (v116) : hauteur_haut = (1600/255)*profil + (100/255)*detail + 4*delta, sans constante.
+Formule retrouvee par ajustement sur les hauteurs d'objets des 3 niveaux (756 objets a +-0.5 m contre 360 avec l'ancien 6.24/1.75) :
+profil Forest_M.tga (32x76, 1 pixel = 8 cases, bilineaire, pixel de case idx = idx/8), detail Forest_D.tga 256x608, delta k = 4 (taille de case).
+1600/255 = 4*400/255 et 100/255 = 4*25/255 : coefficients = pixel_size * plage / 255, la plage du profil valant 400 (et non les -450/-500 du config).
 Usage : python3 tools/rebuild_forest_relief.py <Data/Levels d'origine> <dossier Data_Textures/Levels/Forest/TRACKS>   (outil de conversion seulement)"""
 import sys,os,re,json,io,base64,struct
 import numpy as np
@@ -14,12 +14,12 @@ M=np.array(Image.open(ci(os.path.join(TEX,"Easy"),"Forest_M.tga")).convert("L"),
 Dd=np.array(Image.open(ci(os.path.join(TEX,"Easy"),"Forest_D.tga")).convert("L"),float)
 WEB=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","web","levels")
 h,w=Dd.shape;yy,xx=np.mgrid[0:h,0:w]
-Mi=mc(M,[(yy+1.5)/8-.5,(xx+1.5)/8-.5],order=1,mode="nearest")
-for lv,c in (("Easy",1.75),("Medium",1.75),("Hard",1.75)):
+Mi=mc(M,[yy/8,xx/8],order=1,mode="nearest")
+for lv,c in (("Easy",0.0),("Medium",0.0),("Hard",0.0)):
     lid="forest_"+lv.lower()
     d=open(os.path.join(SRC,"Forest/TRACKS",lv,"height_delta.bin"),"rb").read();dw,dh=struct.unpack("<2i",d[:8]);assert (dw,dh)==(w,h)
     D=np.frombuffer(d,"<f4",w*h,8).reshape(h,w).astype(float);D[~np.isfinite(D)|(np.abs(D)>100)]=0
-    H=6.24*Mi+25*4/255*Dd+c+4*D
+    H=1600/255*Mi+100/255*Dd+c+4*D
     jp=os.path.join(WEB,lid,"level.json");J=json.load(open(jp));m=J["meta"];assert (m["w"],m["h"])==(w,h)
     lo,hi=float(H.min()),float(H.max());q=np.clip(np.round((H-lo)/(hi-lo)*65535),0,65535).astype(np.uint16)
     buf=io.BytesIO();Image.fromarray(q).save(buf,format="PNG");png=buf.getvalue()
