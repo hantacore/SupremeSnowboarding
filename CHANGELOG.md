@@ -2,6 +2,13 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v113 (2026-12-20)
+- Forest Easy/Medium/Hard : relief reconstruit avec les vrais coefficients au lieu de mes estimations. hauteur = 6,24 x profil (Forest_M) + 0,392 x detail (Forest_D) + 1,75 + 4 x delta (height_delta.bin), avec le meme decalage d'une case et le meme lissage B-spline que les autres niveaux. Avant, le detail etait 4 fois trop faible (0,098), le delta absent, et Medium/Hard etaient ~115 m trop hauts par rapport aux objets.
+- Ajustement par regression robuste sur les hauteurs d'objets (672, 639, 660 objets), coefficients stables d'un niveau a l'autre : profil 6,22 a 6,25 ; detail 0,37 a 0,38 ; delta 3,7 a 4,0 (4 = taille de case, comme Alpine/Village). Le profil n'est PAS multiplie par 500/450 sur Medium/Hard (la plage de profil ne change pas le coefficient mesure). Pres de la piste le delta a k=4 est le meilleur sur Medium et Hard (Hard : 26 a 50 objets a < 1,5 m).
+- Objets a < 1,5 m du relief : 17 / 0 / 0 avant ; 188 / 227 / 223 apres (Easy / Medium / Hard). Mediane de l'ecart objet - relief : -18 / -115 / -116 m avant, ~0 apres.
+- Reste inconnu : Special (TGA absentes du dossier de travail), rampes et half-pipes Forest.
+- Outil : `tools/rebuild_forest_relief.py` (conversion seulement, deja applique).
+
 ## v112 (2026-12-20)
 - Relief : la couche `height_delta.bin` d'origine est maintenant appliquee (elle manquait depuis le debut : c'est ce qui donnait des reliefs trop ecrases sur Alpine). Le moteur lit hauteur = brut - k x delta, avec k = taille de case (4 m Alpine/Village, 2 m Practice et rampe Alpine, 0,5 m half-pipe Village). Alpine Easy/Medium/Hard : jusqu'a +-320 m de modelage local (falaises, creux, bosses).
 - Preuves independantes : (1) replays d'Alpine Easy : ecart surfeur - relief = -4,05 x delta (correlation -0,94 sur les cases modifiees) ; (2) objets : le nombre d'objets poses exactement sur le relief (< 0,5 m) passe de 251 a 402 (Village Easy), 88 a 154 (Practice), 63 a 97 (Village Hard), 742 a 786 (Village Medium), et le pic est net a k = taille de case (testee 0 a 8).

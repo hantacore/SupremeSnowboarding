@@ -368,3 +368,11 @@ Regle du proto (v110) : hauteur d'origine si |d| <= 1,5 m (`?objy=`), sinon pose
 - Mesure sur les replays Alpine Easy : (y_replay - brut) regresse sur delta (meme echantillonnage B-spline) donne une pente de -4,05 et -4,00 (Replay_0 et Replay_1) ; correlation -0,94 sur les cases modifiees. Donc hauteur_haut = -brut + 4 x delta.
 - Mesure sur les objets (hauteur du fichier vs relief) : le nombre d'objets a < 0,5 m du relief passe de 251 a 402 (Village Easy), 88 a 154 (Practice), 63 a 97 (Village Hard), 742 a 786 (Village Medium), avec un pic net a k = taille de case en balayant k de 0 a 8. Alpine reste decale (mediane ~ 27 m) : les hauteurs d'objets d'Alpine sont toujours perimees.
 - Non verifie : Forest et Special (relief reconstruit depuis les TGA, aucun k ne fait coller les objets), rampes Forest/Village, half-pipes Alpine/Forest.
+
+
+### 9.15 Forest : coefficients du relief mesures sur les objets (v113)
+- Forest n'a pas de `.bin` : relief = profil (Forest_M.tga 32x76, 1 pixel = 8 cases) + detail (Forest_D.tga 256x608) + delta. Mes anciens coefficients etaient des estimations (profil 6,4 x 500/450, detail 25/255, offset -6, pas de delta).
+- Regression robuste (L1 iteree) de la hauteur des objets du fichier sur [profil bilineaire, detail, delta, 1], avec le decalage d'une case de 9.11 pour le detail et le delta : profil 6,247 / 6,231 / 6,219 ; detail 0,369 / 0,381 / 0,380 ; delta 3,98 / 3,78 / 3,68 (4 fixe : 127, 144, 127 objets a < 1 m) pour Easy / Medium / Hard. Detail = 25 x 4 / 255 = 0,392, delta = 4 (taille de case). Constante ~ 1,6 a 2,3 m (1,75 retenu).
+- Profil Medium/Hard : le coefficient est le meme qu'Easy, donc `profile_map_range` -450 / -500 ne change pas l'amplitude mesuree.
+- Les hauteurs d'objets de Forest sont en grande partie perimees comme celles d'Alpine (seulement ~25 % a < 1,5 m) ; l'ajustement ne repose que sur le sous-ensemble qui colle. Pas de replay Forest pour confirmer.
+- Le point exact de lecture du profil (decalage de 0 a 2 cases fines) est faiblement contraint ; Special (track00m/d.tga) n'a pas ete refait faute de TGA dans le dossier de travail.
