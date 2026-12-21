@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v122 (2026-12-21)
+- Pose des objets : verification que le maillage visible du relief colle a la hauteur de pose (ecart median 0,001 m). Nouveau reglage `?objdy=` (metres, negatif = plus bas) pour calibrer l'ecart de hauteur observe par rapport au jeu original sur Alpine ; defaut 0. Le DLL ajoute un decalage de monde (x,z) lu dans une variable d'execution (0x101d540c/10, BSS), pas encore determine.
+
 ## v121 (2026-12-21)
 - Mobile (ecrans tactiles) : mode allege par defaut, sans antialiasing, pixel ratio 1 (au lieu de 1,5) et maillage du relief ~3x plus leger sur les niveaux convertis. `?hq=1` restaure le rendu complet. Mesure v115 vs v120 : memes appels de rendu et triangles sur Alpine/Forest Facile, pas de regression geometrique ; le cout venait surtout de la resolution et de l'antialiasing.
 
