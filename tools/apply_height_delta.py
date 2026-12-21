@@ -10,7 +10,8 @@ from PIL import Image
 LV={"alpine_easy":("Alpine/Tracks/Easy",4),"alpine_medium":("Alpine/Tracks/Easy",4),"alpine_hard":("Alpine/Tracks/Easy",4),
     "village_easy":("Village/Tracks/Easy",4),"village_medium":("Village/Tracks/Medium",4),"village_hard":("Village/Tracks/Hard",4),
     "practice":("PRACTICE/Tracks/Easy",2),
-    "alpine_ramp":("Alpine/RAMP",2),"village_ramp":("Village/RAMP",2),"village_pipe":("Village/HALFPIPE",0.5)}
+    "alpine_ramp":("Alpine/RAMP",2),"village_ramp":("Village/RAMP",2),"village_pipe":("Village/HALFPIPE",0.5),
+    "alpine_pipe":("Alpine/HALFPIPE",1),"forest_pipe":("Forest/HALFPIPE",0.5),"forest_ramp":("Forest/RAMP",2)}
 SRC=sys.argv[1];WEB=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","web","levels")
 for lid,(sub,k) in LV.items():
     d=open(os.path.join(SRC,sub,"height_delta.bin"),"rb").read();w,h=struct.unpack("<2i",d[:8])

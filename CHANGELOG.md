@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v119 (2026-12-21)
+- Rampes et pipes revalides depuis les fichiers d'origine (Resource_Config, .bin, height_delta.bin, Object_Data) : le delta (k = taille de case = 1/binary_map_scale) manquait sur alpine_pipe (k=1), forest_pipe (k=0.5) et forest_ramp (k=2) ; ajoute. Controle : cameras/departs de forest_pipe a 0,03 m d'ecart median (6 points sur 6) ; objets de forest_ramp 86/115 a +-1,5 m (k=2) contre 52 sans delta ; alpine_ramp 38/82 (k=2). Hauteurs de depart du moteur a ~1 m du relief calcule sur les six niveaux.
+- Les six niveaux (alpine/forest/village pipe et ramp) passent en meta.sampler='bspline' (meme echantillonneur que le jeu d'origine). Aucun replay n'existe pour ces niveaux (dossier replays vide) : validation par objets, cameras et departs seulement. alpine_pipe n'a que 10 points de controle (peu fiable).
+
 ## v118 (2026-12-20)
 - Pose des objets d'origine : origine du modele au relief en (x,z) + offset.y, rotation `quat` du fichier telle quelle (FUN_100d38c0). Suppression pour les objets d'origine de l'appui sur la pente (groundLow, seat), de l'abaissement de la base des modeles (Tree_Fir_2, Bridge_Small, Train_Car_Log...) et de l'alignement des rochers a la normale (leur quat est yaw seul : tilt median 0 deg). Decor genere (scatter) inchange. `?pose=proto` rend l'ancienne pose pour comparer. tricnf.txt (maillage, echelle, LOD) ne contient aucune info de pivot ; offset.x/z toujours nuls sur les 10947 objets.
 
