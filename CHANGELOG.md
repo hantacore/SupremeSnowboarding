@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v120 (2026-12-21)
+- Seconde montagne : bouton « Montagne : niveaux d'origine / niveaux convertis » dans le menu massif. La seconde liste les niveaux convertis au format normalise (ids n_<id>, dossier web/levels_n/, 16 niveaux : Alpine/Village/Forest x3, Practice, rampes et half-pipes x3). Special et les niveaux de test ne sont pas convertis.
+- Format normalise (format 3, docs/FORMAT_NORMALISE.md) : 1 texel = 1 m pour toutes les couches (0,5 m pour les half-pipes Forest/Village), relief en texture 16 bits a constantes fixes (m = v/16 - 2048), lecture B-spline d'origine cuite dans la texture, objets sans y (origine du modele a relief + offset), pas de murs de bord ni de decor genere. Chargeur : meme code que les autres niveaux (aucune branche d'echantillonneur) ; seul le maillage visuel s'adapte (pas >= 2 m sur les grands niveaux), la physique lit la texture a 1 m.
+- tools/convert_norm.py (nouveau). Verification : hauteurs du moteur originaux vs convertis sur 3000 points interieurs, ecart moyen < 0,03 m (p99 < 3 m, Village Easy 5,5 m), half-pipes 0,03 m ; aucune erreur console sur les 16.
+- Menu : les niveaux convertis sont aussi dans la liste deroulante de niveaux ; l'export de l'editeur conserve le format 3.
+
 ## v119 (2026-12-21)
 - Rampes et pipes revalides depuis les fichiers d'origine (Resource_Config, .bin, height_delta.bin, Object_Data) : le delta (k = taille de case = 1/binary_map_scale) manquait sur alpine_pipe (k=1), forest_pipe (k=0.5) et forest_ramp (k=2) ; ajoute. Controle : cameras/departs de forest_pipe a 0,03 m d'ecart median (6 points sur 6) ; objets de forest_ramp 86/115 a +-1,5 m (k=2) contre 52 sans delta ; alpine_ramp 38/82 (k=2). Hauteurs de depart du moteur a ~1 m du relief calcule sur les six niveaux.
 - Les six niveaux (alpine/forest/village pipe et ramp) passent en meta.sampler='bspline' (meme echantillonneur que le jeu d'origine). Aucun replay n'existe pour ces niveaux (dossier replays vide) : validation par objets, cameras et departs seulement. alpine_pipe n'a que 10 points de controle (peu fiable).

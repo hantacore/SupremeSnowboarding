@@ -107,7 +107,7 @@ async function importZip(buf){
 }
 const KEEP=["format","id","name","noGen","meta","objects","fences","checkpoints","start","path","rivals","aiTimes","light","lights","lifts","cams","shapes"];
 async function exportZip(L){
-  const files={},J={};for(const k of KEEP)if(L[k]!==undefined)J[k]=L[k];if(L.objBase)J.objects=L.objBase;J.format=2;
+  const files={},J={};for(const k of KEEP)if(L[k]!==undefined)J[k]=L[k];if(L.objBase)J.objects=L.objBase;J.format=L.format||2;
   files[NAMES.height]=await encodePNG(L.hq,L.meta.w,L.meta.h,16);
   if(L.snow){J.snow={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,ice:NAMES.ice,pw:NAMES.snowpw};
     files[NAMES.ice]=await encodePNG(L.snow.ice,L.snow.w,L.snow.h,8);files[NAMES.snowpw]=await encodePNG(L.snow.pw,L.snow.w,L.snow.h,8);}

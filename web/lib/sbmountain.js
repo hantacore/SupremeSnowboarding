@@ -38,8 +38,10 @@ let MS=null;const KM=R/8000;
 function massifInit(){const m=SB.MASSIF;if(!m||!m.b64)return;try{const b=atob(m.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);MS={m,d:new Uint16Array(u.buffer),vs:KM*1.5};HT=m.hmax*MS.vs;}catch(e){MS=null;}}
 /* niveaux affiches : ceux de mountain_data.js (noms) + cartes importees ; avec un massif, seulement ceux qui y sont poses */
 const KCOL={custom:0x20c9c0};
-function LV(){const a=SB.MTN_LEVELS||[];if(!MS)return a;const ex=MS.m.levels.filter(l=>!a.some(q=>q.id===l.id)).map(l=>({id:l.id,name:l.name||l.id,kind:"custom",len:l.len||0,path:[]}));
-  return a.concat(ex).filter(l=>MS.m.levels.some(q=>q.id===l.id));}
+/* deux montagnes : 0 = niveaux d'origine (levels/), 1 = niveaux convertis au format normalise (levels_n/, ids n_<id>) */
+let SET=0;const rid=id=>SET?"n_"+id:id,hasN=id=>(SB.NORM_LEVELS||[]).some(q=>q[0]==="n_"+id);
+function LV(){const a=SB.MTN_LEVELS||[],F=l=>l.filter(q=>!SET||hasN(q.id));if(!MS)return F(a);const ex=MS.m.levels.filter(l=>!a.some(q=>q.id===l.id)).map(l=>({id:l.id,name:l.name||l.id,kind:"custom",len:l.len||0,path:[]}));
+  return F(a.concat(ex).filter(l=>MS.m.levels.some(q=>q.id===l.id)));}
 const placeOf=id=>PLACE[id]||(PLACE[id]={a:0,r0:0,c:0x20c9c0});
 function hMassif(x,z){const m=MS.m,n=m.n,fx=Math.min(n-1.001,Math.max(0,(x/KM+m.ext)/m.cell-.5)),fy=Math.min(n-1.001,Math.max(0,(z/KM+m.ext)/m.cell-.5)),i=Math.floor(fx),j=Math.floor(fy),a=fx-i,b=fy-j,d=MS.d,
   v=(d[j*n+i]*(1-a)+d[j*n+i+1]*a)*(1-b)+(d[(j+1)*n+i]*(1-a)+d[(j+1)*n+i+1]*a)*b;return (m.hmin+v*(m.hmax-m.hmin)/65535)*MS.vs;}
@@ -156,19 +158,21 @@ const CSS=`#mtn{position:fixed;inset:0;z-index:15;pointer-events:none;font:14px 
 #mtn .mtl{position:absolute;left:0;top:0;padding:2px 7px;border-radius:9px;background:rgba(20,30,45,.68);font-size:11px;white-space:nowrap;transform:translate(-50%,-100%)}#mtn .mtl.hot{background:#ffb03b;color:#1a1a1a;text-shadow:none;font-weight:700}
 #mtn .mtc{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);min-width:260px;padding:12px 16px;border-radius:12px;background:rgba(20,30,45,.82);pointer-events:auto;text-align:center;display:none}
 #mtn .mtc b{font-size:17px}#mtn .mtc div{margin:2px 0;opacity:.9}#mtn .mtc button,#mtn .mtx{pointer-events:auto;border:0;border-radius:9px;padding:9px 18px;font:700 15px system-ui;cursor:pointer;margin:6px 4px 0}
-#mtn .mtc .go{background:#ffb03b;color:#1a1a1a}#mtn .mtx{position:absolute;right:12px;top:12px;background:rgba(20,30,45,.8);color:#fff;font-size:20px;padding:4px 12px}`;
+#mtn .mts{position:absolute;left:12px;bottom:12px;pointer-events:auto;border:0;border-radius:9px;padding:9px 14px;font:700 14px system-ui;cursor:pointer;background:rgba(20,30,45,.85);color:#fff}#mtn .mtc .go{background:#ffb03b;color:#1a1a1a}#mtn .mtx{position:absolute;right:12px;top:12px;background:rgba(20,30,45,.8);color:#fff;font-size:20px;padding:4px 12px}`;
 function mkUI(){
   const st0=document.createElement("style");st0.textContent=CSS+"body.mtn>*:not(canvas):not(#mtn):not(#load){display:none!important}";document.head.appendChild(st0);
-  const d=document.createElement("div");d.id="mtn";d.innerHTML='<div class="mtt">Choisissez votre piste<small>Glisser : tourner le massif - molette / pincer : zoom - cliquer sur un drapeau</small></div><div class="lab"></div><div class="mtc"><b></b><div class="inf"></div><div class="rec"></div><button class="go">Descendre</button></div><button class="mtx" title="Retour a la course">&times;</button>';
-  document.body.appendChild(d);ui={root:d,lab:d.querySelector(".lab"),card:d.querySelector(".mtc"),name:d.querySelector(".mtc b"),inf:d.querySelector(".inf"),rec:d.querySelector(".rec"),close:d.querySelector(".mtx")};
+  const d=document.createElement("div");d.id="mtn";d.innerHTML='<div class="mtt">Choisissez votre piste<small>Glisser : tourner le massif - molette / pincer : zoom - cliquer sur un drapeau</small></div><div class="lab"></div><div class="mtc"><b></b><div class="inf"></div><div class="rec"></div><button class="go">Descendre</button></div><button class="mtx" title="Retour a la course">&times;</button><button class="mts" title="Basculer entre la montagne des niveaux d\'origine et celle des niveaux convertis"></button>';
+  document.body.appendChild(d);ui={root:d,lab:d.querySelector(".lab"),card:d.querySelector(".mtc"),name:d.querySelector(".mtc b"),inf:d.querySelector(".inf"),rec:d.querySelector(".rec"),close:d.querySelector(".mtx"),set:d.querySelector(".mts")};ui.set.onclick=()=>setSet(SET?0:1);setSetLabel();
   ui.card.querySelector(".go").onclick=()=>play();ui.close.onclick=()=>M.close();
 }
+function setSetLabel(){if(ui&&ui.set)ui.set.textContent=SET?"Montagne : niveaux convertis":"Montagne : niveaux d'origine";}
+function setSet(v){SET=v;sel=-1;hov=-1;if(ui&&ui.card)ui.card.style.display="none";setSetLabel();try{buildTerrain();buildLevels();}catch(e){console.error(e);}}
 function select(i){sel=i;const m=marks[i];if(!m){ui.card.style.display="none";return;}
   const k=m.kind,dl=/_(easy|medium|hard)$/.exec(m.id);
   ui.name.textContent=m.name;ui.inf.textContent=(k==="pipe"?"Half-pipe":k==="ramp"?"Tremplin":k==="special"?"Descente spéciale":k==="practice"?"Entraînement":"Piste "+(dl?DIFF[dl[1]].toLowerCase():""))+(m.len>300?" - "+(m.len/1000).toFixed(1)+" km":"");
-  const b=ctx.best?ctx.best(m.id):0;ui.rec.textContent=b?"Record : "+ctx.fmt(b):"";ui.card.style.display="block";
+  const b=ctx.best?ctx.best(rid(m.id)):0;ui.rec.textContent=b?"Record : "+ctx.fmt(b):"";ui.card.style.display="block";
   let d=m.P.a-st.az;d=((d+540)%360)-180;st.taz=st.az+d;st.idle=0;}
-function play(){const m=marks[sel];if(!m)return;M.close();ctx.onPick(m.id);}
+function play(){const m=marks[sel];if(!m)return;M.close();ctx.onPick(rid(m.id));}
 
 /* ---- camera / entrees ---- */
 const tgt=new T.Vector3(0,HT*.33,0),tmp=new T.Vector3();
@@ -214,7 +218,7 @@ const M=SB.mountain={on:false,
     cam=new T.PerspectiveCamera(45,1,1,1200);scene.add(new T.HemisphereLight(0xdfeeff,0x6a7a68,.95));const sun=new T.DirectionalLight(0xfff2d8,.85);sun.position.set(-120,160,90);scene.add(sun);
     massifInit();tgt.y=HT*.33;mkUI();buildTerrain();buildLevels();hook(c.renderer.domElement);if(!MS)loadHeightmap();if(SB.massif&&MS)SB.massif.init({apply:(m,d)=>M.setMassif(m,d)});},
   open(){if(!ctx)return;M.on=true;ctx.renderer.domElement.style.touchAction="none";ui.root.classList.add("on");document.body.classList.add("mtn");ui.close.style.display=ctx.canClose&&ctx.canClose()?"block":"none";
-    const cur=marks.findIndex(m=>m.id===(ctx.current&&ctx.current()));if(cur>=0)select(cur);else{sel=-1;ui.card.style.display="none";}st.idle=0;},
+    const cc=(ctx.current&&ctx.current())||"",sw=/^n_/.test(cc)?1:0;if(sw!==SET)setSet(sw);const cur=marks.findIndex(m=>rid(m.id)===cc);if(cur>=0)select(cur);else{sel=-1;ui.card.style.display="none";}st.idle=0;},
   close(){M.on=false;if(ctx)ctx.renderer.domElement.style.touchAction="";if(ui)ui.root.classList.remove("on");document.body.classList.remove("mtn");},
   frame(dt){
     const rd=ctx.renderer,cv=rd.domElement,w=cv.clientWidth||innerWidth,h=cv.clientHeight||innerHeight;

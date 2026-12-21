@@ -117,6 +117,7 @@ body.touch #mini{top:8px}
 <script src="models/anims.js"></script>
 <script src="lib/version.js"></script>
 <script src="physique.js"></script>
+<script src="lib/levels_n.js"></script>
 <script src="lib/mountain_data.js"></script>
 <script src="lib/massif_data.js"></script>
 <script src="lib/sbmassif.js"></script>
@@ -137,6 +138,7 @@ const fail=m=>{const l=$("load");l.style.display="flex";l.textContent=m;};
 if(!window.THREE){fail("Impossible de charger lib/three.min.js.");return;}
 const SB=window.SB=window.SB||{levels:{}};
 const LIST=[["alpine_test1","Test 1"],["alpine_test2","Test 2 (cartes de densité)"],["alpine_easy","Alpine - Facile"],["alpine_medium","Alpine - Moyen"],["alpine_hard","Alpine - Difficile"],["village_easy","Village - Facile"],["village_medium","Village - Moyen"],["village_hard","Village - Difficile"],["forest_easy","Forest - Facile"],["forest_medium","Forest - Moyen"],["forest_hard","Forest - Difficile"],["practice","Entrainement (sans IA)"],["alpine_ramp","Alpine - Tremplin"],["alpine_pipe","Alpine - Half-pipe"],["village_ramp","Village - Tremplin"],["village_pipe","Village - Half-pipe"],["forest_ramp","Forest - Tremplin"],["forest_pipe","Forest - Half-pipe"],["special_easy","Special - Descente"]];
+(SB.NORM_LEVELS||[]).forEach(l=>LIST.push(l));
 LIST.forEach(([id,n])=>{const o=document.createElement("option");o.value=id;o.textContent=n;$("lvl").appendChild(o);});
 
 /* ================= rendu persistant ================= */
@@ -169,7 +171,8 @@ const stars=(()=>{const p=[];for(let i=0;i<500;i++){const u=Math.random()*Math.P
 let mood="day",groundU=null,groundMat=null;
 /* skybox d'origine (Alpine) : cube.HX + textures par ambiance, chargees a la demande (models/sky_<ambiance>.js) */
 const skyBox={mesh:null,mats:{}};
-const skyWorld=()=>Lv&&(/^alpine/.test(Lv.id)?"alpine":/^village/.test(Lv.id)?"village":/^forest/.test(Lv.id)?"forest":null);
+const baseId=id=>String(id).replace(/^n_/,"");   /* niveaux convertis : n_<id> -> <id> */
+const skyWorld=()=>Lv&&(/^alpine/.test(baseId(Lv.id))?"alpine":/^village/.test(baseId(Lv.id))?"village":/^forest/.test(baseId(Lv.id))?"forest":null);
 function skyAvail(){return !!(SB.skyGeo&&skyWorld());}
 function applySky(k){
   const on=skyAvail();sky.visible=!on;if(skyBox.mesh)skyBox.mesh.visible=false;if(!on)return;
@@ -352,7 +355,7 @@ function rng32(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Ma
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 const DEC={Rc:22,dm:null,cs:4,gw:0,gh:0,wd:40};
 function prepDecor(L){ // carte de distance a la piste (cases de 4 m) + largeur du mur de bord
-  const w=L.id.split("_")[0],cs=4,gw=Math.ceil(XMAX/cs)+1,gh=Math.ceil(ZMAX/cs)+1,dm=new Float32Array(gw*gh).fill(1e9),R=w==="alpine"?34:w==="forest"?20:24,Rr=R+22,P=L.path;
+  const w=baseId(L.id).split("_")[0],cs=4,gw=Math.ceil(XMAX/cs)+1,gh=Math.ceil(ZMAX/cs)+1,dm=new Float32Array(gw*gh).fill(1e9),R=w==="alpine"?34:w==="forest"?20:24,Rr=R+22,P=L.path;
   const seg=[];for(let i=0;i+1<P.length;i++){const a=P[i],b=P[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(l/3));for(let j=0;j<k;j++)seg.push(a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k);}
   for(let q=0;q<seg.length;q+=2){const x=seg[q],z=seg[q+1],c0=Math.max(0,Math.floor((x-Rr)/cs)),c1=Math.min(gw-1,Math.ceil((x+Rr)/cs)),r0=Math.max(0,Math.floor((z-Rr)/cs)),r1=Math.min(gh-1,Math.ceil((z+Rr)/cs));
     for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const d=Math.hypot(c*cs-x,r*cs-z);if(d<dm[r*gw+c])dm[r*gw+c]=d;}}
@@ -414,8 +417,8 @@ function popEnv(L){const tn=new THREE.Vector3(),hr=M.hmax-M.hmin;return{XMAX,ZMA
 function scatterDecor(L){const g=scatterDecor0(L);for(const o of L.objects)if(o[0]==="Valo_Tolppa_Big"&&!L.objects.some(v=>v[0]==="Valo_Tolppa"&&Math.abs(v[1]-o[1])<3&&Math.abs(v[3]-o[3])<3)){const c=o.slice();c[0]="Valo_Tolppa";g.push(c);}return g;}
 function scatterDecor0(L){ // sapins + rochers : liste d'objets au meme format que L.objects, hors couloir de la piste
   if(L.noGen)return[];   // decor deja fige en objets (editeur)
-  if(L.pop&&SB.pop){if(DECOR<=0||/_(pipe|ramp)$/.test(L.id))return[];return SB.pop.generate(L,popEnv(L));}   // niveau a cartes de densite (level.json "pop")
-  if(DECOR<=0||/_(pipe|ramp)$/.test(L.id))return[];const rnd=rng32(hashStr(L.id)^0x7ee5),w=DEC.world,out=[],MODELS=SB.models||{},g=w==="forest"?8:9;
+  if(L.pop&&SB.pop){if(DECOR<=0||/_(pipe|ramp)$/.test(baseId(L.id)))return[];return SB.pop.generate(L,popEnv(L));}   // niveau a cartes de densite (level.json "pop")
+  if(DECOR<=0||/_(pipe|ramp)$/.test(baseId(L.id)))return[];const rnd=rng32(hashStr(L.id)^0x7ee5),w=DEC.world,out=[],MODELS=SB.models||{},g=w==="forest"?8:9;
   const ex=new Map(),kx=(x,z)=>Math.floor(x/10)+","+Math.floor(z/10);for(const o of L.objects){const k=kx(o[1],o[3]);(ex.get(k)||ex.set(k,[]).get(k)).push(o);}
   const near=(x,z,r)=>{const cx=Math.floor(x/10),cz=Math.floor(z/10);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=ex.get((cx+a)+","+(cz+b));if(l)for(const o of l)if((o[1]-x)**2+(o[3]-z)**2<r*r)return true;}return false;};
   const TR=w==="alpine"?[["Tree",1,.9,1.5],["Tree_Old",.12,.9,1.4],["Tree_Alpine02",.25,.8,1.3],["Tree_Snow_P1",.25,.8,1.3],["Tree_Snow_P3",.25,.8,1.2],["Tree_Snow_B1",.2,.8,1.3]]:[["Tree_Fir_1",1,.9,1.7],["Tree_Fir_2",.8,.7,1.15],["Tree_Stump_2",.04,.9,1.3],["Tree_Snow_P1",.5,.8,1.4],["Tree_Snow_P2",.35,.7,1.2],["Tree_Snow_P3",.5,.8,1.3],["Tree_Snow_B1",.45,.8,1.4],["Tree_Snow_B2",.3,.8,1.5],["Tree_Snow_B3",.35,.7,1.2]];
@@ -450,7 +453,7 @@ function buildWorld(L){
   SNOWF=null;if(L.snow){const dec=b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};SNOWF={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,ice:L.snow.ice,pw:L.snow.pw};}
   prepDecor(L);if(M.edge_walls!==false)raiseEdges(L);
   {
-    const NW=(W-1)*SUBQ+1,NH=(H-1)*SUBQ+1,cs=C/SUBQ,NV=NW*NH;
+    const cs=M.norm?Math.max(C,Math.sqrt(W*H*C*C/700000)):C/SUBQ,NW=Math.floor((W-1)*C/cs)+1,NH=Math.floor((H-1)*C/cs)+1,NV=NW*NH;   /* format normalise : maillage visuel a 2 m, la physique lit la texture a 1 m */
     const pos=new Float32Array(NV*3),col=new Float32Array(NV*3),rk=new Float32Array(NV),nrm=new Float32Array(NV*3);
     for(let r=0;r<NH;r++)for(let c=0;c<NW;c++){const i=r*NW+c,x=c*cs,z=r*cs;pos[i*3]=x;pos[i*3+1]=height(x,z);pos[i*3+2]=z;}
     for(let r=0;r<NH;r++)for(let c=0;c<NW;c++){const i=r*NW+c,hl=pos[(r*NW+Math.max(c-1,0))*3+1],hr=pos[(r*NW+Math.min(c+1,NW-1))*3+1],hu=pos[(Math.max(r-1,0)*NW+c)*3+1],hd2=pos[(Math.min(r+1,NH-1)*NW+c)*3+1],
@@ -1492,7 +1495,7 @@ function loadLevel(id){
   };
   if(SB.levels[id]){go();return;}
   loading=true;$("load").style.display="flex";$("load").textContent="Chargement du niveau...";
-  SB.io.loadFolder(id).then(L=>{SB.levels[id]=L;setTimeout(go,30);}).catch(e=>{loading=false;fail("Niveau introuvable : levels/"+id+"/ ("+e.message+")");});
+  SB.io.loadFolder(id,/^n_/.test(id)?"levels_n/":undefined).then(L=>{SB.levels[id]=L;setTimeout(go,30);}).catch(e=>{loading=false;fail("Niveau introuvable : levels/"+id+"/ ("+e.message+")");});
 }
 /* ---- edition du relief (editeur) ----
    L.hm : hauteurs de base en metres (Float32, une par cellule) ; hx : surcouche fixe (murs de bord, congeres) ; hv = hm + hx.
