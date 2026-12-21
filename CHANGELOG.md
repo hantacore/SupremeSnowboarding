@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v121 (2026-12-21)
+- Mobile (ecrans tactiles) : mode allege par defaut, sans antialiasing, pixel ratio 1 (au lieu de 1,5) et maillage du relief ~3x plus leger sur les niveaux convertis. `?hq=1` restaure le rendu complet. Mesure v115 vs v120 : memes appels de rendu et triangles sur Alpine/Forest Facile, pas de regression geometrique ; le cout venait surtout de la resolution et de l'antialiasing.
+
 ## v120 (2026-12-21)
 - Seconde montagne : bouton « Montagne : niveaux d'origine / niveaux convertis » dans le menu massif. La seconde liste les niveaux convertis au format normalise (ids n_<id>, dossier web/levels_n/, 16 niveaux : Alpine/Village/Forest x3, Practice, rampes et half-pipes x3). Special et les niveaux de test ne sont pas convertis.
 - Format normalise (format 3, docs/FORMAT_NORMALISE.md) : 1 texel = 1 m pour toutes les couches (0,5 m pour les half-pipes Forest/Village), relief en texture 16 bits a constantes fixes (m = v/16 - 2048), lecture B-spline d'origine cuite dans la texture, objets sans y (origine du modele a relief + offset), pas de murs de bord ni de decor genere. Chargeur : meme code que les autres niveaux (aucune branche d'echantillonneur) ; seul le maillage visuel s'adapte (pas >= 2 m sur les grands niveaux), la physique lit la texture a 1 m.
