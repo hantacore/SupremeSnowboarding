@@ -154,6 +154,14 @@ const MOBQ=!/[?&]hq=1/.test(location.search)&&(matchMedia("(pointer:coarse)").ma
 renderer.setPixelRatio(MOBQ?1:Math.min(devicePixelRatio||1,1.5));
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(70,1,0.3,4600);
+/* v123 : miroir de vue. Les donnees d'origine sont en x droite / y bas / z avant (repere direct) ; passer a y haut (three.js) sans inverser un axe retournait la gauche et la droite de tout le monde. La correction est unique : projection retournee en x + sens des faces inverse pour cette camera seulement (pas pour les ombres). ?mirror=0 revient a l'ancien rendu. */
+SB.MIRRORV=!/[?&]mirror=0/.test(location.search);
+if(SB.MIRRORV){
+  const upm=camera.updateProjectionMatrix;camera.updateProjectionMatrix=function(){upm.call(this);this.projectionMatrix.elements[0]*=-1;this.projectionMatrixInverse.copy(this.projectionMatrix).invert();};
+  let mcam=false;const rbd=renderer.renderBufferDirect;renderer.renderBufferDirect=function(c,...a){mcam=c===camera;return rbd.call(this,c,...a);};
+  const sm=renderer.state.setMaterial;renderer.state.setMaterial=function(m,f){return sm.call(this,m,mcam?!f:f);};
+  camera.updateProjectionMatrix();
+}
 const amb=new THREE.AmbientLight(0xffffff,1),sun=new THREE.DirectionalLight(0xffffff,1);
 scene.add(amb,sun,sun.target);
 const LP=[];for(let i=0;i<8;i++){const l=new THREE.PointLight(0xffffff,0,5,1.5);l.position.set(0,-9999,0);scene.add(l);LP.push(l);}   // 8 vraies lumieres recyclees sur les sources les plus proches du surfeur
@@ -181,7 +189,7 @@ function applySky(k){
   if(ex){T=ex.slice();nat=[1,1,1,1,1,1];}
   if(!T){const e=document.createElement("script");e.src="models/sky_"+skyWorld()+"_"+k+".js";e.onload=()=>{if(mood===k)applySky(k);};e.onerror=()=>{sky.visible=true;};document.head.appendChild(e);sky.visible=true;return;}
   if(!skyBox.mesh){const G=SB.skyGeo,g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(G.p,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(G.uv,2));
-    for(const [mi,st,n] of G.g)g.addGroup(st,n,mi);skyBox.mesh=new THREE.Mesh(g,[]);skyBox.mesh.scale.setScalar(3000);skyBox.mesh.renderOrder=-10;skyBox.mesh.frustumCulled=false;scene.add(skyBox.mesh);}
+    for(const [mi,st,n] of G.g)g.addGroup(st,n,mi);skyBox.mesh=new THREE.Mesh(g,[]);skyBox.mesh.scale.set(SB.MIRRORV?-3000:3000,3000,3000);skyBox.mesh.renderOrder=-10;skyBox.mesh.frustumCulled=false;scene.add(skyBox.mesh);}
   if(ov){T=T.slice();for(let i=0;i<6;i++)if(ov[i]){T[i]=ov[i];nat[i]=1;}}
   if(!skyBox.mats[wk])skyBox.mats[wk]=T.map((u,mi)=>{const t=new THREE.TextureLoader().load(u);if(mi>=4&&!nat[mi]){t.repeat.y=-1;t.offset.y=1;}/* haut/bas : miroir vertical (jointures verifiees par calcul) */t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide,depthWrite:false,depthTest:false,fog:false});});
   skyBox.mesh.material=skyBox.mats[wk];skyBox.mesh.visible=true;sunDisc.visible=false;stars.visible=false;
@@ -644,7 +652,7 @@ function buildWorld(L){
     rivals.push({g,col:COL[k%COL.length],p:r.p,n,dt:r.t/(n-1),T:r.t,cum:rc,tot:Math.max(1,rc[n-1]),frac:0});
   });
   // minimap
-  const mm=$("mm");mm.width=110;mm.height=Math.round(clamp(110*ZMAX/XMAX,90,300));
+  const mm=$("mm");if(SB.MIRRORV)mm.style.transform="scaleX(-1)";mm.width=110;mm.height=Math.round(clamp(110*ZMAX/XMAX,90,300));
   const g=mbg.getContext("2d");mbg.width=mm.width;mbg.height=mm.height;const im=g.createImageData(mm.width,mm.height);
   for(let y=0;y<mm.height;y++)for(let x=0;x<mm.width;x++){const v=(height(x/mm.width*XMAX,y/mm.height*ZMAX)-M.hmin)/(M.hmax-M.hmin),i=(y*mm.width+x)*4,c=Math.round(40+v*200);im.data[i]=c*0.8;im.data[i+1]=c*0.9;im.data[i+2]=c;im.data[i+3]=255;}
   g.putImageData(im,0,0);g.strokeStyle="#ff8c00";g.lineWidth=1;g.beginPath();path.forEach((p,i)=>{const x=p[0]/XMAX*mm.width,y=p[1]/ZMAX*mm.height;i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
@@ -1432,7 +1440,7 @@ const tch={steer:0,fy:0,down:0,jump:false,alt:false,brake:false};
 })();
 function readInput(){
   const K=keys;
-  INP.steer=clamp((K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0)+pad.steer+tch.steer,-1,1);
+  INP.steer=clamp((K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0)+pad.steer+tch.steer,-1,1)*(SB.MIRRORV?-1:1);   // v123 : vue en miroir -> le repere de la physique est inverse par rapport a l'ecran
   INP.kb=(pad.steer||0)===0&&(tch.steer||0)===0;   /* entree purement clavier : la DLL (Input::Update, Supreme.exe 0x40e1f0) fait monter la direction de 0,03 par pas de 10 ms */
   const ku=!!(K.ArrowUp||K.KeyW),kd=!!(K.ArrowDown||K.KeyS);
   const fyT=pad.fy+tch.fy;INP.push=ku||pad.push||fyT>0.5;INP.tuck=ku||pad.tuck||fyT>0.5;INP.down=clamp((kd?1:0)+pad.down+tch.down,0,1);INP.fy=clamp((ku?1:0)-(kd?1:0)+pad.fy+tch.fy,-1,1);

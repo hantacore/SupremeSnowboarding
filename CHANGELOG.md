@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v123 (2026-12-22)
+- Correction du miroir gauche/droite : les donnees d'origine sont en repere direct (x droite, y bas, z avant). Le passage a y haut sans inverser un axe retournait toute la scene (niveaux, modeles, personnages) ; des textures (panneaux, fleches, bannieres) avaient ete retournees a la main pour compenser. Correction unique a la vue : projection de la camera principale retournee en x, sens des faces inverse pour cette camera seulement (ombres inchangees). Les donnees, les modeles et la physique restent dans le repere d'origine.
+- Consequences : direction clavier/manette/tactile inversee dans le repere physique (a l'ecran, droite = droite), correctifs de textures a la main desactives, skybox retournee dans le monde (elle reste lisible), mini-carte retournee, deplacement de la camera de l'editeur (souris et lateral) inverse. Le menu massif et l'apercu de l'editeur gardent leur propre rendu.
+- `?mirror=0` rend l'ancien comportement pour comparer.
+
 ## v122 (2026-12-21)
 - Pose des objets : verification que le maillage visible du relief colle a la hauteur de pose (ecart median 0,001 m). Nouveau reglage `?objdy=` (metres, negatif = plus bas) pour calibrer l'ecart de hauteur observe par rapport au jeu original sur Alpine ; defaut 0. Le DLL ajoute un decalage de monde (x,z) lu dans une variable d'execution (0x101d540c/10, BSS), pas encore determine.
 

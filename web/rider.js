@@ -478,7 +478,8 @@ function riderStatic(THREE,m){
 }
 /* entrees de catalogue decor "Rider_<cle>" pour chaque personnage / habillage */
 /* textures a texte / sens (panneaux, fleches, bannieres) : etaient en miroir -> U inverse */
-SB.fixModelTex=function(){for(const k in SB.models||{})if(/^(Sign_|Slope_Arrow|Banner_)/.test(k))SB.models[k].flipU=true;};
+SB.MIRRORV=!/[?&]mirror=0/.test(location.search);
+SB.fixModelTex=function(){if(SB.MIRRORV)return;for(const k in SB.models||{})if(/^(Sign_|Slope_Arrow|Banner_)/.test(k))SB.models[k].flipU=true;};
 SB.fixModelTex();
 SB.registerRiderModels=function(){
   SB.models=SB.models||{};

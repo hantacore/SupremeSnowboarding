@@ -583,7 +583,7 @@ addEventListener("blur",()=>{for(const k in K)K[k]=false;});
 addEventListener("keydown",e=>{if(e.code==="Tab"&&!E.on&&!e.ctrlKey&&!e.altKey&&!e.metaKey){const tg=e.target&&e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA")return;e.preventDefault();e.stopImmediatePropagation();if(window.__sb&&window.__sb.ed&&window.__sb.ed.L)enter();}},true);
 window.addEventListener("load",()=>{const b=$("bedit");if(b)b.addEventListener("click",()=>{if(E.on)leave();else enter();});});
 let rmove=0;
-addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(!E.on||!look)return;yaw-=e.movementX*0.0024;pitch=Math.max(-1.55,Math.min(1.55,pitch-e.movementY*0.0024));rmove+=Math.abs(e.movementX)+Math.abs(e.movementY);});
+addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(!E.on||!look)return;yaw-=e.movementX*0.0024*(SB.MIRRORV?-1:1);pitch=Math.max(-1.55,Math.min(1.55,pitch-e.movementY*0.0024));rmove+=Math.abs(e.movementX)+Math.abs(e.movementY);});
 addEventListener("mousedown",e=>{if(!E.on)return;if(e.target!==A.canvas)return;
   if(e.button===2){e.preventDefault();rmove=0;beginLook();}
   else if(e.button===0&&mode==="trk"){mouse.x=e.clientX;mouse.y=e.clientY;trkDown();}
@@ -607,7 +607,7 @@ addEventListener("beforeunload",e=>{if(E.on&&!exported&&A&&A.L&&(undo.length||re
 E.frame=function(dt){
   if(!A)return;if(A.L!==curL)resetLevelState();
   const sp=speed*(K.ShiftLeft||K.ShiftRight?4:1),sy=Math.sin(yaw),cy=Math.cos(yaw),cp=Math.cos(pitch),sp2=Math.sin(pitch);
-  let fx=0,fz=0,up=0;if(K.KeyW||K.KeyZ||K.ArrowUp)fx+=1;if(K.KeyS||K.ArrowDown)fx-=1;if(K.KeyA||K.KeyQ||K.ArrowLeft)fz-=1;if(K.KeyD||K.ArrowRight)fz+=1;if(K.Space||K.KeyE)up+=1;if(K.KeyC)up-=1;
+  let fx=0,fz=0,up=0;if(K.KeyW||K.KeyZ||K.ArrowUp)fx+=1;if(K.KeyS||K.ArrowDown)fx-=1;if(K.KeyA||K.KeyQ||K.ArrowLeft)fz-=1;if(K.KeyD||K.ArrowRight)fz+=1;if(SB.MIRRORV)fz=-fz;if(K.Space||K.KeyE)up+=1;if(K.KeyC)up-=1;
   pos.x+=(-sy*cp*fx+cy*fz)*sp*dt;pos.z+=(-cy*cp*fx-sy*fz)*sp*dt;pos.y+=(sp2*fx+up)*sp*dt;
   const gx=Math.max(0,Math.min(A.XMAX,pos.x)),gz=Math.max(0,Math.min(A.ZMAX,pos.z));pos.y=Math.max(pos.y,A.height(gx,gz)+1.2);applyCam();
   if(grab){const h=terrainHit();if(h){grab.o[1]=h.x;grab.o[3]=h.z;A.obj.update(grab.o,true);}}
