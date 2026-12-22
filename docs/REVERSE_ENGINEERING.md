@@ -391,9 +391,11 @@ La v123 corrigeait seulement a l'affichage (projection retournee) : abandonne, c
 - moteur : plus aucun miroir de vue ; la direction droite fait decroitre x (a l'ecran : a droite). Verification : hauteurs identiques a l'ancienne version aux points symetriques (ecart < 0,02 m, quantification du PNG 16 bits), sur alpine_easy, forest_easy, village_easy, practice, alpine_pipe et les niveaux n_*.
 Les outils de conversion (`convert_norm.py`...) produisent encore des donnees non retournees : `mirror_levels.py` est l'etape finale. Les exports de l'editeur plus anciens que la v124 ne sont pas retournes (pas de `meta.mirrored`).
 
-### 9.18 melt_height : un fondu de couleur, pas un decalage (DLL, v125)
-Lecture dans `Supreme_Game.dll` (champ `this+0x40` de l'instance d'objet, getter `FUN_100d39c0`, `uniform_scale` = `this+4`, getter `FUN_100d39d0`) :
-- la **valeur** de `melt_height` n'est jamais utilisee comme hauteur : le noeud de maillage (`FUN_1000cf20`) la compare seulement a 0. Non nulle, il convertit le modele en copie modifiable (`FUN_1000d7a0`, sommets passes en repere monde, `FUN_1000d8c0`) et leve le drapeau `+0x68` ;
-- si la classe a `enable_melt = 0`, la valeur est forcee a 0 avant la creation du noeud (`FUN_100d5687...`) ;
-- a chaque recalcul d'eclairage (`FUN_1000d6d0`), un noeud "melt" appelle `FUN_1000db50` : pour chaque sommet, hauteur au-dessus du relief `d = H(x,z) - y` (meme echantillonneur `FUN_100c8e30` que la pose) ; si 0 <= d <= 1 m, la couleur du sommet est melangee a la couleur du terrain (`FUN_100cb640`) avec le poids `d` ; sous le sol, couleur du terrain pure. C'est donc un **fondu colore du pied de l'objet dans la neige**, sans deplacement de geometrie ;
-- la position (`FUN_100d38c0`) : x, z du fichier (+ decalage monde, ~0), y = H(x,z) x echelle verticale + `offset.y` ; le `loc` y du fichier est ecrase. `scale_random`, `location_offset*` et `angle_random` des classes sont a 0.
+### 9.18 melt_height : deformation du bas des maillages (DLL, v127)
+Premiere lecture (erronee) : melt ne ferait qu'un fondu de couleur. Il fait les deux : `FUN_1000d7a0(this, melt)` -> `FUN_1000d8c0(modele, melt)` -> **`FUN_10132480(sommets, n, melt, translation, rotation, echelle)`** deforme les positions des sommets ; `FUN_1000db50` fond ensuite la couleur de 0 a 1 m au-dessus du sol (couleur terrain, poids = hauteur).
+Algorithme de `FUN_10132480` (y vers le bas dans le jeu ; ci-dessous h = hauteur vers le haut au-dessus de l'origine locale du modele) :
+1. pour chaque sommet avec h < melt : poids w = 1 - h/melt si h >= 0, sinon w = 1 et profondeur memorisee = -h ; le sommet est mis a h = melt ;
+2. tous les sommets passent en monde (rotation x echelle + translation) ;
+3. si w > 0 : T = H(x, z) (meme echantillonneur `FUN_100c8e30`) ; y = y + (T - y) x w ; le sommet ne passe jamais sous T ; puis il est abaisse de la profondeur memorisee ;
+4. retour en repere local (inverse de l'echelle/rotation).
+Donc le pied des rochers est etire/ecrase sur la pente, ce qui explique qu'ils collent aux pentes raides. Seul point non tranche : unite de `melt` (metres monde ou unites du modele avant echelle) -> `?deform=1` / `?deform=2` du proto. Autres lectures : `enable_melt = 0` de la classe force melt a 0 ; position = (x, H(x,z) + offset.y, z) (le `loc` y du fichier est ecrase) ; `scale_random`, `location_offset*` et `angle_random` valent 0.

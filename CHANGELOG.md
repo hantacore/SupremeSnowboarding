@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v127 (2026-12-22)
+- Decouverte dans la DLL : `FUN_10132480` deforme la geometrie. Le "melt" d'origine ecrase le bas du maillage sur le relief (sommets sous `melt_height` : mis a cette hauteur puis tires vers la hauteur du terrain en (x,z) avec le poids 1 - h/melt ; sommets sous l'origine : colles au terrain en gardant leur profondeur). Experience `?deform=1` (melt en metres monde) ou `?deform=2` (melt en unites du modele, avant echelle). Un maillage par objet concerne (melt > 0). Details dans docs/REVERSE_ENGINEERING.md 9.18.
+
 ## v126 (2026-12-22)
 - Calibrage des rochers seuls (Rock_*, Boulder, Rock_Wall) : `?rdy=-1` (metres, decalage fixe) et `?rks=-0.2` (metres par unite d'echelle, donc proportionnel a la taille de l'objet), cumulables. Sans effet sur arbres et panneaux. `?rawm=1` n'a rien corrige : le pivot des modeles n'est pas en cause.
 

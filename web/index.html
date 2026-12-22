@@ -531,7 +531,7 @@ function buildWorld(L){
   path=L.path;cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));ptotal=Math.max(1,cum[cum.length-1]);
   buildPipe(L);buildShapeWalls(L);
   // objets : vrais modeles .hx (couleurs deduites des noms de materiaux, pas de textures) ; formes simples pour le reste
-  const RAWM=QP.has('rawm'),RDY=+QP.get('rdy')||0,RKS=+QP.get('rks')||0;   /* calibrage des rochers seuls : ?rdy= metres, ?rks= metres par unite d'echelle (negatif = plus bas) */const OBJDY=QP.has('objdy')?+QP.get('objdy')||0:0;   /* v122 : decalage vertical global des objets d'origine (calibrage ; ?objdy=-0.5 = 50 cm plus bas) */
+  const RAWM=QP.has('rawm'),RDY=+QP.get('rdy')||0,DEFORM=+QP.get('deform')||0,RKS=+QP.get('rks')||0;   /* calibrage des rochers seuls : ?rdy= metres, ?rks= metres par unite d'echelle (negatif = plus bas) */const OBJDY=QP.has('objdy')?+QP.get('objdy')||0:0;   /* v122 : decalage vertical global des objets d'origine (calibrage ; ?objdy=-0.5 = 50 cm plus bas) */
   const OBJY=QP.has('objy')?+QP.get('objy'):0;   /* v117 : le DLL (FUN_100d38c0) ecrase le y du fichier par la hauteur du relief en (x,z) + offset ; ?objy=1.5 rend l'ancienne regle (hauteur du fichier si elle colle) */L._objyN=0;   /* ?objy=0 : tout poser au sol (ancien comportement) */
   const GEN=scatterDecor(L);GEN.forEach(o=>{o._g=1;});L._gen=GEN;const O=L.objects.concat(GEN),SUBST={Tree_Fir_Cross:"Tree_Fir_1",Tree_Fir_Cross_2:"Tree_Fir_2",Tree_Snow_P1:"Tree_Alpine02",Tree_Snow_P2:"Tree",Tree_Snow_P3:"Tree_Alpine02",Tree_Snow_B1:"Tree_Fir_2",Tree_Snow_B2:"Tree_Fir_1",Tree_Snow_B3:"Tree_Fir_2"},MODELS=SB.models||{};
   // base posee sur le point le plus bas du terrain sous l'emprise du modele (grille 4x4 de l'emprise basse, tournee/echelonnee)
@@ -563,10 +563,23 @@ function buildWorld(L){
       const ny=(w[5]-w[2])*(w[6]-w[0])-(w[3]-w[0])*(w[8]-w[2]);if(Math.abs(ny)<1e-4)continue;   // triangles verticaux ignores
       for(let j=0;j<9;j++)T[k++]=w[j];for(let j=0;j<3;j++){b[0]=Math.min(b[0],w[j*3]);b[1]=Math.min(b[1],w[j*3+2]);b[2]=Math.max(b[2],w[j*3]);b[3]=Math.max(b[3],w[j*3+2]);}}
     RAMPS.set(o,{t:T.slice(0,k),b});}
+  /* v127 : "melt" d'origine (FUN_10132480) : le bas du maillage est ecrase sur le relief. Pour chaque sommet, h = hauteur locale au-dessus de l'origine ; si h < melt : poids w = 1 - h/melt (1 si h <= 0), le sommet est mis a h = melt, passe en monde (echelle, rotation), puis monte/descend vers le relief T(x,z) avec le poids w, sans passer sous T ; les sommets sous l'origine gardent leur profondeur. ?deform=1 : melt en metres monde ; ?deform=2 : melt en unites du modele (avant echelle) */
+  function deformObj(C,o,x,y0,z,s){
+    if(o._dm){world.remove(o._dm);o._dm.geometry.dispose();o._dm=null;}
+    const mu=o[8],g0=C.geo,P0=g0.attributes.position.array,n=P0.length/3,P=new Float32Array(P0.length),ml=DEFORM===2?mu:mu/s;
+    for(let i=0;i<n;i++){let px=P0[i*3],py=P0[i*3+1],pz=P0[i*3+2],w=0,st=0;
+      if(py<ml){w=py>=0?1-py/ml:1;st=py<0?-py:0;py=ml;}
+      tv.set(px*s,py*s,pz*s).applyQuaternion(qq);let wx=x+tv.x,wy=y0+tv.y,wz=z+tv.z;
+      if(w>0){const T=height(wx,wz);wy=wy+(T-wy)*w;if(wy<T)wy=T;wy-=st*s;}
+      P[i*3]=wx;P[i*3+1]=wy;P[i*3+2]=wz;}
+    const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));
+    for(const k of Object.keys(g0.attributes))if(k!=="position"&&k!=="normal")g.setAttribute(k,g0.attributes[k]);
+    for(const gr of g0.groups)g.addGroup(gr.start,gr.count,gr.materialIndex);
+    g.computeVertexNormals();const me=new THREE.Mesh(g,C.mat);me.frustumCulled=false;world.add(me);o._dm=me;}
   function instSet(C,o,i,noCol){
     if(RAMPS.size)RAMPS.delete(o);
     const cls=C.cls,m=C.m,x=o[1],z=o[3],s=o[4]||1,r=o[5],Q=o[7],y=instY(o,cls,m,x,z,s,r,Q);
-    tp.set(x,y,z);ts.set(s,s,s);mtx.compose(tp,qq,ts);C.im.setMatrixAt(i,mtx);C.im.instanceMatrix.needsUpdate=true;o._i=i;o._ly=y;if(LCLS[cls]!==undefined){LDIRTY=true;LT0=performance.now();}shTouch();
+    tp.set(x,y,z);ts.set(s,s,s);mtx.compose(tp,qq,ts);if(DEFORM&&o[8]>0&&!o._g&&!/^(Ramp_|Banner_)/.test(cls)&&!FLOAT.has(cls)){deformObj(C,o,x,y,z,s);mtx.makeScale(0,0,0);}else if(o._dm){world.remove(o._dm);o._dm=null;}C.im.setMatrixAt(i,mtx);C.im.instanceMatrix.needsUpdate=true;o._i=i;o._ly=y;if(LCLS[cls]!==undefined){LDIRTY=true;LT0=performance.now();}shTouch();
     if(/^Ramp_/.test(cls))setRamp(o,C.geo,mtx);
     if(noCol)return;
     if(o._c)o._c.forEach(delCircle);o._c=[];curOwn=o._c;
