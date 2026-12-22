@@ -34,7 +34,7 @@ function make(THREE,key,boardKey){
     const ids=[...new Set(groups.map(x=>x.m))];
     for(const gr of groups){const role=C.roles[gr.m],map=ld(role);mats.push(map?new THREE.MeshPhongMaterial({map,shininess:6,specular:0x111111,flatShading:false}):new THREE.MeshPhongMaterial({vertexColors:true,shininess:5,specular:0x111111}));g.addGroup(gr.s*3,gr.n*3,mats.length-1);}}
   const mesh=new THREE.Mesh(g,hasTex?mats:new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:5,specular:0x111111}));mesh.frustumCulled=false;
-  const root=new THREE.Group(),inner=new THREE.Group();root.add(inner);inner.add(mesh);
+  const root=new THREE.Group(),inner=new THREE.Group();root.add(inner);root.scale.z=-1;inner.add(mesh);
   // planche
   const B=SB.boards&&(SB.boards[boardKey]||SB.boards[Object.keys(SB.boards)[0]]);let board=null,topY=0.05;
   if(B){
@@ -399,7 +399,7 @@ function make(THREE,key,boardKey){
         if(mixing){const sy2=topY-0.01;mesh.position.y=sy2+(mesh.position.y-sy2)*mx;board.position.lerpVectors(bp1,board.position,mx);q5.copy(bq1).slerp(board.quaternion,mx);board.quaternion.copy(q5);}}
       else mesh.position.y=topY-0.01;
       // orientation du personnage : de face a la glisse (cote) vers le sens de la marche
-      const mir=anim.root?anim.root.scale.z:1,tw=mir>0?-Math.PI:0;
+      const mir=anim.root?anim.root.scale.z:-1,tw=mir<0?-Math.PI:0;
       if(anim.root)anim.root.rotation.y=-Math.PI/2+(tw+Math.PI/2)*turn;
       return {turn,b};
     };
@@ -437,7 +437,7 @@ function propGeo(THREE,m){
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("color",new THREE.BufferAttribute(C,3));g.computeVertexNormals();
   if(!SB.flatProps)smoothNormals(g,i,n,p.length/3);
   if(m.uv&&SB.ptex){ // textures d'origine : UV par coin de face, un groupe par materiau
-    const u=dec(m.uv,Int16Array),U=new Float32Array(n*6),fl=m.flipU?-1:1;for(let k=0;k<n*6;k++)U[k]=((k&1)?1:fl)*u[k]/(m.us||2048);   // flipU : motif a lire dans le bon sens (U miroir)
+    const u=dec(m.uv,Int16Array),U=new Float32Array(n*6);for(let k=0;k<n*6;k++)U[k]=u[k]/(m.us||2048);
     g.setAttribute("uv",new THREE.BufferAttribute(U,2));for(const [mi,st,cnt] of m.g)g.addGroup(st*3,cnt*3,mi);}
   return m._g=g;
 }
@@ -478,9 +478,6 @@ function riderStatic(THREE,m){
 }
 /* entrees de catalogue decor "Rider_<cle>" pour chaque personnage / habillage */
 /* textures a texte / sens (panneaux, fleches, bannieres) : etaient en miroir -> U inverse */
-SB.MIRRORV=!/[?&]mirror=0/.test(location.search);
-SB.fixModelTex=function(){if(SB.MIRRORV)return;for(const k in SB.models||{})if(/^(Sign_|Slope_Arrow|Banner_)/.test(k))SB.models[k].flipU=true;};
-SB.fixModelTex();
 SB.registerRiderModels=function(){
   SB.models=SB.models||{};
   for(const k of SB.RIDERS){const nm="Rider_"+k;if(SB.models[nm])continue;

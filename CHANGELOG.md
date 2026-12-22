@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v124 (2026-12-22)
+- Correction du miroir gauche/droite a la source (remplace le miroir d'affichage de la v123) : tous les niveaux (16 + 19 convertis), les modeles de decor, les cartes et les lumieres sont retournes en x ; le personnage est en miroir lateral par defaut. Le moteur n'a plus aucun miroir de vue ni inversion de direction. Details dans docs/REVERSE_ENGINEERING.md 9.17.
+- Les anciens exports de l'editeur (sans `meta.mirrored`) et les fantomes enregistres avant cette version sont en miroir.
+
 ## v123 (2026-12-22)
 - Correction du miroir gauche/droite : les donnees d'origine sont en repere direct (x droite, y bas, z avant). Le passage a y haut sans inverser un axe retournait toute la scene (niveaux, modeles, personnages) ; des textures (panneaux, fleches, bannieres) avaient ete retournees a la main pour compenser. Correction unique a la vue : projection de la camera principale retournee en x, sens des faces inverse pour cette camera seulement (ombres inchangees). Les donnees, les modeles et la physique restent dans le repere d'origine.
 - Consequences : direction clavier/manette/tactile inversee dans le repere physique (a l'ecran, droite = droite), correctifs de textures a la main desactives, skybox retournee dans le monde (elle reste lisible), mini-carte retournee, deplacement de la camera de l'editeur (souris et lateral) inverse. Le menu massif et l'apercu de l'editeur gardent leur propre rendu.
