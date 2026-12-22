@@ -209,7 +209,7 @@ function buildModeButtons(){
 
 /* ================= niveau courant ================= */
 let Lv=null,world=null,W=0,H=0,C=4,hv=null,XMAX=0,ZMAX=0,M=null;
-let path=[],cum=[],ptotal=1,rivals=[],cpIdx=[],aiLine=null,safetyMesh=null,rivalGroup=null;
+let path=[],cum=[],ptotal=1,rivals=[],cpIdx=[],aiLine=null,safetyMesh=null,rivalGroup=null,fenceGrp=null;const Q0=new THREE.Quaternion();
 const grid=new Map(),CELL=16;
 function gh(c,r){return hv[clamp(r,0,H-1)*W+clamp(c,0,W-1)];}
 const QP=new URLSearchParams(location.search),SUBQ=Math.max(1,Math.min(4,Math.round(+(QP.get("sub")||2)))),MICRO=QP.has("micro")?+QP.get("micro"):0;   /* v104 : micro-relief coupe par defaut (il n'existe pas dans le jeu d'origine et perturbait la physique : ?micro=1 le remet) */
@@ -251,7 +251,7 @@ const delCircle=o=>{const k=Math.floor(o.x/CELL)+","+Math.floor(o.z/CELL),l=grid
 const COLNO=/^(Bush|Ramp|Slab|Bridge|Platform|Silta|Kivisilta|Bench|Zeppelin|Airplane|Helicopter|Varoitus|Cave|Barrel|Railroad|Banner|Slope_|Arch_|Tree|Sign_|Valo_|Light_|Camera|Fence|Pole|Lamp)/;
 function SLICE_OK(cls,m,s){if(COLNO.test(cls))return false;const b=m.b;if(!b)return false;return (b[4]-b[1])*s>=0.9;}
 const _sv=new THREE.Vector3(),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3();
-function sliceColliders(geo,x,y,z,s,q,cls){
+function sliceColliders(geo,x,y,z,s,q,cls,CS=0.8,CR=0.55){
   const P=geo.attributes.position.array,nf=P.length/9,cells=new Map();
   const W=(k,o)=>{o.set(P[k],P[k+1],P[k+2]).multiplyScalar(s).applyQuaternion(q);o.x+=x;o.y+=y;o.z+=z;};
   for(let f=0;f<nf;f++){const k=f*9;W(k,_a);W(k+3,_b);W(k+6,_c);
@@ -259,9 +259,9 @@ function sliceColliders(geo,x,y,z,s,q,cls){
     if(Math.max(ha,hb,hc)<0.35||Math.min(ha,hb,hc)>2.0)continue;
     const e=Math.max(_a.distanceTo(_b),_b.distanceTo(_c),_c.distanceTo(_a)),n=Math.max(1,Math.ceil(e/0.7));
     for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const u=i/n,v=j/n,w=1-u-v,px=_a.x*w+_b.x*u+_c.x*v,pz=_a.z*w+_b.z*u+_c.z*v,py=_a.y*w+_b.y*u+_c.y*v,hr=py-height(px,pz);
-      if(hr<0.35||hr>2.0)continue;const key=Math.floor(px/0.8)*100003+Math.floor(pz/0.8);let c0=cells.get(key);if(!c0){c0=[0,0,0];cells.set(key,c0);}c0[0]+=px;c0[1]+=pz;c0[2]++;}}
+      if(hr<0.35||hr>2.0)continue;const key=Math.floor(px/CS)*100003+Math.floor(pz/CS);let c0=cells.get(key);if(!c0){c0=[0,0,0];cells.set(key,c0);}c0[0]+=px;c0[1]+=pz;c0[2]++;}}
   let arr=[...cells.values()];if(arr.length>200){const st=Math.ceil(arr.length/200);arr=arr.filter((_,i)=>i%st===0);}
-  for(const c0 of arr)addCircle(c0[0]/c0[2],c0[1]/c0[2],0.55,cls);
+  for(const c0 of arr)addCircle(c0[0]/c0[2],c0[1]/c0[2],CR,cls);
 }
 function addBoxCollider(x,z,rot,w,d){const n=Math.max(1,Math.round(d/Math.max(w,0.5))),r=Math.max(0.8,w/2*0.9),sx=Math.sin(rot),cz=Math.cos(rot);for(let i=0;i<n;i++){const o=(i-(n-1)/2)*(d/n);addCircle(x+sx*o,z+cz*o,r);}}
 const mtx=new THREE.Matrix4(),qq=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),tp=new THREE.Vector3(),ts=new THREE.Vector3();
@@ -419,7 +419,8 @@ function scatterDecor(L){const g=scatterDecor0(L);for(const o of L.objects)if(o[
 function scatterDecor0(L){ // sapins + rochers : liste d'objets au meme format que L.objects, hors couloir de la piste
   if(L.noGen)return[];   // decor deja fige en objets (editeur)
   if(L.pop&&SB.pop){if(DECOR<=0||/_(pipe|ramp)$/.test(baseId(L.id)))return[];return SB.pop.generate(L,popEnv(L));}   // niveau a cartes de densite (level.json "pop")
-  if(DECOR<=0||/_(pipe|ramp)$/.test(baseId(L.id)))return[];const rnd=rng32(hashStr(L.id)^0x7ee5),w=DEC.world,out=[],MODELS=SB.models||{},g=w==="forest"?8:9;
+  if(DECOR<=0||/_(pipe|ramp)$/.test(baseId(L.id)))return[];
+  if(!QP.has("decor")&&(SB.MTN_LEVELS||[]).some(l=>l.id===baseId(L.id)))return[];   // niveaux d'origine : pas de decor genere (il n'existe pas dans le jeu) ; ?decor=1 le remetconst rnd=rng32(hashStr(L.id)^0x7ee5),w=DEC.world,out=[],MODELS=SB.models||{},g=w==="forest"?8:9;
   const ex=new Map(),kx=(x,z)=>Math.floor(x/10)+","+Math.floor(z/10);for(const o of L.objects){const k=kx(o[1],o[3]);(ex.get(k)||ex.set(k,[]).get(k)).push(o);}
   const near=(x,z,r)=>{const cx=Math.floor(x/10),cz=Math.floor(z/10);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=ex.get((cx+a)+","+(cz+b));if(l)for(const o of l)if((o[1]-x)**2+(o[3]-z)**2<r*r)return true;}return false;};
   const TR=w==="alpine"?[["Tree",1,.9,1.5],["Tree_Old",.12,.9,1.4],["Tree_Alpine02",.25,.8,1.3],["Tree_Snow_P1",.25,.8,1.3],["Tree_Snow_P3",.25,.8,1.2],["Tree_Snow_B1",.2,.8,1.3]]:[["Tree_Fir_1",1,.9,1.7],["Tree_Fir_2",.8,.7,1.15],["Tree_Stump_2",.04,.9,1.3],["Tree_Snow_P1",.5,.8,1.4],["Tree_Snow_P2",.35,.7,1.2],["Tree_Snow_P3",.5,.8,1.3],["Tree_Snow_B1",.45,.8,1.4],["Tree_Snow_B2",.3,.8,1.5],["Tree_Snow_B3",.35,.7,1.2]];
@@ -641,6 +642,49 @@ function buildWorld(L){
     const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,transparent:true,opacity}));world.add(m);return m;
   }
   safetyMesh=fenceMesh(L.fences.filter(f=>f.safe),0x33c3ff,0.25);safetyMesh.visible=false;
+  /* ---- clotures visibles (Fence, safety_spline = 0) : pieces Fence_Mesh deformees le long d'une B-spline cubique uniforme (FUN_1001f6d0 / FUN_1001f940 / FUN_1003fc80 du DLL)
+     piece = modele FM<idx> (x = sens de la spline) ; l'abscisse locale est etiree sur l'arc [t0, t0+dt] (longueur = largeur du modele x w),
+     la suivante commence apres un decalage spline_length_offset x w ; sommet : S(t) + N * (z x profondeur), hauteur = relief + y x hauteur */
+  (function(){
+    if(QP.has("nofence"))return;
+    const vis=(L.fences||[]).filter(f=>!f.safe&&f.i&&f.i.length&&f.p&&f.p.length>=2),FM=SB.models||{};if(!vis.length)return;
+    const FO={0:[-0.2,1],1:[-0.1,0],2:[0,1],3:[-0.2,1],4:[-0.2,1],5:[-0.1,1],6:[-0.1,0],7:[-0.1,0],10:[0,1],11:[0,1],12:[0,1],23:[0,1],24:[0,1],25:[-6.5,1],33:[0,1],40:[0,1],41:[0,1],42:[0,1],54:[0,1],55:[30,0],99:[10,0]},
+      NOCOL=new Set([8,9,13,14,15,16,21,23,25,31,32,55,99,100]);
+    const bs=(P,t,o)=>{const n=P.length;let k=Math.floor(t);if(k<0)k=0;const f=Math.max(0,t-k),f2=f*f,f3=f2*f,c=i=>P[Math.min(n-1,Math.max(0,i))],a=c(k),b=c(k+1),d=c(k+2),e=c(k+3),
+        w0=(1-3*f+3*f2-f3)/6,w1=(4-6*f2+3*f3)/6,w2=(1+3*f+3*f2-3*f3)/6,w3=f3/6;o[0]=w0*a[0]+w1*b[0]+w2*d[0]+w3*e[0];o[1]=w0*a[1]+w1*b[1]+w2*d[1]+w3*e[1];return o;};
+    const adv=(P,t,dist)=>{if(dist===0)return 0;const st=0.02,n=P.length,a=[0,0],b=[0,0];bs(P,t,a);let acc=0,u=t;
+      if(dist>0){while(u<n&&acc<dist){u+=st;bs(P,u,b);acc+=Math.hypot(b[0]-a[0],b[1]-a[1]);a[0]=b[0];a[1]=b[1];}}
+      else{while(u>0&&acc<-dist){u-=st;bs(P,u,b);acc+=Math.hypot(b[0]-a[0],b[1]-a[1]);a[0]=b[0];a[1]=b[1];}}return u-t;};
+    const info=m=>{if(m._fi)return m._fi;const g=SB.propGeo(THREE,m),P=g.attributes.position.array,sg=m.mirrored?-1:1;let lo=1e9,hi=-1e9,y0=1e9,y1=-1e9;
+      for(let k=0;k<P.length;k+=3){const a=sg*P[k];if(a<lo)lo=a;if(a>hi)hi=a;if(P[k+1]<y0)y0=P[k+1];if(P[k+1]>y1)y1=P[k+1];}return m._fi={g,lo,hi,sg,y0,y1};};
+    const buck=new Map(),o1=[0,0],o2=[0,0],o3=[0,0];
+    for(const f of vis){
+      const P=f.p,n=P.length,sx=f.w||1,sy=f.h||1,sd=f.d||1;let t=0,k=0,guard=0;
+      while(t<n-0.001&&guard++<2000){
+        const idx=f.i[k++%f.i.length],m=FM["FM"+idx],fo=FO[idx]||[0,0];
+        if(!m){const d=adv(P,t,fo[0]*sx);t+=Math.max(d,0.05);continue;}
+        const I=info(m),len=(I.hi-I.lo)*sx,dt=adv(P,t,len),dn=adv(P,t+dt,fo[0]*sx);if(dt<=0)break;
+        const A=I.g.attributes,pp=A.position.array,cc=A.color.array,uu=A.uv?A.uv.array:null,nv=pp.length/3;
+        const outP=new Float32Array(pp.length);
+        for(let v=0;v<nv;v++){const a=I.sg*pp[v*3],u=(a-I.lo)/(I.hi-I.lo),tt=t+u*dt;bs(P,tt,o1);bs(P,tt+0.02,o2);bs(P,tt-0.02,o3);
+          let tx=o2[0]-o3[0],tz=o2[1]-o3[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;const off=pp[v*3+2]*sd,X=o1[0]+tz*off,Z=o1[1]-tx*off;
+          outP[v*3]=X;outP[v*3+1]=height(X,Z)+pp[v*3+1]*sy;outP[v*3+2]=Z;}
+        let B=buck.get(idx);if(!B){B={m,fo,mats:new Map()};buck.set(idx,B);}
+        for(const gr of A.position.count?I.g.groups:[]){const mi=gr.materialIndex;let M=B.mats.get(mi);if(!M){M={p:[],c:[],u:[]};B.mats.set(mi,M);}
+          const a0=gr.start*3,a1=(gr.start+gr.count)*3;for(let q=a0;q<a1;q++){M.p.push(outP[q]);M.c.push(cc[q]);}
+          if(uu)for(let q=gr.start*2;q<(gr.start+gr.count)*2;q++)M.u.push(uu[q]);}
+        if(!NOCOL.has(idx)&&(I.y1*sy)>=0.6&&I.y0<=1.2)sliceColliders({attributes:{position:{array:outP}}},0,0,0,1,Q0,"Fence",1.4,0.8);
+        t+=dt+(dn||0);if(dt+dn<=0.0005)t+=dt;}
+    }
+    const fg=new THREE.Group();world.add(fg);
+    for(const [idx,B] of buck){const mats=SB.propMat(THREE,B.m),P=[],C=[],U=[],G=[];let off=0;
+      for(const [mi,M] of [...B.mats].sort((a,b)=>a[0]-b[0])){for(const v of M.p)P.push(v);for(const v of M.c)C.push(v);for(const v of M.u)U.push(v);G.push([off,M.p.length/3,mi]);off+=M.p.length/3;}
+      const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(P,3));g.setAttribute("color",new THREE.Float32BufferAttribute(C,3));if(U.length)g.setAttribute("uv",new THREE.Float32BufferAttribute(U,2));
+      for(const [s0,c0,mi] of G)g.addGroup(s0,c0,mi);g.computeVertexNormals();
+      const mm=Array.isArray(mats)?mats:[mats];if(B.fo[1])mm.forEach(x=>{x.side=THREE.DoubleSide;});
+      const me=new THREE.Mesh(g,mats);me.frustumCulled=false;fg.add(me);}
+    fenceGrp=fg;SB.fenceGrp=fg;
+  })();
   // ligne IA + portiques
   aiLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints(path.map(p=>new THREE.Vector3(p[0],height(p[0],p[1])+0.5,p[1]))),new THREE.LineBasicMaterial({color:0xff8c00}));aiLine.visible=false;world.add(aiLine);
   cpIdx=L.checkpoints.map(c=>nearestPath(c[0],c[1],true)).sort((a,b)=>a-b).filter(i=>i>3&&i<path.length-6);

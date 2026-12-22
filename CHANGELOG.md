@@ -2,6 +2,13 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v130 (2026-12-22)
+- Barrieres visibles reintegrees dans les 17 niveaux d'origine (704 splines `Fence` avec `safety_spline = 0`, retirees en v35 sous forme de boites orange) et dans leurs copies `n_*`. Les pieces sont les vrais modeles `Fence_Mesh` (62 maillages : clotures bois/grillage/filet, murs de roche, bannieres sponsors, murs d'arbres, batiments du village, poteaux, rails...), convertis par `tools/build_fences.py` (classes `FM<idx>` dans `web/models/props.js`, textures dans `ptex.js`, fusion par `tools/merge_fences.mjs`). Donnees ajoutees par `tools/add_fences.py` dans `level.json` : `fences[]` = `{h, w, d, safe:0, i:[indices], p:[[x,z]...]}`.
+- Pose identique au DLL (FUN_1001f6d0 / FUN_1001f940 / FUN_1003fc80) : B-spline cubique uniforme par les points de controle, pieces enchainees dans l'ordre de `trimesh_idx_list`, chaque piece etiree sur la longueur de son modele x `width`, decalage `spline_length_offset` x `width` entre pieces, sommet = point de la courbe + normale x (z x `depth`), hauteur = relief sous le sommet + y x `height`. `?nofence=1` les masque. Non reproduits : variations aleatoires, fondu de couleur `gradient_blend_height`.
+- Colliders : cercles le long de la tranche des pieces (entre 0,35 et 2 m au-dessus du relief), sauf rails, tunnels, grottes, cables et surfaces plates. Controle : la ligne de reference de chaque niveau ne traverse presque jamais un collider de barriere (3 points sur 2000).
+- Premiere montagne = niveaux d'origine sans ajout : plus de decor genere (arbres, buissons et rochers semes) sur les 17 niveaux d'origine ; `?decor=1` le remet. Modele `Tolppa` (poteau a feu, 50 exemplaires sur Special) ajoute.
+- Reste : Special (cartes TGA du relief absentes de toutes les archives), fondu de couleur des pieds de barriere.
+
 ## v129 (2026-12-22)
 - Niveaux d'origine strictement inchanges : les valeurs par classe ne s'appliquent qu'aux niveaux dont `meta.classDef` est vrai (futurs niveaux, clones de la seconde montagne). L'editeur ecrit des valeurs explicites pour les objets qu'il cree.
 - Parametres partages par classe : `melt_height` et decalage vertical par defaut = mediane des objets livres (`tools/build_class_defaults.py` -> `web/lib/class_defaults.js`). Un objet n'a qu'a donner [classe, x, y, z, echelle, yaw] ; les valeurs propres a l'objet (champs 6 et 8) priment quand elles existent. L'editeur ecrit la valeur de la classe dans les objets qu'il cree.
