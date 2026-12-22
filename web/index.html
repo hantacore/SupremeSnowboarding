@@ -547,8 +547,8 @@ function buildWorld(L){
   for(const o of O){const c=SUBST[o[0]]||o[0];if(MODELS[c]){(groups.get(c)||groups.set(c,[]).get(c)).push(o);}else rest.push(o);}
   const OBJC=new Map();   // classe -> {im, items, geo, m, cap} : instances modifiables par l'editeur
   const POSE_PROTO=QP.get('pose')==='proto';   /* v118 : pose d'origine (FUN_100d38c0) : origine du modele au relief en (x,z) + offset.y, rotation quat du fichier telle quelle ; ?pose=proto rend l'ancienne pose (appui sur la pente, base abaissee, alignement a la normale) */
-  /* parametres d'objet : valeur de l'objet si elle est donnee, sinon la mediane de sa classe (SB.classDef, lib/class_defaults.js), sinon 0 */
-  const CD=SB.classDef||{},meltOf=(o,c)=>o[8]!=null?o[8]:(CD[c]?CD[c][0]:0),dyOf=(o,c)=>o[6]!=null?o[6]:(CD[c]?CD[c][1]:0);
+  /* parametres d'objet : valeur de l'objet si elle est donnee, sinon (niveaux avec meta.classDef) la mediane de sa classe (lib/class_defaults.js), sinon 0 */
+  const CD=(L.meta&&L.meta.classDef)?(SB.classDef||{}):null,meltOf=(o,c)=>o[8]!=null?o[8]:(CD&&CD[c]?CD[c][0]:0),dyOf=(o,c)=>o[6]!=null?o[6]:(CD&&CD[c]?CD[c][1]:0);   /* niveaux d'origine : comportement inchange ; meta.classDef=true : valeurs par defaut de la classe quand l'objet ne les donne pas */
   SB.dyOf=dyOf;SB.meltOf=meltOf;
   function instY(o,cls,m,x,z,s,r,Q){const rk=/^(Rock_[0-9]|Boulder|Rock_Wall)/.test(cls),dy=dyOf(o,cls);const PO=!POSE_PROTO&&!o._g;
     const ex=o[9],tilt=ex&&(ex[0]||ex[1]);

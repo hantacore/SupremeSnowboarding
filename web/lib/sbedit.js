@@ -191,7 +191,7 @@ function endGrab(ok){if(!grab)return;const g=grab;grab=null;
   bar("");render();}
 /* changement d'objet pendant la pose : l'objet en cours est remplace par un de la nouvelle classe (meme position / rotation) */
 function swapGrab(){if(!grab||!grab.isNew)return;const old=grab.o,name=E.cat||"Tree";if(old[0]===name||!A.obj.has(name))return;const o=[name,old[1],old[2],old[3],old[4],old[5],old[6]];A.obj.remove(old);listDel(old);listAdd(o);A.obj.add(o);grab={o,before:snap(o),isNew:true};select(o);}
-function newObject(series){const name=E.cat||"Tree",o=[name,pos.x,0,pos.z,1,Math.random()*6.283,null];const h=terrainHit();if(h){o[1]=h.x;o[3]=h.z;}
+function newObject(series){const name=E.cat||"Tree",o=[name,pos.x,0,pos.z,1,Math.random()*6.283,(SB.classDef&&SB.classDef[name]?SB.classDef[name][1]:0),0,(SB.classDef&&SB.classDef[name]?SB.classDef[name][0]:null)];const h=terrainHit();if(h){o[1]=h.x;o[3]=h.z;}
   if(!A.obj.has(name)){A.toast("Modèle indisponible : "+name,1600);return;}listAdd(o);A.obj.add(o);E.series=!!series;startGrab(o,true);}
 function dupObj(){if(!sel)return;if(sel._g){return;}const o=sel.slice(0,Math.max(7,sel.length));if(o[7])o[7]=o[7].slice();listAdd(o);A.obj.add(o);E.series=false;startGrab(o,true);}
 function reseat(x0,z0,x1,z1){const p=2*A.ter.C+2;for(const o of A.L.objects)if(o[1]>=x0-p&&o[1]<=x1+p&&o[3]>=z0-p&&o[3]<=z1+p)A.obj.update(o);}

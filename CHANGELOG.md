@@ -3,7 +3,8 @@
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
 ## v129 (2026-12-22)
-- Parametres partages par classe : `melt_height` et decalage vertical par defaut = mediane des objets livres (`tools/build_class_defaults.py` -> `web/lib/class_defaults.js`). Un objet n'a qu'a donner [classe, x, y, z, echelle, yaw] ; les valeurs propres a l'objet (champs 6 et 8) priment quand elles existent. L'editeur cree desormais les objets sans decalage explicite (le defaut de la classe s'applique) et affiche/modifie l'altitude a partir de ce defaut.
+- Niveaux d'origine strictement inchanges : les valeurs par classe ne s'appliquent qu'aux niveaux dont `meta.classDef` est vrai (futurs niveaux, clones de la seconde montagne). L'editeur ecrit des valeurs explicites pour les objets qu'il cree.
+- Parametres partages par classe : `melt_height` et decalage vertical par defaut = mediane des objets livres (`tools/build_class_defaults.py` -> `web/lib/class_defaults.js`). Un objet n'a qu'a donner [classe, x, y, z, echelle, yaw] ; les valeurs propres a l'objet (champs 6 et 8) priment quand elles existent. L'editeur ecrit la valeur de la classe dans les objets qu'il cree.
 - Retrait de l'experience `?rawm=1` (infirmee) et de `models/mt.js`.
 
 ## v128 (2026-12-22)
