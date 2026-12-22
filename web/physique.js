@@ -113,6 +113,10 @@ window.SB_PHYS = {
     planchePointes: 0.55,       // [DLL] demi-longueur entre nez et talon (points de contact), m
     plancheCarres: 0.42,        // [DLL] demi-largeur entre carres, m
     toleranceDecollage: 0.3,    // [reglage] hauteur (m) au-dessus du sol a partir de laquelle on est en l'air ; la DLL utilise 0,1 mais notre terrain est plus bosselé
+    suspGain: 1,                // [reglage] amplitude de la suspension visuelle des jambes (0 = aucune)
+    suspMax: 0.22,              // [reglage] debattement max des jambes (m)
+    suspOmega: 9,               // [reglage] pulsation propre des jambes (rad/s)
+    suspZeta: 0.55,             // [reglage] amortissement des jambes (1 = critique)
     jambeK: 600,                // [reglage] raideur des jambes (1/s2) : ressort qui ramene le centre de masse vers la planche
     jambeC: 100,                // [reglage] amortissement des jambes (1/s), applique seulement aux petites vitesses normales (les vrais tremplins decollent)
     jambeVmax: 2,               // [reglage] vitesse normale (m/s) au-dela de laquelle les jambes n'amortissent plus : c'est un vrai decollage

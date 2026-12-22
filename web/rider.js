@@ -96,7 +96,7 @@ function make(THREE,key,boardKey){
   }
   // ---------- squelette complet (animations originales .skl) ----------
   const setN=(bk0==="akiko"||bk0==="ulrika")?"1":"2",A=SB.anims&&SB.anims[setN],SK=C.skin;
-  let anim=null,hasAnim=false,lift=0;
+  let anim=null,hasAnim=false,lift=0,susp=0;   // susp : suspension des jambes (m, + = corps plus haut que la planche) : les pieds restent sur la planche, le haut du corps reste stable
   if(A&&SK){
     const nb=A.bones.length,par=A.par,vb=A.vb,vbi=new Int8Array(nb).fill(-1);vb.forEach((b,i)=>vbi[b]=i);
     const bmap=SK.bn.map(n=>{const i=A.bones.indexOf(n);return i<0?0:i;});
@@ -183,6 +183,7 @@ function make(THREE,key,boardKey){
     }
     const pivot=new THREE.Vector3(),pq=new THREE.Vector3(),eu2=new THREE.Euler();
     anim=function(layers,opt){solve(layers,opt);skin();for(let v=0;v<nv;v++)out[v*3+1]+=lift;
+      if(susp!==0)for(let v=0;v<nv;v++){const y=out[v*3+1],t=Math.min(1,Math.max(0,(y-0.14)/0.66));out[v*3+1]=y+susp*t*t*(3-2*t);}
       if(anim.rag&&anim.rag.fade>0){const k=anim.rag.fade,sn=anim.rag.snap;for(let i=0;i<out.length;i++)out[i]=out[i]*(1-k)+sn[i]*k;anim.rag.fade=Math.max(0,k-((opt&&opt.dt)||0.016)*3);}
       finish();
       if(board){eu2.set(-rho,0,0);board.rotation.copy(eu2);pivot.set(refMid[0]*0.01,topY,refMid[1]*0.01);pq.copy(pivot).applyEuler(eu2);board.position.copy(pivot).sub(pq);}
@@ -410,7 +411,7 @@ function make(THREE,key,boardKey){
   }
   mesh.position.y=topY-0.01;
   pose({});
-  return {root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,puppet:anim?anim.puppet:null,stand:anim?anim.stand:null,wkCycle:anim?anim.wkCycle:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
+  return {setSusp:v=>{susp=v;},root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,puppet:anim?anim.puppet:null,stand:anim?anim.stand:null,wkCycle:anim?anim.wkCycle:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
 }
 /* Normales lissees : l'eclairage du jeu d'origine est interpole entre sommets (Gouraud) alors que la geometrie non indexee donnait une
    normale par face (aspect facette). On moyenne les normales des faces qui partagent un meme sommet d'origine, sauf si l'angle entre

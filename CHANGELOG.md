@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v133 (2026-12-22)
+- Suspension des jambes (d'apres ta video du jeu d'origine : le haut du corps reste stable, la planche suit le terrain, les jambes se plient et s'etendent) : le torse est une masse sur ressort amorti attachee a la planche, soumise a son acceleration verticale (bosses, creux, receptions). Les vertex sont deformes avec le poids de la hauteur : les pieds restent sur la planche, tout ce qui est au-dessus de la hanche suit le corps. La camera suit le corps, pas la planche. Reglages dans `physique.js` : `suspGain` (0 = aucune), `suspMax` (0,22 m), `suspOmega`, `suspZeta`.
+
 ## v132 (2026-12-22)
 - Physique PHYS : le surfeur rebondissait en permanence avec la tolerance de 0,1 m (v131). Les jambes sont maintenant un ressort amorti : extension max 0,3 m (`toleranceDecollage`, reglable par `?tkh=`), raideur `jambeK`, et les petites vitesses normales (< `jambeVmax` 2 m/s) sont absorbees ; au-dela (vrai tremplin, rocher) on decolle. La planche est rigide : elle enjambe les creux (points nez/talon/carres, `planchePointes`/`plancheCarres`). Pas encore de suspension visuelle du haut du corps (voir la video de reference).
 
