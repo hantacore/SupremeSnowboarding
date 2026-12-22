@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v125 (2026-12-22)
+- Experience `?rawm=1` : hypothese "le moteur ignore la matrice de noeud 3ds max (pivot) des modeles" ; les modeles sont alors utilises bruts, ce qui decale chaque objet proportionnellement a son echelle (rochers, blocs, arches enterres ou remontes). Table `web/models/mt.js` produite par `tools/build_models.py` (`mt.json`). Par defaut : inchange.
+
 ## v124 (2026-12-22)
 - Correction du miroir gauche/droite a la source (remplace le miroir d'affichage de la v123) : tous les niveaux (16 + 19 convertis), les modeles de decor, les cartes et les lumieres sont retournes en x ; le personnage est en miroir lateral par defaut. Le moteur n'a plus aucun miroir de vue ni inversion de direction. Details dans docs/REVERSE_ENGINEERING.md 9.17.
 - Les anciens exports de l'editeur (sans `meta.mirrored`) et les fantomes enregistres avant cette version sont en miroir.

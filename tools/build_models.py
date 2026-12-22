@@ -165,6 +165,7 @@ def pick_lod(ms, names, budget=260):
     return min(cand, key=lambda x: x["F"])
 
 props = {}
+MT = {}   # translation de la matrice de noeud (m, repere hx) par classe
 fails = []
 for cls in sorted(used - SKIPC):
     base = cls.split("#")[0]
@@ -200,6 +201,7 @@ for cls in sorted(used - SKIPC):
     if not ms: fails.append((cls, "mesh illisible")); continue
     m = pick_lod(ms, names)
     P, idx = tr_mesh(m, scale)
+    MT[cls] = [round(float(v), 4) for v in np.array(m['M']).reshape(4, 4)[:3, 3] * scale]
     matnames = parse_matnames(ci(matf) if matf else None)
     fa = np.array(m["fa"])
     zmin, zmax = P[:, 1].min(), P[:, 1].max(); H = max(zmax - zmin, 1e-3)
@@ -269,6 +271,7 @@ for cls in sorted(used - SKIPC):
 print("props:", len(props), "faces total", sum(p["n"] for p in props.values()), "echecs", fails)
 js = "(window.SB=window.SB||{levels:{}}).models=" + json.dumps(props, separators=(",", ":")) + ";"
 open(os.path.join(OUT, "props.js"), "w").write(js); print("props.js", len(js) // 1024, "Ko")
+import json as _j; open(os.path.join(OUT, "mt.json"), "w").write(_j.dumps(MT)); print("mt.json", len(MT))
 tjs = "(window.SB=window.SB||{levels:{}}).ptex=" + json.dumps(PTEX, separators=(",", ":")) + ";"
 open(os.path.join(OUT, "ptex.js"), "w").write(tjs); print("ptex.js", len(PTEX), "textures", len(tjs) // 1024, "Ko ; props texturees :", sum(1 for p in props.values() if "tx" in p))
 
