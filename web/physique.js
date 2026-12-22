@@ -110,8 +110,8 @@ window.SB_PHYS = {
     virage: 0.16,               // [config] turning_factor : force du couple de direction
     echelleDirection: 0.7,      // [config] board_dir_scale
     amortCouple: 0.95,          // [DLL] le couple de direction est amorti de ce facteur a chaque pas de 10 ms
-    toleranceDecollage: 0.3,    // [reglage] hauteur (m) au-dessus du sol a partir de laquelle on est en l'air ; la DLL utilise 0,1 mais notre terrain est plus bosselé
-    rappelSol: 8,               // [reglage] le surfeur au-dessus du sol mais sous la tolerance est ramene vers le sol a cette vitesse (1/s)
+    toleranceDecollage: 0.1,    // [reglage] hauteur (m) au-dessus du sol a partir de laquelle on est en l'air ; la DLL utilise 0,1 mais notre terrain est plus bosselé
+    rappelSol: 0,               // [reglage] le surfeur au-dessus du sol mais sous la tolerance est ramene vers le sol a cette vitesse (1/s)
     courbeCarre: {              // [config] amortissement de la prise de carre selon la vitesse (canting_damping_*)
       debut: 17,                //   canting_damping_start_speed : en dessous, aucun amortissement (m/s)
       fin: 60,                  //   canting_damping_end_speed : au-dessus, amortissement maximal (m/s)
@@ -196,6 +196,8 @@ window.SB_PHYS = {
     collisionVitesse: 5,        // [reglage] vitesse (m/s) a partir de laquelle un choc de face est une chute
     collisionPart: 0.62,        // [reglage] part de la vitesse dirigee contre l'obstacle au-dela de laquelle c'est un choc de face
     rocheVitesse: 8,            // [config] rock_fall_speed_limit : au-dela de cette vitesse (m/s), rouler sur un materiau player_fall (roche) fait tomber
+    rampeMini: 0.35,            // [reglage] composante verticale mini (0..1) de la normale d'une face de rocher pour la traiter en tremplin
+    rampeNy: 0.75,              // [reglage] au-dela, la face est une rampe : jamais de chute par choc de face
     collisionRalenti: 0.25,     // [reglage] ralentissement en frottant lateralement un obstacle
   },
 };

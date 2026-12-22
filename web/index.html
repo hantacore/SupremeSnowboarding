@@ -250,18 +250,20 @@ const delCircle=o=>{const k=Math.floor(o.x/CELL)+","+Math.floor(o.z/CELL),l=grid
    et on garde les points situes entre 0,35 m et 2 m au-dessus du TERRAIN, regroupes en cellules de 0,8 m. */
 const COLNO=/^(Bush|Ramp|Slab|Bridge|Platform|Silta|Kivisilta|Bench|Zeppelin|Airplane|Helicopter|Varoitus|Cave|Barrel|Railroad|Banner|Slope_|Arch_|Tree|Sign_|Valo_|Light_|Camera|Fence|Pole|Lamp)/;
 function SLICE_OK(cls,m,s){if(COLNO.test(cls))return false;const b=m.b;if(!b)return false;return (b[4]-b[1])*s>=0.9;}
-const _sv=new THREE.Vector3(),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3();
+const _nv=new THREE.Vector3(),_sv=new THREE.Vector3(),_a=new THREE.Vector3(),_b=new THREE.Vector3(),_c=new THREE.Vector3();
 function sliceColliders(geo,x,y,z,s,q,cls,CS=0.8,CR=0.55){
   const P=geo.attributes.position.array,nf=P.length/9,cells=new Map();
   const W=(k,o)=>{o.set(P[k],P[k+1],P[k+2]).multiplyScalar(s).applyQuaternion(q);o.x+=x;o.y+=y;o.z+=z;};
   for(let f=0;f<nf;f++){const k=f*9;W(k,_a);W(k+3,_b);W(k+6,_c);
+    _nv.subVectors(_b,_a).cross(_sv.subVectors(_c,_a));{const ln=_nv.length();if(ln>1e-9)_nv.multiplyScalar(1/ln);}   // normale de la face : sert a faire monter le surfeur sur les faces inclinees (rochers tremplins)
     const ha=_a.y-height(_a.x,_a.z),hb=_b.y-height(_b.x,_b.z),hc=_c.y-height(_c.x,_c.z);
     if(Math.max(ha,hb,hc)<0.35||Math.min(ha,hb,hc)>2.0)continue;
     const e=Math.max(_a.distanceTo(_b),_b.distanceTo(_c),_c.distanceTo(_a)),n=Math.max(1,Math.ceil(e/0.7));
     for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const u=i/n,v=j/n,w=1-u-v,px=_a.x*w+_b.x*u+_c.x*v,pz=_a.z*w+_b.z*u+_c.z*v,py=_a.y*w+_b.y*u+_c.y*v,hr=py-height(px,pz);
-      if(hr<0.35||hr>2.0)continue;const key=Math.floor(px/CS)*100003+Math.floor(pz/CS);let c0=cells.get(key);if(!c0){c0=[0,0,0];cells.set(key,c0);}c0[0]+=px;c0[1]+=pz;c0[2]++;}}
+      if(hr<0.35||hr>2.0)continue;const key=Math.floor(px/CS)*100003+Math.floor(pz/CS);let c0=cells.get(key);if(!c0){c0=[0,0,0,0];cells.set(key,c0);}c0[0]+=px;c0[1]+=pz;c0[2]++;
+      {const hx=px-x,hz=pz-z,sg=(_nv.x*hx+_nv.z*hz)<-1e-6||(Math.abs(_nv.x*hx+_nv.z*hz)<=1e-6&&_nv.y<0)?-1:1;c0[3]+=Math.max(0,sg*_nv.y);}}}   // normale orientee vers l'exterieur de l'objet : composante verticale (0 = mur, 1 = dessus plat)
   let arr=[...cells.values()];if(arr.length>200){const st=Math.ceil(arr.length/200);arr=arr.filter((_,i)=>i%st===0);}
-  for(const c0 of arr)addCircle(c0[0]/c0[2],c0[1]/c0[2],CR,cls);
+  for(const c0 of arr){const o=addCircle(c0[0]/c0[2],c0[1]/c0[2],CR,cls);o.ny=Math.min(0.9,c0[3]/c0[2]);}
 }
 function addBoxCollider(x,z,rot,w,d){const n=Math.max(1,Math.round(d/Math.max(w,0.5))),r=Math.max(0.8,w/2*0.9),sx=Math.sin(rot),cz=Math.cos(rot);for(let i=0;i<n;i++){const o=(i-(n-1)/2)*(d/n);addCircle(x+sx*o,z+cz*o,r);}}
 const mtx=new THREE.Matrix4(),qq=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),tp=new THREE.Vector3(),ts=new THREE.Vector3();
@@ -469,7 +471,7 @@ function buildWorld(L){
       col[i*3]=0.93*(1-t)+0.46*t+j;col[i*3+1]=0.96*(1-t)+0.43*t+j;col[i*3+2]=1.0*(1-t)+0.41*t+j;rk[i]=t;
     }
     g.setAttribute("color",new THREE.BufferAttribute(col,3));
-    MATS=null;URB=null;const TX=SB.tex||{},GR=L.ground;groundU=null;
+    GO=GSH(L);MATS=null;URB=null;const TX=SB.tex||{},GR=L.ground;groundU=null;
     if(TX.ground_snow&&TX.ground_rock){ // sol texture : neige/roche ; si la carte de materiaux d'origine existe (GR) elle est utilisee
       const lt=(u,rep=true)=>{const t=new THREE.TextureLoader().load(u);if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;};
       const lm=u=>{const t=new THREE.TextureLoader().load(u);t.flipY=false;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return t;};
@@ -477,7 +479,7 @@ function buildWorld(L){
       for(let i=0;i<NV;i++){const j=((Math.sin(i*12.9898)*43758.5453)%1+1)%1*0.05-0.025;col[i*3]=col[i*3+1]=col[i*3+2]=1+j;}
       if(SNOWF)for(let r=0;r<NH;r++)for(let c=0;c<NW;c++){const q=snowAt(c*cs,r*cs);if(!q)continue;const i=r*NW+c,ic=q[0],pw=q[1];col[i*3]*=1-0.22*ic+0.07*pw;col[i*3+1]*=1-0.10*ic+0.07*pw;col[i*3+2]*=1+0.04*ic+0.08*pw;}   // glace = plus sombre/bleutee, poudreuse = plus blanche
       const mat=new THREE.MeshPhongMaterial({vertexColors:true,specular:0x000000,shininess:1}),U={uBump:{value:0.1*BUMP},tSnow:{value:lt(TX.ground_snow)},tRock:{value:lt(TX.ground_rock)},tIce:{value:lt(TX.ground_ice||TX.ground_snow)},tSnow1:{value:lt(TX.ground_snow01||TX.ground_snow)},tPowder:{value:lt(TX.ground_powder||TX.ground_snow)},
-        uSpan:{value:new THREE.Vector2(W*C,H*C)},uHas:{value:GR?1:0},uSh:{value:new THREE.Vector4(1,0,0,0)},uCl:{value:new THREE.Vector4(0,0,1/12,0.14)},uClT:{value:0.5}};
+        uSpan:{value:new THREE.Vector2(W*C,H*C)},uGO:{value:new THREE.Vector2(GSH(L)[0],GSH(L)[1])},uHas:{value:GR?1:0},uSh:{value:new THREE.Vector4(1,0,0,0)},uCl:{value:new THREE.Vector4(0,0,1/12,0.14)},uClT:{value:0.5}};
       if(GR){U.tSplat={value:lm(GR.splat)};U.tMask=U.tMask||{value:lm(GR.mask)};U.tMask.value.magFilter=THREE.NearestFilter;U.tShD={value:shSetup()};if(GR.pw)U.tPw={value:lm(GR.pw)};if(GR.urban){U.tUrban={value:lm(GR.urban)};U.tAsph={value:lt(TX.ground_asphalt||TX.ground_rock)};U.tConc0={value:lt(TX.ground_concrete00||TX.ground_rock)};U.tConc1={value:lt(TX.ground_concrete01||TX.ground_concrete00||TX.ground_rock)};}}
       if(!L.pisteMap&&L.path&&L.path.length>1){L.pisteMap=autoPiste(L);L._autoPiste=true;}   // trace de la piste en jeu (largeur 2 x la trace de la planche), non enregistre dans le niveau
       if(L.pisteMap){U.tPiste={value:gdTex(L.pisteMap)};U.uPiste={value:pisteOn?1:0};const dk=/hard/.test(L.id)?[1,0.18,0.12]:/medium/.test(L.id)?[1,0.58,0.1]:[0.42,0.92,0.1];U.uPisteCol={value:new THREE.Color(dk[0],dk[1],dk[2])};}
@@ -486,10 +488,10 @@ function buildWorld(L){
         Object.assign(sh.uniforms,U);
         sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aRock;varying float vRock;varying vec2 vTP;").replace("#include <begin_vertex>","#include <begin_vertex>\nvRock=aRock;vTP=position.xz;");
         const gl=(GR?"uniform sampler2D tSplat;uniform sampler2D tMask;uniform sampler2D tShD;":"")+(GR&&GR.pw?"uniform sampler2D tPw;":"")+"uniform vec4 uCl;uniform float uClT;float clh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float cln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(clh(i),clh(i+vec2(1.0,0.0)),f.x),mix(clh(i+vec2(0.0,1.0)),clh(i+vec2(1.0,1.0)),f.x),f.y);}float clf(vec2 p){return cln(p)*0.55+cln(p*2.03+7.1)*0.3+cln(p*4.1+3.3)*0.15;}";
-        sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\n#ifdef PISTE\nuniform sampler2D tPiste;uniform float uPiste;uniform vec3 uPisteCol;\n#endif\n#ifdef HEAT\nuniform sampler2D tHeat;uniform float uHeatK;uniform vec3 uHeatCol;\n#endif\n#ifdef URBAN\nuniform sampler2D tUrban;uniform sampler2D tAsph;uniform sampler2D tConc0;uniform sampler2D tConc1;\n#endif\nuniform sampler2D tSnow;uniform sampler2D tRock;uniform sampler2D tIce;uniform sampler2D tSnow1;uniform sampler2D tPowder;uniform vec2 uSpan;uniform float uHas;uniform vec4 uSh;uniform float uBump;varying float vRock;varying vec2 vTP;float gShade=0.0;float gBump=0.0;const mat2 R37=mat2(0.8,0.6,-0.6,0.8);\n"+
+        sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\n#ifdef PISTE\nuniform sampler2D tPiste;uniform float uPiste;uniform vec3 uPisteCol;\n#endif\n#ifdef HEAT\nuniform sampler2D tHeat;uniform float uHeatK;uniform vec3 uHeatCol;\n#endif\n#ifdef URBAN\nuniform sampler2D tUrban;uniform sampler2D tAsph;uniform sampler2D tConc0;uniform sampler2D tConc1;\n#endif\nuniform sampler2D tSnow;uniform sampler2D tRock;uniform sampler2D tIce;uniform sampler2D tSnow1;uniform sampler2D tPowder;uniform vec2 uSpan;uniform vec2 uGO;uniform float uHas;uniform vec4 uSh;uniform float uBump;varying float vRock;varying vec2 vTP;float gShade=0.0;float gBump=0.0;const mat2 R37=mat2(0.8,0.6,-0.6,0.8);\n"+
           "vec3 tex2(sampler2D t,vec2 p,float s){vec3 a=texture2D(t,p*s).rgb,b=texture2D(t,R37*p*(s*0.37)+vec2(0.31,0.57)).rgb,m=texture2D(t,vec2(0.5),9.0).rgb+0.02;return a*b/m;}"+gl)
          .replace("#include <map_fragment>",`
-          vec2 uvm=vTP/uSpan;
+          vec2 uvm=(vTP+uGO)/uSpan;vec2 uvn=vTP/uSpan;
           vec3 sn=tex2(tSnow,vTP,0.1);   // deux echelles (x1 et x0,37), la 2e tournee : les repetitions ne s'alignent plus
           vec3 rk=texture2D(tRock,vTP*0.05).rgb*0.7+texture2D(tRock,R37*vTP*0.4).rgb*0.3;
           vec3 ic=tex2(tIce,vTP,0.05);vec3 s1=tex2(tSnow1,vTP,0.1);ic=mix(vec3(dot(ic,vec3(0.333))),ic,0.45);s1=mix(vec3(dot(s1,vec3(0.333))),s1,0.45); /* glace et neige01 : teinte bleutee reduite de moitie */vec3 pwc=tex2(tPowder,vTP,0.3);
@@ -502,7 +504,7 @@ function buildWorld(L){
             #ifdef URBAN
             wu=texture2D(tUrban,uvm).rgb*pm;
             #endif
-            gShade=texture2D(tShD,uvm).r;}
+            gShade=texture2D(tShD,uvn).r;}
           #endif
           float wsn=max(0.0,1.0-wr-wi-ws-wp-wu.r-wu.g-wu.b);
           vec3 gc=(sn*1.08*wsn+rk*1.25*wr+ic*1.1*wi+s1*1.05*ws+pwc*1.1*wp);
@@ -511,10 +513,10 @@ function buildWorld(L){
           #endif
           diffuseColor.rgb*=gc;
           #ifdef PISTE
-          diffuseColor.rgb*=mix(vec3(1.0),uPisteCol*1.25,clamp(texture2D(tPiste,uvm).r*uPiste*0.42,0.0,0.45));   // trace de la piste : peinture legere et transparente (vert facile, orange moyen, rouge difficile)
+          diffuseColor.rgb*=mix(vec3(1.0),uPisteCol*1.25,clamp(texture2D(tPiste,uvn).r*uPiste*0.42,0.0,0.45));   // trace de la piste : peinture legere et transparente (vert facile, orange moyen, rouge difficile)
           #endif
           #ifdef HEAT
-          diffuseColor.rgb=mix(diffuseColor.rgb,uHeatCol,clamp(texture2D(tHeat,uvm).r*uHeatK*0.6,0.0,0.7));   // carte de densite (editeur)
+          diffuseColor.rgb=mix(diffuseColor.rgb,uHeatCol,clamp(texture2D(tHeat,uvn).r*uHeatK*0.6,0.0,0.7));   // carte de densite (editeur)
           #endif
           // bump : hauteur tuilee (neige a 2 echelles, roche), estompee avec la distance
           float bd=length(vViewPosition),bf=1.0-smoothstep(25.0,120.0,bd);
@@ -764,18 +766,19 @@ const EDMAT={
   pisteK(k){if(groundU&&groundU.tPiste)groundU.uPiste.value=k;},
   touch(){if(MATS)MATS.frStale=true;if(Lv&&Lv.ground)Lv.ground.frStale=true;if(!groundU)return;groundU.tSplat.value.needsUpdate=groundU.tMask.value.needsUpdate=groundU.tPw.value.needsUpdate=true;}
 };
+let GO=[0,0];const GX=QP.has("gsh")?QP.get("gsh").split(",").map(Number):[0,0],GSH=L0=>{const g=QP.has("gsh0")?[0,0]:((L0&&L0.meta&&L0.meta.gsh)||[0,0]);return[g[0]+(GX[0]||0),g[1]+(GX[1]||0)];};   /* decalage des couches de sol d'origine (metres, repere web) : le DLL lit la carte au pixel le plus proche (docs 9.20) ; ?gsh=dx,dz s'ajoute, ?gsh0=1 supprime le decalage d'origine */
 let MATS=null,URB=null;const MS={pw:0,ice:0,rk:0,ur:0,fr:1};
 function loadMats(GR,span){MATS=null;if(!GR||!GR.splat||!GR.mask)return;
   const M={span:[span.x,span.y]};let n=0;const need=(GR.pw?3:2)+(GR.fr&&GR.mats?1:0),done=()=>{if(++n===need)MATS=M;};
   const rd=(u,k)=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);M[k]={w:im.width,h:im.height,d:x.getImageData(0,0,im.width,im.height).data};done();};im.src=u;};
   rd(GR.splat,"sp");rd(GR.mask,"mk");if(GR.pw)rd(GR.pw,"pw");if(GR.fr&&GR.mats)rd(GR.fr,"fr");}
 /* facteurs de frottement d'origine (fichiers *_Material.txt) : 2 materiaux + 1 poids par pixel (format de Material_Map.bin) ; null = pas de carte (repli sur les canaux du sol) */
-function frAt(x,z){const M=MATS,t=Lv&&Lv.ground&&Lv.ground.mats;if(!M||!M.fr||M.frStale||!t)return null;const u=x/M.span[0],v=z/M.span[1];if(u<0||v<0||u>=1||v>=1)return null;const o=M.fr,j=((v*o.h|0)*o.w+(u*o.w|0))*4,a=t[o.d[j]],b=t[o.d[j+1]];if(!a||!b)return null;const w=o.d[j+2]/255;return [a[0]*w+b[0]*(1-w),a[1]*w+b[1]*(1-w),(a[2]==null?1:a[2])*w+(b[2]==null?1:b[2])*(1-w),(a[3]||0)*w+(b[3]||0)*(1-w)];}   /* [friction, fluide, direction] : direction_friction_factor = facteur de la prise laterale (FUN_1009bdc0) */
-let SNOWF=null;function snowAt(x,z){if(!SNOWF)return null;const c=Math.floor(x/SNOWF.cell),r=Math.floor(z/SNOWF.cell);if(c<0||r<0||c>=SNOWF.w||r>=SNOWF.h)return null;const i=r*SNOWF.w+c;return [SNOWF.ice[i]/255,SNOWF.pw[i]/255];}
+function frAt(x,z){const M=MATS,t=Lv&&Lv.ground&&Lv.ground.mats;if(!M||!M.fr||M.frStale||!t)return null;const u=(x+GO[0])/M.span[0],v=(z+GO[1])/M.span[1];if(u<0||v<0||u>=1||v>=1)return null;const o=M.fr,j=((v*o.h|0)*o.w+(u*o.w|0))*4,a=t[o.d[j]],b=t[o.d[j+1]];if(!a||!b)return null;const w=o.d[j+2]/255;return [a[0]*w+b[0]*(1-w),a[1]*w+b[1]*(1-w),(a[2]==null?1:a[2])*w+(b[2]==null?1:b[2])*(1-w),(a[3]||0)*w+(b[3]||0)*(1-w)];}   /* [friction, fluide, direction] : direction_friction_factor = facteur de la prise laterale (FUN_1009bdc0) */
+let SNOWF=null;function snowAt(x,z){if(!SNOWF)return null;const c=Math.floor((x+GO[0])/SNOWF.cell),r=Math.floor((z+GO[1])/SNOWF.cell);if(c<0||r<0||c>=SNOWF.w||r>=SNOWF.h)return null;const i=r*SNOWF.w+c;return [SNOWF.ice[i]/255,SNOWF.pw[i]/255];}
 function loadUrb(GR){URB=null;if(!GR||!GR.urban)return;const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);URB={w:im.width,h:im.height,d:x.getImageData(0,0,im.width,im.height).data};};im.src=GR.urban;}
 function matAt(x,z){MS.pw=MS.ice=MS.rk=0;MS.ur=0;MS.fr=1;MS.ua=MS.uc=0;
-  if(URB&&Lv){const u=x/(W*C),v=z/(H*C);if(u>=0&&v>=0&&u<1&&v<1){const j=((v*URB.h|0)*URB.w+(u*URB.w|0))*4,a=URB.d[j]/255,c=(URB.d[j+1]+URB.d[j+2])/255;MS.ur=Math.min(1,a+c);MS.fr=1+0.8*a-0.3*c;MS.ua=a;MS.uc=c;}}   // Asphalt00 : friction 1,8 ; Concrete00/01 : 0,7 (Material_Configs d'origine)
-  const M=MATS;if(!M){const q=snowAt(x,z);if(q){MS.ice=q[0];MS.pw=q[1];}return MS;}const u=x/M.span[0],v=z/M.span[1];if(u<0||v<0||u>=1||v>=1)return MS;
+  if(URB&&Lv){const u=(x+GO[0])/(W*C),v=(z+GO[1])/(H*C);if(u>=0&&v>=0&&u<1&&v<1){const j=((v*URB.h|0)*URB.w+(u*URB.w|0))*4,a=URB.d[j]/255,c=(URB.d[j+1]+URB.d[j+2])/255;MS.ur=Math.min(1,a+c);MS.fr=1+0.8*a-0.3*c;MS.ua=a;MS.uc=c;}}   // Asphalt00 : friction 1,8 ; Concrete00/01 : 0,7 (Material_Configs d'origine)
+  const M=MATS;if(!M){const q=snowAt(x,z);if(q){MS.ice=q[0];MS.pw=q[1];}return MS;}const u=(x+GO[0])/M.span[0],v=(z+GO[1])/M.span[1];if(u<0||v<0||u>=1||v>=1)return MS;
   const g=(o,c)=>o.d[((v*o.h|0)*o.w+(u*o.w|0))*4+c]/255,pm=g(M.mk,0);if(pm<0.5)return MS;
   MS.rk=g(M.sp,0);MS.ice=g(M.sp,1);MS.pw=M.pw?g(M.pw,0):0;return MS;}
 /* trace dans la neige (SNOW_EFFECT/board_trail_config.txt : largeur 1,8, 25 polygones, duree 5 s, decalage 0,05 ; snowmark.tga = bande avec bourrelets lateraux) */
@@ -1004,8 +1007,12 @@ function step(dt){
     for(const o of l){const dx=S.p.x-o.x,dz=S.p.z-o.z,R=o.r+0.2,d2=dx*dx+dz*dz;if(d2<R*R&&S.p.y-g2<o.r+2){
       // impact : seul un choc franc (de face, vitesse notable) arrete le surfeur ; un frottement lateral le devie en le ralentissant
       const d=Math.sqrt(d2)||1e-3,nx=dx/d,nz=dz/d,vin=-(S.v.x*nx+S.v.z*nz),sp=Math.hypot(S.v.x,S.v.z);
-      if(S.grounded&&sp>PX.collisionVitesse&&vin>PX.collisionPart*sp){HIT=[o.x|0,o.z|0,+o.r.toFixed(1),o.cls||'?'];crash("Collision !",true);return;}
-      S.p.x=o.x+nx*R;S.p.z=o.z+nz*R;if(vin>0){S.v.x+=nx*vin;S.v.z+=nz*vin;S.v.multiplyScalar(1-PX.collisionRalenti*vin/Math.max(sp,1));}}}}
+      const ny=RG&&o.cls!=="Fence"?(o.ny||0):0,ch=Math.sqrt(1-ny*ny);   // face inclinee (rocher) : la normale de contact a une composante verticale, le choc est amorti et le surfeur monte la face
+      if(S.grounded&&sp>PX.collisionVitesse&&vin*ch>PX.collisionPart*sp&&ny<PX.rampeNy){HIT=[o.x|0,o.z|0,+o.r.toFixed(1),o.cls||'?'];crash("Collision !",true);return;}
+      S.p.x=o.x+nx*R;S.p.z=o.z+nz*R;
+      if(ny>PX.rampeMini&&vin>0.5){const N3x=nx*ch,N3z=nz*ch,vn3=-(S.v.x*N3x+S.v.y*ny+S.v.z*N3z);   // collision legere : la vitesse est reflechie sur la normale 3D, sans rebond (comme le solveur de contact de la DLL) : ca decolle
+        if(vn3>0){S.v.x+=N3x*vn3;S.v.y+=ny*vn3*0.7;S.v.z+=N3z*vn3;if(S.v.y>1)S.grounded=false;}}
+      else if(vin>0){S.v.x+=nx*vin;S.v.z+=nz*vin;S.v.multiplyScalar(1-PX.collisionRalenti*vin/Math.max(sp,1));}}}}
   if(PIPE){let bi=-1,bd=1e9;for(let i=0;i<PIPE.length;i++){const q=PIPE[i],d=(S.p.x-q[0])**2+(S.p.z-q[1])**2;if(d<bd){bd=d;bi=i;}}
     if(bi>=0&&bd<2500){const q=PIPE[bi],lat=(S.p.x-q[0])*q[2]+(S.p.z-q[1])*q[3],hi=q[4],lo=q[5];
       if(hi===hi&&lo===lo&&lo<0&&hi>0&&hi-lo>8&&hi-lo<40){   // les deux ledges ont ete trouves
@@ -1768,7 +1775,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={setTKH(v){TKH=v;},step,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={get grid(){return grid;},setTKH(v){TKH=v;},step,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
