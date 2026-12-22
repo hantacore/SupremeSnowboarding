@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v138 (2026-12-23)
+- Rendu moins facette des objets : deux options dans l'adresse. `?smooth=80` (angle en degres, 55 par defaut) : les normales des faces voisines sont moyennees jusqu'a cet angle, donc les rochers et sapins s'arrondissent. `?csmooth=1` : les couleurs de faces sont aussi moyennees aux sommets partages (interpolation facon Gouraud). `?flat=1` reste l'ancien aspect facette. Rien ne change par defaut.
+
 ## v137 (2026-12-23)
 - Etat "en l'air" fidele a la DLL : le saut / la reception ne se declenchent que si le surfeur est sans contact et a plus de 3 m du sol (corps = planche + 1,1 m, soit ~1,9 m de planche), ou, pour un saut volontaire, a plus de 0,3 m. Les petites bosses a pleine vitesse (accroupi ou non) ne jouent plus l'animation de saut ni de reception et ne font plus les verifications d'atterrissage.
 - Chocs contre les obstacles (seuils de la DLL) : chute seulement si la vitesse normale de choc depasse ~10 m/s (avant : 5 m/s de vitesse horizontale et 62 % de face) ; entre 2,5 et 10 m/s le surfeur titube (clips tumble_front/back/left/right, une fois) ; en dessous, simple ralentissement.

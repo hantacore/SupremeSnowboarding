@@ -417,16 +417,21 @@ function make(THREE,key,boardKey){
    normale par face (aspect facette). On moyenne les normales des faces qui partagent un meme sommet d'origine, sauf si l'angle entre
    les deux faces depasse ~55 deg (aretes vives : toits, caisses, rochers anguleux). ?flat=1 dans l'adresse : ancien aspect facette. */
 function smoothNormals(g,idx,n,nvert){
+  const CA=g.attributes.color?g.attributes.color.array:null,C0=CA&&SB.propColorSmooth?CA.slice():null;
   const P=g.attributes.position.array,N=g.attributes.normal.array,fn=new Float32Array(n*3),lists=new Array(nvert);
   for(let f=0;f<n;f++){const a=f*9,ux=P[a+3]-P[a],uy=P[a+4]-P[a+1],uz=P[a+5]-P[a+2],vx=P[a+6]-P[a],vy=P[a+7]-P[a+1],vz=P[a+8]-P[a+2];
     // normale non normalisee = pondération par l'aire
     fn[f*3]=uy*vz-uz*vy;fn[f*3+1]=uz*vx-ux*vz;fn[f*3+2]=ux*vy-uy*vx;
     for(let k=0;k<3;k++){const v=idx[f*3+k];(lists[v]||(lists[v]=[])).push(f);}}
-  const cosT=Math.cos(55*Math.PI/180);
+  const cosT=Math.cos((SB.propAngle||55)*Math.PI/180);
   for(let f=0;f<n;f++){let lx=fn[f*3],ly=fn[f*3+1],lz=fn[f*3+2];const ll=Math.hypot(lx,ly,lz)||1;lx/=ll;ly/=ll;lz/=ll;
     for(let k=0;k<3;k++){let sx=0,sy=0,sz=0;for(const h of lists[idx[f*3+k]]){const hx=fn[h*3],hy=fn[h*3+1],hz=fn[h*3+2],hl=Math.hypot(hx,hy,hz)||1;
         if((hx*lx+hy*ly+hz*lz)/hl>=cosT){sx+=hx;sy+=hy;sz+=hz;}}
-      const l=Math.hypot(sx,sy,sz)||1;N[f*9+k*3]=sx/l;N[f*9+k*3+1]=sy/l;N[f*9+k*3+2]=sz/l;}}
+      const l=Math.hypot(sx,sy,sz)||1;N[f*9+k*3]=sx/l;N[f*9+k*3+1]=sy/l;N[f*9+k*3+2]=sz/l;
+      if(C0){let cr=0,cg=0,cb=0,w=0;for(const h of lists[idx[f*3+k]]){const hx=fn[h*3],hy=fn[h*3+1],hz=fn[h*3+2],hl=Math.hypot(hx,hy,hz)||1;
+          if((hx*lx+hy*ly+hz*lz)/hl>=cosT){cr+=C0[h*9];cg+=C0[h*9+1];cb+=C0[h*9+2];w++;}}
+        if(w){CA[f*9+k*3]=cr/w;CA[f*9+k*3+1]=cg/w;CA[f*9+k*3+2]=cb/w;}}}}   /* ?csmooth=1 : couleurs de faces moyennees aux sommets partages (Gouraud) */
+  if(C0)g.attributes.color.needsUpdate=true;
   g.attributes.normal.needsUpdate=true;
 }
 /* decor : classe -> geometrie (non indexee, couleurs par face) */

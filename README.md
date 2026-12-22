@@ -10,7 +10,7 @@ Le dépôt contient des données dérivées des fichiers du jeu (Housemarque, 19
 
 Double-clic sur `web/index.html`, dans Chrome, Edge ou Firefox récent. Aucun serveur, aucune installation : tout se charge depuis les fichiers du dossier (les niveaux sont lus dans `levels/<id>/level.js`).
 
-Options à ajouter à l'adresse : `?touch=1` (interface tactile, activée d'office sur mobile), `?sub=1|2|4` (finesse du maillage du terrain, 2 par défaut), `?micro=0|2` (micro-relief du terrain), `?decor=0|2` (densité du décor).
+Options à ajouter à l'adresse : `?touch=1` (interface tactile, activée d'office sur mobile), `?sub=1|2|4` (finesse du maillage du terrain, 2 par défaut), `?micro=0|2` (micro-relief du terrain), `?decor=0|2` (densité du décor), `?smooth=80` et `?csmooth=1` (objets moins facettés : angle de lissage des normales, couleurs lissées aux sommets).
 
 ### Commandes
 - Clavier : flèches ou Q/D pour tourner, haut/Z pour pousser (à l'arrêt : impulsion de départ à 30 km/h), bas/S pour se tasser, Maj pour freiner (bas + direction = dérapage freinant progressif), Espace pour sauter (maintenir puis relâcher).
