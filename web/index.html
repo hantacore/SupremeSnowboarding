@@ -903,7 +903,7 @@ function step(dt){
     f.set(Math.sin(S.yaw),0,Math.cos(S.yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();lat.crossVectors(n,hd);
     S.sqf=(tuck&&!brake&&S.v.length()>P.squatSpeed)?1:0;   /* FUN_10095f40 : l'indicateur d'accroupi (this+0x38) est recalcule a chaque pas : bouton accroupi tenu, pas de frein, vitesse > squat_speed_limit (12 m/s) ; il agit sans lissage sur la traînee fluide et la direction */
     if(RG)S.v.y-=P.g*dt;else S.v.addScaledVector(tmp.set(0,-P.g,0).addScaledVector(n,P.g*n.y),dt);   /* PHYS : gravite complete, la vitesse qui s'eloigne de la surface (cassure convexe) n'est plus recollee */
-    let vn=S.v.dot(n);if(vn<0)S.v.addScaledVector(n,-vn);
+    let vn=S.v.dot(n);if(vn<0&&!RG)S.v.addScaledVector(n,-vn);   /* PHYS : la vitesse normale est retiree par le contact a 4 points, plus ici */
     {const mt=matAt(S.p.x,S.p.z);S.pwd+=(mt.pw-S.pwd)*Math.min(1,dt*4);S.pdp=clamp((S.pwd-0.35)/0.45,0,1);S.icd+=(mt.ice-S.icd)*Math.min(1,dt*4);S.urd+=(mt.ur-S.urd)*Math.min(1,dt*4);S.frm+=(mt.fr-S.frm)*Math.min(1,dt*4);
     if(RG){const wr=clamp(mt.rk,0,1),wi=clamp(mt.ice,0,1-wr),wp=clamp(mt.pw,0,1-wr-wi),wa=clamp(mt.ua,0,1-wr-wi-wp),wc=clamp(mt.uc,0,1-wr-wi-wp-wa),ws=1-wr-wi-wp-wa-wc;   /* facteurs d'origine (MATERIAL_CONFIGS) melanges par poids, sans lissage : friction / fluide */
       S.mF=ws*PM.neige[0]+wp*PM.poudreuse[0]+wi*PM.glace[0]+wr*PM.roche[0]+wa*PM.asphalte[0]+wc*PM.beton[0];S.mFl=ws*PM.neige[1]+wp*PM.poudreuse[1]+wi*PM.glace[1]+wr*PM.roche[1]+wa*PM.asphalte[1]+wc*PM.beton[1];S.mD=ws*PM.neige[2]+wp*PM.poudreuse[2]+wi*PM.glace[2]+wr*PM.roche[2]+wa*PM.asphalte[2]+wc*PM.beton[2];const q=frAt(S.p.x,S.p.z);S.mPf=wr;if(q){S.mF=q[0];S.mFl=q[1];S.mD=q[2];S.mPf=q[3];}
@@ -924,7 +924,7 @@ function step(dt){
     if(WK.req&&S.grounded&&sp>1e-3)S.v.multiplyScalar(Math.max(0,1-9*dt));   /* demande de dechaussage : freinage fort (la pente ne doit pas empecher l'arret) */
     const vf=S.v.dot(hd),vl=S.v.dot(lat),grip=RG?Math.max(PR.gripMini,((isPipeLv()?PR.gripCarrePipe:PR.gripCarre)*Math.sin(Math.abs(S.cant||0))+(isPipeLv()?PR.gripPlanchePipe:PR.gripPlanche))*rgCurve(sp)*PR.gripEchelle*(S.mD==null?1:S.mD)+(brake?PR.gripFrein:0)):Math.max(PC.gripMini,((brake?PC.gripFrein:PC.gripBase)+PC.gripDirection*Math.abs(S.steer)+PC.gripAccroupi*S.tuck*Math.abs(S.steer)-PC.gripBas*S.dwn*Math.abs(S.steer))*(1-PC.gripGlace*S.icd)),vl2=vl*Math.exp(-grip*dt),lost=Math.abs(vl)-Math.abs(vl2),vf2=vf+Math.sign(vf||1)*lost*PB.glissement*(1-0.95*S.dwn*Math.abs(S.steer)*clamp(S.hold/0.7,0,1)*0.6);
     S.skid+=((sp>2?clamp(Math.abs(vl)/6,0,1):0)-S.skid)*Math.min(1,dt*6);
-    S.v.copy(n).multiplyScalar(Math.max(0,S.v.dot(n))).addScaledVector(hd,vf2).addScaledVector(lat,vl2);
+    {const vn0=RG?S.v.dot(n):1;S.v.copy(n).multiplyScalar(vn0).addScaledVector(hd,vf2).addScaledVector(lat,vl2);}   /* correctif v136 : la composante normale etait lue apres la copie de n (donc toujours 1 m/s) ; le mode PHYS garde maintenant la vraie vitesse normale */
     sp=S.v.length();if(RG){{const kk=clamp(S.steer*(1-(1-P.squatCtl)*S.sqf),-1,1)*PR.inclinaisonCible,ct=Math.sign(kk)*Math.atan2(Math.abs(kk),1-Math.abs(kk));S.cant=(S.cant||0)+(ct-(S.cant||0))*(1-Math.pow(PR.inclinaisonLissage,dt/PR.pas));}   /* inclinaison dynamique : cible normalize(-lat*(1-k)+haut*k), k=0,65*steer, lissage 0,995/0,005 par 10 ms (FUN_1009d760) */
     const f=Math.pow(PR.amortCouple,dt/PR.pas),se=S.steer*(1-(1-P.squatCtl)*S.sqf)*(S.charge>0?0.3:1),tg=P.mass*PR.virage*PR.echelleDirection*se*rgCurve(sp);S.rgL=(S.rgL||0)*f;S.rgA=(S.rgA||0)*f;const im=tg-S.rgA;S.rgL+=im;S.rgA+=im;S.yaw-=(S.rgL/(P.mass/12))*dt;}   /* couple de direction de la DLL : accumulateur lisse x0,95 par 0,01 s, moment cinetique amorti x0,95, inertie = masse/12 */
     else{S.rgL=S.rgA=0;S.yaw-=S.steer*(PC.virage/(1+sp/PC.virageVitesse))*(1-(1-P.squatCtl)*S.tuck+0.5*S.dwn*Math.min(1,0.3+sp/9))*(S.charge>0?0.3:1)*dt;}
@@ -1030,7 +1030,7 @@ function step(dt){
 function boardContact(dt,n){const CR=PR.contactTol,sy=Math.sin(S.yaw),cy=Math.cos(S.yaw),LN=PR.planchePointes,LT=PR.plancheCarres,yc=S.p.y-CR,
   X=[S.p.x+sy*LN,S.p.x-sy*LN,S.p.x+cy*LT,S.p.x-cy*LT],Z=[S.p.z+cy*LN,S.p.z-cy*LN,S.p.z-sy*LT,S.p.z+sy*LT];let any=false,sum=0;
   const vn=S.v.dot(n);
-  for(let i=0;i<4;i++){let pen=height(X[i],Z[i])-yc;if(pen<=0)continue;any=true;if(pen>PR.penMax)pen=PR.penMax;
+  for(let i=0;i<4;i++){let pen=height(X[i],Z[i])-(yc-(n.x*(X[i]-S.p.x)+n.z*(Z[i]-S.p.z))/Math.max(0.3,n.y));   /* la planche est inclinee comme le terrain (orientation de la DLL ajustee sur les 4 points) : sans cela le point amont s'enfoncait de 0,5 m x pente et pousse le surfeur en l'air */if(pen<=0)continue;any=true;if(pen>PR.penMax)pen=PR.penMax;
     if(pen<=CR){if(vn<0)sum+=-vn*pen*PR.contactRaideur*dt;}else sum+=pen-CR;}
   return any?sum*0.25:-1;}
 function boardGround(x,z,yaw){const sx=Math.sin(yaw),cz=Math.cos(yaw),c=height(x,z),LN=PR.planchePointes,LT=PR.plancheCarres,

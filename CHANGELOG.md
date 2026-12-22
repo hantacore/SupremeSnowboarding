@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v136 (2026-12-23)
+- Correctif majeur des rebonds : au sol, la vitesse etait reconstruite dans le repere (normale, cap, lateral) avec une composante normale lue apres la copie de la normale, donc toujours egale a 1 m/s vers le haut. Le surfeur etait donc propulse hors du sol a chaque pas, meme sur une pente reguliere. En mode PHYS la vraie vitesse normale est conservee et c'est le contact a 4 points qui la retire. Mesure sur trois niveaux : de 10 a 18 decollages par 8 s avant, 0 a 2 apres (decollages reels sur les cretes).
+- Contact : la planche est inclinee comme le terrain pour tester les 4 points (sans cela le point amont s'enfoncait de 0,5 m x pente).
+- Le mode hors PHYS garde son comportement d'origine (composante normale a 1 m/s).
+
 ## v135 (2026-12-22)
 - Fondu des jambes de la DLL : poids = rampe lineaire de la hauteur du corps au-dessus du terrain (1,1 m + hauteur de la planche) entre fall_air_blend_start_height (1 m, poids 0) et fall_air_blend_end_height (3 m, poids 1), lisse de 0,1 par pas de 10 ms. Il melange la pose de virage au sol avec la pose jambes tendues (on_air) : quand la planche monte (bosse, petit saut) les jambes s'allongent. La suspension visuelle de la v133 est conservee en plus.
 - Reglages : `fonduHMin`, `fonduHMax`, `fonduGain` dans physique.js.
