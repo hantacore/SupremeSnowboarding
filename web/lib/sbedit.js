@@ -81,7 +81,7 @@ function render(){
     <div class="k">Pinceau rond, bords estompés. Clic gauche maintenu : peindre. + / − : lever / baisser, L : lisser. Molette : taille (Maj : force). Ctrl+Z annule le dernier trait.</div>`;
   } else {
   h+=`<h4>Sélection</h4>`;
-  if(o)h+=`<div class="sel"><b>${o[0]}</b><br><span class="k">x ${f1(o[1])}  z ${f1(o[3])}  altitude ${(o[6]>=0?"+":"")+f1(o[6]||0)} m  échelle ${(+o[4]||1).toFixed(2)}${o[7]?"":"  rot "+Math.round(((o[5]%(2*Math.PI))+2*Math.PI)%(2*Math.PI)*180/Math.PI)+"°"}</span></div>
+  if(o)h+=`<div class="sel"><b>${o[0]}</b><br><span class="k">x ${f1(o[1])}  z ${f1(o[3])}  altitude ${(DY(o)>=0?"+":"")+f1(DY(o))} m  échelle ${(+o[4]||1).toFixed(2)}${o[7]?"":"  rot "+Math.round(((o[5]%(2*Math.PI))+2*Math.PI)%(2*Math.PI)*180/Math.PI)+"°"}</span></div>
    <div class="row"><button data-a="grab">Déplacer (G)</button><button data-a="dup">Dupliquer (↵)</button><button data-a="del" class="warn">Supprimer</button></div>
    <div class="row"><button data-a="rotm">⟲</button><button data-a="rotp">⟳</button><button data-a="sm">Taille −</button><button data-a="sp">Taille +</button></div>
    <div class="row"><button data-a="rxm" title="incliner autour de l'axe X">Axe X ⟲</button><button data-a="rxp">Axe X ⟳</button><button data-a="rzm" title="incliner autour de l'axe Z">Axe Z ⟲</button><button data-a="rzp">Axe Z ⟳</button></div>
@@ -180,7 +180,8 @@ const ROCKRE=/^(Rock_[0-9]|Boulder|Rock_Wall)/;
 function noSlope(o,v){modify(o,"tilt",o=>{const e=(o[9]||[0,0,0]).slice();e[2]=v?(ROCKRE.test(o[0])?1:2):0;o[9]=e;if(o[7]===undefined)o[7]=0;if(o[8]===undefined)o[8]=null;});}
 function rotate(o,dr){modify(o,"rot",o=>{if(o[7]){const q=new TH.Quaternion(o[7][0],o[7][1],o[7][2],o[7][3]);q.premultiply(new TH.Quaternion().setFromAxisAngle(new TH.Vector3(0,1,0),dr));o[7]=[q.x,q.y,q.z,q.w];}else o[5]=(o[5]||0)+dr;});}
 const STEP=ev=>ev&&ev.shiftKey?2:0.25;
-function lift(o,d,abs){modify(o,"alt",o=>{o[6]=abs?0:Math.round(((o[6]||0)+d)*100)/100;});}
+const DY=o=>SB.dyOf?SB.dyOf(o,SB.edClass?SB.edClass(o):o[0]):(o[6]||0);
+function lift(o,d,abs){modify(o,"alt",o=>{o[6]=abs?0:Math.round((DY(o)+d)*100)/100;});}
 function scale(o,f){modify(o,"sc",o=>{o[4]=Math.max(0.05,(o[4]||1)*f);});}
 function startGrab(o,isNew){if(!o)return;if(o._g){return;}grab={o,before:snap(o),isNew:!!isNew};select(o);bar("Cliquer pour poser — molette : tourner — clic droit ou Échap : annuler");}
 function endGrab(ok){if(!grab)return;const g=grab;grab=null;
@@ -190,7 +191,7 @@ function endGrab(ok){if(!grab)return;const g=grab;grab=null;
   bar("");render();}
 /* changement d'objet pendant la pose : l'objet en cours est remplace par un de la nouvelle classe (meme position / rotation) */
 function swapGrab(){if(!grab||!grab.isNew)return;const old=grab.o,name=E.cat||"Tree";if(old[0]===name||!A.obj.has(name))return;const o=[name,old[1],old[2],old[3],old[4],old[5],old[6]];A.obj.remove(old);listDel(old);listAdd(o);A.obj.add(o);grab={o,before:snap(o),isNew:true};select(o);}
-function newObject(series){const name=E.cat||"Tree",o=[name,pos.x,0,pos.z,1,Math.random()*6.283,0];const h=terrainHit();if(h){o[1]=h.x;o[3]=h.z;}
+function newObject(series){const name=E.cat||"Tree",o=[name,pos.x,0,pos.z,1,Math.random()*6.283,null];const h=terrainHit();if(h){o[1]=h.x;o[3]=h.z;}
   if(!A.obj.has(name)){A.toast("Modèle indisponible : "+name,1600);return;}listAdd(o);A.obj.add(o);E.series=!!series;startGrab(o,true);}
 function dupObj(){if(!sel)return;if(sel._g){return;}const o=sel.slice(0,Math.max(7,sel.length));if(o[7])o[7]=o[7].slice();listAdd(o);A.obj.add(o);E.series=false;startGrab(o,true);}
 function reseat(x0,z0,x1,z1){const p=2*A.ter.C+2;for(const o of A.L.objects)if(o[1]>=x0-p&&o[1]<=x1+p&&o[3]>=z0-p&&o[3]<=z1+p)A.obj.update(o);}
