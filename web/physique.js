@@ -113,6 +113,7 @@ window.SB_PHYS = {
     planchePointes: 0.55,       // [DLL] demi-longueur entre nez et talon (points de contact), m
     plancheCarres: 0.42,        // [DLL] demi-largeur entre carres, m
     contactTol: 0.1, penMax: 0.2, contactRaideur: 10, airPas: 12,
+    corpsHauteur: 1.1, airHautSaut: 0.3,   // DLL : start_height ; saut volontaire = corps a 1,4 m du sol
     fonduHMin: 1, fonduHMax: 3, fonduGain: 1,   // DLL : rampe de fondu des jambes (fall_air_blend_start/end_height)
     toleranceDecollage: 0.3,    // [reglage] hauteur (m) au-dessus du sol a partir de laquelle on est en l'air ; la DLL utilise 0,1 mais notre terrain est plus bosselé
     suspGain: 1,                // [reglage] amplitude de la suspension visuelle des jambes (0 = aucune)
@@ -207,6 +208,7 @@ window.SB_PHYS = {
     collisionVitesse: 5,        // [reglage] vitesse (m/s) a partir de laquelle un choc de face est une chute
     collisionPart: 0.62,        // [reglage] part de la vitesse dirigee contre l'obstacle au-dela de laquelle c'est un choc de face
     rocheVitesse: 8,            // [config] rock_fall_speed_limit : au-dela de cette vitesse (m/s), rouler sur un materiau player_fall (roche) fait tomber
+    chocChuteVn: 10.1, chocTitubeVn: 2.5, titubeDuree: 1.3,   // [DLL] vitesse normale de choc : chute (impulsion 1,1 x (v+0,5) x 60 > 700) / titube (> 200)
     rampeMini: 0.35,            // [reglage] composante verticale mini (0..1) de la normale d'une face de rocher pour la traiter en tremplin
     rampeNy: 0.75,              // [reglage] au-dela, la face est une rampe : jamais de chute par choc de face
     collisionRalenti: 0.25,     // [reglage] ralentissement en frottant lateralement un obstacle

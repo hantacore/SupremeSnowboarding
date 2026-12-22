@@ -827,7 +827,7 @@ function respawn(){const i=Math.min(pidx+1,path.length-2);place(path[i][0],path[
 let toastT=0;
 function toast(m,ms=1600){const e=$("msg");e.textContent=m;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),ms);}
 const fmt=t=>Math.floor(t/60)+":"+(t%60).toFixed(1).padStart(4,"0");
-function crash(why,stop){if(S.fall>0)return;LOG.push([+S.t.toFixed(1),why,S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),HIT]);HIT=null;S.fall=P.fallWait;S.grounded=true;S.jumped=false;S.rb=false;S.charge=0;S.gH=S.gV=0;if(stop)S.v.set(0,0,0);else S.v.multiplyScalar(0.55);toast(why);sfx("crash");rumble(.9,.6,350);}
+function crash(why,stop){if(S.fall>0)return;S.tumb=0;LOG.push([+S.t.toFixed(1),why,S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),HIT]);HIT=null;S.fall=P.fallWait;S.grounded=true;S.jumped=false;S.rb=false;S.charge=0;S.gH=S.gV=0;if(stop)S.v.set(0,0,0);else S.v.multiplyScalar(0.55);toast(why);sfx("crash");rumble(.9,.6,350);}
 
 /* ================= a pied : on dechausse (planche sous le bras), on marche en vue TPS, on rechausse. Le chrono est en pause. Aucun clip d'origine : poses generees par le rider (R.puppet) ================= */
 const WK={rb:0,req:false,reqT:0,st:0,t:0,tau:0,mix:0,ph:0,amp:0,v:0,cb:0,key:null};   /* st : 0 chausse, 1 dechausse (sequence), 2 a pied, 3 rechausse (sequence) */
@@ -987,7 +987,7 @@ function step(dt){
   const g2=RG?boardGround(S.p.x,S.p.z,S.yaw):height(S.p.x,S.p.z);   // PHYS : la planche est rigide (1,1 m x 0,84 m) : elle enjambe les creux et les petites bosses au lieu de suivre le sol sous le seul centre
   let CONT=false,CPUSH=0;if(RG){normal(S.p.x,S.p.z,n);CPUSH=boardContact(dt,n);CONT=CPUSH>=0;}
   if(RG?CONT:S.p.y<=g2){
-    normal(S.p.x,S.p.z,n);const vn=S.v.dot(n),wasAir=!S.grounded;
+    normal(S.p.x,S.p.z,n);const vn=S.v.dot(n),wasAir=RG?(!S.grounded&&!!S.airSt):!S.grounded;
     if(wasAir){
       const hs=Math.hypot(S.v.x,S.v.z);
       if(hs>PX.vitesseMini){const vy=Math.atan2(S.v.x,S.v.z),e=Math.abs(Math.atan2(Math.sin(S.yaw-vy),Math.cos(S.yaw-vy)));if(e>PX.atterrissageAngle&&Math.abs(e-Math.PI)>0.75){
@@ -1003,6 +1003,7 @@ function step(dt){
   }else if(S.grounded&&(RG?(S.air=(S.air||0)+1)>PR.airPas:((S.p.y>g2+0.3&&S.v.dot(n)>0.3)||(S.p.y>g2+0.02&&S.v.lengthSq()>16&&(()=>{const la=0.12,qx=S.p.x+S.v.x*la,qz=S.p.z+S.v.z*la;return S.p.y+S.v.y*la-0.5*P.g*la*la-height(qx,qz)>TKM;})())))){TKO.push([+S.t.toFixed(2),S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),+(S.p.y-g2).toFixed(2),+S.v.dot(n).toFixed(2)]);S.grounded=false;S.gl=[];S.curG=null;S.trk=null;S.lastTrk=null;S.grab=0;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;}   // decollage involontaire : pas d'impulsion, donc pas de grab ; jauges de preparation conservees
   else if(S.grounded){if(RG){S.leg=S.p.y-g2;}else S.p.y=g2;}
   S.g2p=g2;
+  {const hh=S.p.y-height(S.p.x,S.p.z);if(S.grounded)S.airSt=false;else if(S.airSt||hh>(S.jumped?PR.airHautSaut:P.airHaut-PR.corpsHauteur))S.airSt=true;if(S.tumbCd>0)S.tumbCd-=dt;}   /* DLL (etat 1 -> 7) : sans contact ET corps a plus de on_air_height_limit (3 m) du sol (saut volontaire : 1,4 m) ; sinon petites bosses = pas d'animation de saut ni de reception */
   trailAdd(dt);
   const cx=Math.floor(S.p.x/CELL),cz=Math.floor(S.p.z/CELL);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=grid.get((cx+a)+","+(cz+b));if(!l)continue;
@@ -1010,7 +1011,8 @@ function step(dt){
       // impact : seul un choc franc (de face, vitesse notable) arrete le surfeur ; un frottement lateral le devie en le ralentissant
       const d=Math.sqrt(d2)||1e-3,nx=dx/d,nz=dz/d,vin=-(S.v.x*nx+S.v.z*nz),sp=Math.hypot(S.v.x,S.v.z);
       const ny=RG&&o.cls!=="Fence"?(o.ny||0):0,ch=Math.sqrt(1-ny*ny);   // face inclinee (rocher) : la normale de contact a une composante verticale, le choc est amorti et le surfeur monte la face
-      if(S.grounded&&sp>PX.collisionVitesse&&vin*ch>PX.collisionPart*sp&&ny<PX.rampeNy){HIT=[o.x|0,o.z|0,+o.r.toFixed(1),o.cls||'?'];crash("Collision !",true);return;}
+      const vn3=vin*ch-S.v.y*ny;if(RG&&ny<PX.rampeNy&&vn3>PX.chocTitubeVn&&vn3<=PX.chocChuteVn&&S.fall<=0&&!S.tumb&&(S.tumbCd||0)<=0){S.tumb=1;S.tumbT=0;S.tumbCd=2;S.tumbDir=Math.abs(nx*Math.cos(S.yaw)-nz*Math.sin(S.yaw))<Math.abs(nx*Math.sin(S.yaw)+nz*Math.cos(S.yaw))?((nx*Math.sin(S.yaw)+nz*Math.cos(S.yaw))>0?1:0):((nx*Math.cos(S.yaw)-nz*Math.sin(S.yaw))>0?2:3);}   /* DLL (FUN_10096f60) : impulsion = 1,1 x (vitesse normale + 0,5) x 60 ; entre tumble_impulse_limit (200) et fall_impulse_limit (700) : le surfeur titube (clip tumble_*), au-dela : chute */
+      if(RG?(ny<PX.rampeNy&&vn3>PX.chocChuteVn):(S.grounded&&sp>PX.collisionVitesse&&vin*ch>PX.collisionPart*sp&&ny<PX.rampeNy)){HIT=[o.x|0,o.z|0,+o.r.toFixed(1),o.cls||'?'];crash("Collision !",true);return;}
       S.p.x=o.x+nx*R;S.p.z=o.z+nz*R;
       if(ny>PX.rampeMini&&vin>0.5){const N3x=nx*ch,N3z=nz*ch,vn3=-(S.v.x*N3x+S.v.y*ny+S.v.z*N3z);   // collision legere : la vitesse est reflechie sur la normale 3D, sans rebond (comme le solveur de contact de la DLL) : ca decolle
         if(vn3>0){S.v.x+=N3x*vn3;S.v.y+=ny*vn3*0.7;S.v.z+=N3z*vn3;if(S.v.y>1)S.grounded=false;}}
@@ -1171,7 +1173,7 @@ function trickFor(){
 }
 function animReset(){AN.sw=0;AN.swv=0;AN.swT=9;AN.grabbing=false;AN.key="";AN.prev=null;AN.last=null;AN.k=1;AN.a=0;AN.dn=0;AN.sk=0;AN.wasAir=false;AN.lt=9;AN.trk=null;AN.ft=0;AN.stT=9;AN.st=-1;AN.stLock=false;}
 function animRider(dt){
-  const A=AN,air=!S.grounded&&S.fall<=0,fall=S.fall>0,sp=S.v.length();
+  const A=AN,air=(RG?!!S.airSt&&!S.grounded:!S.grounded)&&S.fall<=0,fall=S.fall>0,sp=S.v.length();
   if(air&&!A.wasAir){A.airT=0;A.pushed=S.v.y>1.5;A.fl=0;A.flk=0;}
   if(air)A.airT+=dt;
   if(A.wasAir&&S.grounded&&!fall)A.lt=0;
@@ -1196,6 +1198,9 @@ function animRider(dt){
     {const g=R.rag.x,vx=(g[0]-R.rag.xp[0])*60,vy=(g[1]-R.rag.xp[1])*60,vz=(g[2]-R.rag.xp[2])*60; // le joueur (camera, respawn) suit le bassin du ragdoll
      S.p.x=g[0];S.p.z=g[2];S.p.y=g[1];S.v.set(vx,vy,vz);rider.position.copy(S.p);rider.updateMatrixWorld(true);}
     R.rag.apply();return;
+  }else if(S.tumb&&R.clip("tumble_"+["front","back","left","right"][S.tumbDir|0])){   // titube : clip tumble_* (retablissement d'equilibre), joue une fois
+    const nm="tumble_"+["front","back","left","right"][S.tumbDir|0],c=R.clip(nm);S.tumbT+=dt;
+    if(S.tumbT>=c.dur||S.airSt)S.tumb=0;key="tumb";layers=[{c:nm,t:Math.min(S.tumbT,c.dur*0.999),w:1}];rate=8;
   }else if(air){
     if(S.trk){const id=S.trk,c=R.clip(id)||R.clip("trick7");if(A.trk!==id){const had=A.trk&&A.grabbing;A.trk=id;A.gt=had?c.bp*c.dur:0;}A.grabbing=true;A.gt=Math.min(A.gt+dt,c.bp*c.dur);}
     else if(A.grabbing){A.grabbing=false;}

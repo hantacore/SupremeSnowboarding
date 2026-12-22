@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v137 (2026-12-23)
+- Etat "en l'air" fidele a la DLL : le saut / la reception ne se declenchent que si le surfeur est sans contact et a plus de 3 m du sol (corps = planche + 1,1 m, soit ~1,9 m de planche), ou, pour un saut volontaire, a plus de 0,3 m. Les petites bosses a pleine vitesse (accroupi ou non) ne jouent plus l'animation de saut ni de reception et ne font plus les verifications d'atterrissage.
+- Chocs contre les obstacles (seuils de la DLL) : chute seulement si la vitesse normale de choc depasse ~10 m/s (avant : 5 m/s de vitesse horizontale et 62 % de face) ; entre 2,5 et 10 m/s le surfeur titube (clips tumble_front/back/left/right, une fois) ; en dessous, simple ralentissement.
+- Chute sur roche : verifie, c'est bien a haute vitesse (> 8 m/s) sur un materiau roche (poids > 0,8), comme deja implemente. Documente en 9.24.
+
 ## v136 (2026-12-23)
 - Correctif majeur des rebonds : au sol, la vitesse etait reconstruite dans le repere (normale, cap, lateral) avec une composante normale lue apres la copie de la normale, donc toujours egale a 1 m/s vers le haut. Le surfeur etait donc propulse hors du sol a chaque pas, meme sur une pente reguliere. En mode PHYS la vraie vitesse normale est conservee et c'est le contact a 4 points qui la retire. Mesure sur trois niveaux : de 10 a 18 decollages par 8 s avant, 0 a 2 apres (decollages reels sur les cretes).
 - Contact : la planche est inclinee comme le terrain pour tester les 4 points (sans cela le point amont s'enfoncait de 0,5 m x pente).
