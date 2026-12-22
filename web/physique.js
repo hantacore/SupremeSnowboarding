@@ -110,7 +110,12 @@ window.SB_PHYS = {
     virage: 0.16,               // [config] turning_factor : force du couple de direction
     echelleDirection: 0.7,      // [config] board_dir_scale
     amortCouple: 0.95,          // [DLL] le couple de direction est amorti de ce facteur a chaque pas de 10 ms
-    toleranceDecollage: 0.1,    // [reglage] hauteur (m) au-dessus du sol a partir de laquelle on est en l'air ; la DLL utilise 0,1 mais notre terrain est plus bosselé
+    planchePointes: 0.55,       // [DLL] demi-longueur entre nez et talon (points de contact), m
+    plancheCarres: 0.42,        // [DLL] demi-largeur entre carres, m
+    toleranceDecollage: 0.3,    // [reglage] hauteur (m) au-dessus du sol a partir de laquelle on est en l'air ; la DLL utilise 0,1 mais notre terrain est plus bosselé
+    jambeK: 600,                // [reglage] raideur des jambes (1/s2) : ressort qui ramene le centre de masse vers la planche
+    jambeC: 100,                // [reglage] amortissement des jambes (1/s), applique seulement aux petites vitesses normales (les vrais tremplins decollent)
+    jambeVmax: 2,               // [reglage] vitesse normale (m/s) au-dela de laquelle les jambes n'amortissent plus : c'est un vrai decollage
     rappelSol: 0,               // [reglage] le surfeur au-dessus du sol mais sous la tolerance est ramene vers le sol a cette vitesse (1/s)
     courbeCarre: {              // [config] amortissement de la prise de carre selon la vitesse (canting_damping_*)
       debut: 17,                //   canting_damping_start_speed : en dessous, aucun amortissement (m/s)

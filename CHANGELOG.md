@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v132 (2026-12-22)
+- Physique PHYS : le surfeur rebondissait en permanence avec la tolerance de 0,1 m (v131). Les jambes sont maintenant un ressort amorti : extension max 0,3 m (`toleranceDecollage`, reglable par `?tkh=`), raideur `jambeK`, et les petites vitesses normales (< `jambeVmax` 2 m/s) sont absorbees ; au-dela (vrai tremplin, rocher) on decolle. La planche est rigide : elle enjambe les creux (points nez/talon/carres, `planchePointes`/`plancheCarres`). Pas encore de suspension visuelle du haut du corps (voir la video de reference).
+
 ## v131 (2026-12-22)
 - Cartes de materiaux : decalage d'une demi-case corrige. Le DLL (FUN_10050b40/10050c60) lit les cartes au pixel le plus PROCHE (`ROUND(x / etendue * largeur)`, pixel j centre en x = j m), alors que nous prenions le pixel qui contient le point (centre en j + 0,5). Toutes les couches (materiaux, masque, poudreuse, urbain, friction, neige) sont decalees de (-0,5 m ; +0,5 m) en x et z du repere web, via `meta.gsh` (niveaux d'origine et convertis, `tools/set_gshift.py`). Les ombres, pistes et densites gardent leur calage. Reglage fin : `?gsh=dx,dz` (metres, s'ajoute) ; `?gsh0=1` supprime le decalage d'origine.
 - Physique (mode PHYS) : tolerance de decollage ramenee a 0,1 m (valeur du DLL) et plus aucun rappel vers le sol : le surfeur suit une trajectoire balistique et decolle sur les cretes, au lieu d'etre colle au terrain.

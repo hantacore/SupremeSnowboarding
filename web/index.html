@@ -813,7 +813,7 @@ S.Qa=new THREE.Quaternion();S.U0=new THREE.Vector3(0,1,0);S.X0=new THREE.Vector3
 const _rw=new THREE.Vector3(),_rq=new THREE.Quaternion(),_rm=new THREE.Matrix4(),_rt=new THREE.Vector3(),_rx=new THREE.Vector3(),_rQT=new THREE.Quaternion(),_rQ2=new THREE.Quaternion(),_rY=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);
 const PUSH_KICK=PB.pousseeCoup,PUSH_PERIOD=PB.pousseePeriode,PUSH_AT=PB.pousseeInstant,PUSH_FLAT=PB.pousseePlat,PUSH_MAX=PB.pousseePente;   // coup de poussee : +3,1 m/s (11 km/h), un cycle de 0,85 s ; plafond 20 km/h a plat, 50 km/h dans la pente
 const keys={},INP={run:false,steer:0,fy:0,down:0,push:false,tuck:false,brake:false,jump:false,g1:false,g2:false,g3:false};
-const LOG=[];let HIT=null;let TKM=0.5,TKH=PR.toleranceDecollage;
+const LOG=[];let HIT=null;let TKM=0.5,TKH=QP.has("tkh")?+QP.get("tkh"):PR.toleranceDecollage;   /* ?tkh=0.1..0.5 : extension max des jambes avant le decollage (m) */
 function place(x,z,yaw,speed){try{camReset();}catch(e){}
   S.p.set(x,height(x,z),z);S.yaw=yaw;S.grounded=true;S.fall=0;S.charge=0;S.spin=0;S.flip=0;S.flipV=0;S.grab=0;S.grabT=0;S.tumble=0;S.wYaw=0;S.wFlip=0;S.gH=0;S.gV=0;S.yo=0;S.bk=0;S.fkLock=false;S.sw=false;S.cl=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;S.nH=S.nV=0;S.pwd=0;S.icd=0;S.sink=0;TR.pts.length=0;TR.off=false;S.pivT=9;S.trk=null;
   normal(x,z,n);f.set(Math.sin(yaw),0,Math.cos(yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();S.v.copy(hd).multiplyScalar(speed);
@@ -984,7 +984,7 @@ function step(dt){
     if((jumpKey&&!S.charge)||S.grab)S.tuck+=(1-S.tuck)*Math.min(1,dt*8);else S.tuck*=1-Math.min(1,dt*6);
   }
   S.p.addScaledVector(S.v,dt);
-  const g2=height(S.p.x,S.p.z);
+  const g2=RG?boardGround(S.p.x,S.p.z,S.yaw):height(S.p.x,S.p.z);   // PHYS : la planche est rigide (1,1 m x 0,84 m) : elle enjambe les creux et les petites bosses au lieu de suivre le sol sous le seul centre
   if(S.p.y<=g2){
     normal(S.p.x,S.p.z,n);const vn=S.v.dot(n),wasAir=!S.grounded;
     if(wasAir){
@@ -1000,7 +1000,8 @@ function step(dt){
     }
     S.p.y=g2;if(vn<0)S.v.addScaledVector(n,-vn);S.grounded=true;S.gl=[];S.curG=null;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.grab=0;S.trk=null;S.lastTrk=null;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;
   }else if(S.grounded&&(RG?S.p.y>g2+TKH:((S.p.y>g2+0.3&&S.v.dot(n)>0.3)||(S.p.y>g2+0.02&&S.v.lengthSq()>16&&(()=>{const la=0.12,qx=S.p.x+S.v.x*la,qz=S.p.z+S.v.z*la;return S.p.y+S.v.y*la-0.5*P.g*la*la-height(qx,qz)>TKM;})())))){TKO.push([+S.t.toFixed(2),S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),+(S.p.y-g2).toFixed(2),+S.v.dot(n).toFixed(2)]);S.grounded=false;S.gl=[];S.curG=null;S.trk=null;S.lastTrk=null;S.grab=0;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;}   // decollage involontaire : pas d'impulsion, donc pas de grab ; jauges de preparation conservees
-  else if(S.grounded){if(RG)S.p.y=g2+(S.p.y-g2)*Math.exp(-PR.rappelSol*dt);else S.p.y=g2;}   /* PHYS : contact souple (tolerance 0,1 m de la DLL) au lieu du collage a la heightmap ; decollage balistique au-dela */
+  else if(S.grounded){if(RG){const e=S.p.y-g2;normal(S.p.x,S.p.z,n);{const vn=S.v.dot(n);S.v.addScaledVector(n,-PR.jambeK*e*n.y*dt-(vn>0&&vn<PR.jambeVmax?vn*Math.min(1,PR.jambeC*dt):0));}S.leg=e;}else S.p.y=g2;}   /* PHYS : les jambes sont un ressort amorti (extension max PR.toleranceDecollage) : le centre de masse lisse les bosses au lieu de rebondir, on decolle seulement si les jambes sont tendues a fond */   /* PHYS : contact souple (tolerance 0,1 m de la DLL) au lieu du collage a la heightmap ; decollage balistique au-dela */
+  S.g2p=g2;
   trailAdd(dt);
   const cx=Math.floor(S.p.x/CELL),cz=Math.floor(S.p.z/CELL);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=grid.get((cx+a)+","+(cz+b));if(!l)continue;
@@ -1025,6 +1026,9 @@ function step(dt){
     else if(B==="xmax"&&S.p.x>XMAX-e){S.p.x=XMAX-e;if(S.v.x>0)S.v.x=0;}else if(B==="xmin"&&S.p.x<e){S.p.x=e;if(S.v.x<0)S.v.x=0;}
     if(S.p.x<2||S.p.x>XMAX-2||S.p.z<2||S.p.z>ZMAX-2){respawn();toast("Hors piste");}}
 }
+function boardGround(x,z,yaw){const sx=Math.sin(yaw),cz=Math.cos(yaw),c=height(x,z),LN=PR.planchePointes,LT=PR.plancheCarres,
+  a=(height(x+sx*LN,z+cz*LN)+height(x-sx*LN,z-cz*LN))*0.5,b=(height(x+cz*LT,z-sx*LT)+height(x-cz*LT,z+sx*LT))*0.5;
+  return Math.max(c,a,b);}
 let lastProgress=0;
 
 /* ---- checkpoints : anneaux verts semi-transparents (variante souple : traverse = anneau valide ; sinon le checkpoint se valide quand meme a la progression, sans bonus) ---- */
