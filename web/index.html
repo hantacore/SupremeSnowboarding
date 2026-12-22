@@ -985,7 +985,8 @@ function step(dt){
   }
   S.p.addScaledVector(S.v,dt);
   const g2=RG?boardGround(S.p.x,S.p.z,S.yaw):height(S.p.x,S.p.z);   // PHYS : la planche est rigide (1,1 m x 0,84 m) : elle enjambe les creux et les petites bosses au lieu de suivre le sol sous le seul centre
-  if(S.p.y<=g2){
+  let CONT=false,CPUSH=0;if(RG){normal(S.p.x,S.p.z,n);CPUSH=boardContact(dt,n);CONT=CPUSH>=0;}
+  if(RG?CONT:S.p.y<=g2){
     normal(S.p.x,S.p.z,n);const vn=S.v.dot(n),wasAir=!S.grounded;
     if(wasAir){
       const hs=Math.hypot(S.v.x,S.v.z);
@@ -998,9 +999,9 @@ function step(dt){
       if(tn){S.score+=tn.pts;S.lastFigure=tn.name;toast(tn.name+"  +"+tn.pts,2200);}
       if(-vn>5){sfx("land");rumble(.3,.5,120);}
     }
-    S.p.y=g2;if(vn<0)S.v.addScaledVector(n,-vn);S.grounded=true;S.gl=[];S.curG=null;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.grab=0;S.trk=null;S.lastTrk=null;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;
-  }else if(S.grounded&&(RG?S.p.y>g2+TKH:((S.p.y>g2+0.3&&S.v.dot(n)>0.3)||(S.p.y>g2+0.02&&S.v.lengthSq()>16&&(()=>{const la=0.12,qx=S.p.x+S.v.x*la,qz=S.p.z+S.v.z*la;return S.p.y+S.v.y*la-0.5*P.g*la*la-height(qx,qz)>TKM;})())))){TKO.push([+S.t.toFixed(2),S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),+(S.p.y-g2).toFixed(2),+S.v.dot(n).toFixed(2)]);S.grounded=false;S.gl=[];S.curG=null;S.trk=null;S.lastTrk=null;S.grab=0;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;}   // decollage involontaire : pas d'impulsion, donc pas de grab ; jauges de preparation conservees
-  else if(S.grounded){if(RG){const e=S.p.y-g2;normal(S.p.x,S.p.z,n);{const vn=S.v.dot(n);S.v.addScaledVector(n,-PR.jambeK*e*n.y*dt-(vn>0&&vn<PR.jambeVmax?vn*Math.min(1,PR.jambeC*dt):0));}S.leg=e;}else S.p.y=g2;}   /* PHYS : les jambes sont un ressort amorti (extension max PR.toleranceDecollage) : le centre de masse lisse les bosses au lieu de rebondir, on decolle seulement si les jambes sont tendues a fond */   /* PHYS : contact souple (tolerance 0,1 m de la DLL) au lieu du collage a la heightmap ; decollage balistique au-dela */
+    if(RG){S.air=0;S.p.addScaledVector(n,CPUSH*0.8);S.v.addScaledVector(n,CPUSH*0.8/dt);}else{S.p.y=g2;if(vn<0)S.v.addScaledVector(n,-vn);}S.grounded=true;S.gl=[];S.curG=null;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.grab=0;S.trk=null;S.lastTrk=null;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;
+  }else if(S.grounded&&(RG?(S.air=(S.air||0)+1)>PR.airPas:((S.p.y>g2+0.3&&S.v.dot(n)>0.3)||(S.p.y>g2+0.02&&S.v.lengthSq()>16&&(()=>{const la=0.12,qx=S.p.x+S.v.x*la,qz=S.p.z+S.v.z*la;return S.p.y+S.v.y*la-0.5*P.g*la*la-height(qx,qz)>TKM;})())))){TKO.push([+S.t.toFixed(2),S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),+(S.p.y-g2).toFixed(2),+S.v.dot(n).toFixed(2)]);S.grounded=false;S.gl=[];S.curG=null;S.trk=null;S.lastTrk=null;S.grab=0;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;}   // decollage involontaire : pas d'impulsion, donc pas de grab ; jauges de preparation conservees
+  else if(S.grounded){if(RG){S.leg=S.p.y-g2;}else S.p.y=g2;}
   S.g2p=g2;
   trailAdd(dt);
   const cx=Math.floor(S.p.x/CELL),cz=Math.floor(S.p.z/CELL);
@@ -1026,6 +1027,12 @@ function step(dt){
     else if(B==="xmax"&&S.p.x>XMAX-e){S.p.x=XMAX-e;if(S.v.x>0)S.v.x=0;}else if(B==="xmin"&&S.p.x<e){S.p.x=e;if(S.v.x<0)S.v.x=0;}
     if(S.p.x<2||S.p.x>XMAX-2||S.p.z<2||S.p.z>ZMAX-2){respawn();toast("Hors piste");}}
 }
+function boardContact(dt,n){const CR=PR.contactTol,sy=Math.sin(S.yaw),cy=Math.cos(S.yaw),LN=PR.planchePointes,LT=PR.plancheCarres,yc=S.p.y-CR,
+  X=[S.p.x+sy*LN,S.p.x-sy*LN,S.p.x+cy*LT,S.p.x-cy*LT],Z=[S.p.z+cy*LN,S.p.z-cy*LN,S.p.z-sy*LT,S.p.z+sy*LT];let any=false,sum=0;
+  const vn=S.v.dot(n);
+  for(let i=0;i<4;i++){let pen=height(X[i],Z[i])-yc;if(pen<=0)continue;any=true;if(pen>PR.penMax)pen=PR.penMax;
+    if(pen<=CR){if(vn<0)sum+=-vn*pen*PR.contactRaideur*dt;}else sum+=pen-CR;}
+  return any?sum*0.25:-1;}
 function boardGround(x,z,yaw){const sx=Math.sin(yaw),cz=Math.cos(yaw),c=height(x,z),LN=PR.planchePointes,LT=PR.plancheCarres,
   a=(height(x+sx*LN,z+cz*LN)+height(x-sx*LN,z-cz*LN))*0.5,b=(height(x+cz*LT,z-sx*LT)+height(x-cz*LT,z+sx*LT))*0.5;
   return Math.max(c,a,b);}

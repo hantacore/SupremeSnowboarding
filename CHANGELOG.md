@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v134 (2026-12-22)
+- Contact au sol porte de la DLL (FUN_1009c250) : la planche touche le terrain par 4 points (nez, talon, deux carres). Penetration tolérée jusqu'a 0,1 m (plafond 0,2 m) : en dessous, la vitesse normale est retiree a hauteur de 10 x penetration par pas ; au-dessus, le point est repousse de (penetration - 0,1). Les corrections des 4 points sont moyennees, appliquees a 80 % et la vitesse est recalculee depuis le deplacement, comme dans l'original. Plus de ressort de jambe artificiel ni de collage force au sol.
+- Etat "en l'air" : il faut 12 pas (0,12 s) sans aucun contact avant de quitter le sol, ce qui evite de rejouer atterrissages et figures a chaque petite bosse.
+- Limite connue : sur certains profils le relief du terrain fait encore decoller le surfeur ; le fondu d'animation des jambes pilote par la distance corps-terrain (+0x398) n'est pas encore branche, il manque ses coefficients dans la DLL.
+
 ## v133 (2026-12-22)
 - Suspension des jambes (d'apres ta video du jeu d'origine : le haut du corps reste stable, la planche suit le terrain, les jambes se plient et s'etendent) : le torse est une masse sur ressort amorti attachee a la planche, soumise a son acceleration verticale (bosses, creux, receptions). Les vertex sont deformes avec le poids de la hauteur : les pieds restent sur la planche, tout ce qui est au-dessus de la hanche suit le corps. La camera suit le corps, pas la planche. Reglages dans `physique.js` : `suspGain` (0 = aucune), `suspMax` (0,22 m), `suspOmega`, `suspZeta`.
 
