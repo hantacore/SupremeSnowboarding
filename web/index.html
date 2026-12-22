@@ -1189,6 +1189,7 @@ function animRider(dt){
   // impulsion de depart (start_push = jump_speed1) : a l'arret, haut pousse ; le clip boucle tant que la poussee dure puis le surfeur se met en schuss
   {const c0=R.clip&&R.clip("start_push");A.st=(S.pushing&&S.grounded&&!fall&&c0&&S.pushPh!=null)?S.pushPh*c0.dur:-1;}
   let key,layers,rate=2.1;
+  {const d=1.1+Math.max(0,S.p.y-height(S.p.x,S.p.z)),tg=clamp((d-PR.fonduHMin)/(PR.fonduHMax-PR.fonduHMin),0,1),mx=10*dt;S.bw=(S.bw||0)+clamp(tg-(S.bw||0),-mx,mx);}   // poids de fondu des jambes, mis a jour a chaque image
   if(fall){ // ragdoll : plus de clip de chute
     if(R.rag&&!R.rag.on){R.rag.start([S.v.x,S.v.y,S.v.z],[Math.random()-.5,Math.random()-.5,Math.random()-.5,Math.random()-.5,Math.random()-.5,Math.random()-.5].map(x=>x*2));A.key="rag";}
     R.rag.step(dt,height,normal,null);
@@ -1215,7 +1216,8 @@ function animRider(dt){
     key="stance";layers=[{c:"stance_simple",t:S.pivT,w:1}];rate=6;
   }else if(A.st>=0&&R.clip("start_push")){
     const c=R.clip("start_push");key="start";layers=[{c:"start_push",t:Math.min(A.st,c.dur*0.999),w:1}];rate=9;
-  }else{key="turn";layers=turn(1);rate=2.1;}
+  }else{key="turn";   /* fondu des jambes de la DLL : d = hauteur du corps au-dessus du terrain (+0x398 = start_height 1,1 + hauteur de la planche) ; poids = rampe 1 m -> 0, 3 m -> 1 (fall_air_blend_start/end_height) lissee de 0,1 par pas de 10 ms ; vers la pose "on_air" jambes tendues */
+    layers=turn(1-S.bw*PR.fonduGain);if(S.bw>0.002&&R.clip("on_air"))layers.push({c:"on_air",t:0.25,w:S.bw*PR.fonduGain});rate=2.1;}
   if(key!==A.key){A.prev=A.last;A.k=A.prev?0:1;A.key=key;A.rate=rate;}
   A.k=Math.min(1,A.k+dt*A.rate);
   let fin=layers;

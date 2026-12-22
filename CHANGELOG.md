@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v135 (2026-12-22)
+- Fondu des jambes de la DLL : poids = rampe lineaire de la hauteur du corps au-dessus du terrain (1,1 m + hauteur de la planche) entre fall_air_blend_start_height (1 m, poids 0) et fall_air_blend_end_height (3 m, poids 1), lisse de 0,1 par pas de 10 ms. Il melange la pose de virage au sol avec la pose jambes tendues (on_air) : quand la planche monte (bosse, petit saut) les jambes s'allongent. La suspension visuelle de la v133 est conservee en plus.
+- Reglages : `fonduHMin`, `fonduHMax`, `fonduGain` dans physique.js.
+- Documentation : docs/REVERSE_ENGINEERING.md 9.23 (contact a 4 points, +0x398, offsets de config).
+
 ## v134 (2026-12-22)
 - Contact au sol porte de la DLL (FUN_1009c250) : la planche touche le terrain par 4 points (nez, talon, deux carres). Penetration tolérée jusqu'a 0,1 m (plafond 0,2 m) : en dessous, la vitesse normale est retiree a hauteur de 10 x penetration par pas ; au-dessus, le point est repousse de (penetration - 0,1). Les corrections des 4 points sont moyennees, appliquees a 80 % et la vitesse est recalculee depuis le deplacement, comme dans l'original. Plus de ressort de jambe artificiel ni de collage force au sol.
 - Etat "en l'air" : il faut 12 pas (0,12 s) sans aucun contact avant de quitter le sol, ce qui evite de rejouer atterrissages et figures a chaque petite bosse.

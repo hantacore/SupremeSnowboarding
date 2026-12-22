@@ -113,6 +113,7 @@ window.SB_PHYS = {
     planchePointes: 0.55,       // [DLL] demi-longueur entre nez et talon (points de contact), m
     plancheCarres: 0.42,        // [DLL] demi-largeur entre carres, m
     contactTol: 0.1, penMax: 0.2, contactRaideur: 10, airPas: 12,
+    fonduHMin: 1, fonduHMax: 3, fonduGain: 1,   // DLL : rampe de fondu des jambes (fall_air_blend_start/end_height)
     toleranceDecollage: 0.3,    // [reglage] hauteur (m) au-dessus du sol a partir de laquelle on est en l'air ; la DLL utilise 0,1 mais notre terrain est plus bosselé
     suspGain: 1,                // [reglage] amplitude de la suspension visuelle des jambes (0 = aucune)
     suspMax: 0.22,              // [reglage] debattement max des jambes (m)
