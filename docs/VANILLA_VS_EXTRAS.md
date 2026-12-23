@@ -31,3 +31,5 @@ Les ajouts sont des fonctions identifiables : checkpoints (niveaux non vanilla u
 ## Regle
 Un niveau vanilla ne doit pas voir son comportement modifie par un extra : les checkpoints et ajouts sont inactifs
 dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
+
+- v152 : extras/models/billboard.js, gondola.js, heli.js, extras/lib/sbvit.js ; tools/build_new_props.py, tools/props_export/export.html (extras, aucun niveau vanilla modifie hors ajout du Billboard dans n_lobby).

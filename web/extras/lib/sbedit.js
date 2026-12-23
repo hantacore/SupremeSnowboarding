@@ -56,12 +56,12 @@ function render(){
   } else if(mode==="cam"){h+=camHtml();
   } else if(mode==="fnc"){h+=fnHtml();
   } else if(mode==="lft"){const ls=A.L.lifts||[],cur=LF.sel&&ls[LF.sel.i];
-    h+=`<h4>Télésièges</h4><div class="k">${ls.length} ligne${ls.length>1?"s":""}. Clic sur le sol : poser le départ, puis un second clic : poser l'arrivée (80 m minimum). Glisser un marqueur (vert = départ, rouge = arrivée) : le déplacer ; Suppr : supprimer la ligne sélectionnée. Le moteur place les poteaux en ligne droite, cale un poteau sur chaque sommet, ajuste leur hauteur au relief et fait circuler les sièges.${LF.pend?" <b>Départ posé : cliquez pour l'arrivée.</b>":""}</div>`;
-    if(ls.length)h+=`<div class="mats">${ls.map((d,i)=>{const l=Math.round(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]));return `<button data-a="lf_${i}" class="${LF.sel&&LF.sel.i===i?"on":""}">Ligne ${i+1} — ${l} m</button>`;}).join("")}</div>`;
-    if(cur){const pl=A.liftPlan(cur);h+=`<h4>Ligne ${LF.sel.i+1}</h4><div class="k">${pl?pl.nseg-1+" poteaux, "+pl.N+" sièges, boucle de "+Math.round(pl.Ll)+" m":"ligne trop courte"}</div>
+    h+=`<h4>Remontées mécaniques</h4><div class="row"><button data-a="lfk_chair" class="${LF.kind!=="gondola"?"on":""}">Télésiège</button><button data-a="lfk_gondola" class="${LF.kind==="gondola"?"on":""}">Télécabine</button></div><div class="k">Type posé au prochain clic : <b>${LF.kind==="gondola"?"télécabine (poteaux plus hauts, cabines)":"télésiège"}</b>. ${ls.length} ligne${ls.length>1?"s":""}. Clic sur le sol : poser le départ, puis un second clic : poser l'arrivée (80 m minimum). Glisser un marqueur (vert = départ, rouge = arrivée) : le déplacer ; Suppr : supprimer la ligne sélectionnée. Le moteur place les poteaux en ligne droite, cale un poteau sur chaque sommet, ajuste leur hauteur au relief et fait circuler les sièges.${LF.pend?" <b>Départ posé : cliquez pour l'arrivée.</b>":""}</div>`;
+    if(ls.length)h+=`<div class="mats">${ls.map((d,i)=>{const l=Math.round(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]));return `<button data-a="lf_${i}" class="${LF.sel&&LF.sel.i===i?"on":""}">${d.kind==="gondola"?"Télécabine":"Télésiège"} ${i+1} — ${l} m</button>`;}).join("")}</div>`;
+    if(cur){const pl=A.liftPlan(cur);h+=`<h4>${cur.kind==="gondola"?"Télécabine":"Télésiège"} ${LF.sel.i+1}</h4><div class="k">${pl?pl.nseg-1+" poteaux, "+pl.N+(cur.kind==="gondola"?" cabines":" sièges")+", boucle de "+Math.round(pl.Ll)+" m":"ligne trop courte"}</div>
     <div>Écart entre poteaux <span class="v" id="edlspv">${cur.sp||40} m</span></div><input type="range" id="edlsp" min="25" max="80" step="1" value="${cur.sp||40}">
     <div>Vitesse <span class="v" id="edlsdv">${cur.speed||5} m/s</span></div><input type="range" id="edlsd" min="1" max="10" step="0.5" value="${cur.speed||5}">
-    <div>Écart entre sièges <span class="v" id="edlgpv">${cur.gap||12} m</span></div><input type="range" id="edlgp" min="6" max="30" step="1" value="${cur.gap||12}">
+    <div>Écart entre ${cur.kind==="gondola"?"cabines":"sièges"} <span class="v" id="edlgpv">${cur.gap||(cur.kind==="gondola"?24:12)} m</span></div><input type="range" id="edlgp" min="6" max="60" step="1" value="${cur.gap||(cur.kind==="gondola"?24:12)}">
     <div class="row"><button data-a="lf_del" class="warn">Supprimer la ligne</button></div>`;}
   } else if(mode==="trk"){const c=ctrlOf(),n=c.length;let len=0;for(let i=1;i<n;i++)len+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);
     h+=`<h4>Piste</h4><div class="row tabs"><button data-a="k_path" class="${TR.tool==="path"?"on":""}">Tracé</button><button data-a="k_cp" class="${TR.tool==="cp"?"on":""}">Checkpoints</button></div>
@@ -332,7 +332,7 @@ function trkDelete(){const s=TR.sel;if(!s)return;const before=tsnap(),L=A.L;
   if(s.k==="ctrl"){const c=ctrlOf();if(c.length<=2){A.toast("Il faut au moins deux points de piste",1500);return;}c.splice(s.i,1);}else L.checkpoints.splice(s.i,1);
   TR.sel=null;trkRec(before);commitTrack(true);}
 /* ---------- telesieges : deux extremites deplacables, poteaux/cable/sieges generes par le moteur (level.json : lifts:[{a,b,sp,speed,gap}]) ---------- */
-const LF={sel:null,drag:null,pend:null,g:null};
+const LF={sel:null,drag:null,pend:null,g:null,kind:"chair"};
 const lfSnap=()=>JSON.stringify(A.L.lifts||[]);
 function lfRec(before){const after=lfSnap();if(before!==after){push({type:"lft",before,after});markDirty();}}
 function lfRebuild(){A.liftsRebuild();lfRefresh();}
@@ -355,7 +355,7 @@ function lftDown(){const h=terrainHit(),hit=lfPick(),before=lfSnap();
   if(hit){LF.sel=hit;LF.pend=null;LF.drag={before,moved:false};lfRefresh();render();return;}
   if(!h)return;
   if(LF.pend){if(Math.hypot(h.x-LF.pend[0],h.z-LF.pend[1])<80){A.toast("Ligne trop courte (80 m minimum)",1500);return;}
-    (A.L.lifts=A.L.lifts||[]).push({a:LF.pend,b:[h.x,h.z],sp:40,speed:5,gap:12});LF.pend=null;LF.sel={i:A.L.lifts.length-1,k:"b"};lfRec(before);lfRebuild();render();}
+    (A.L.lifts=A.L.lifts||[]).push(LF.kind==="gondola"?{a:LF.pend,b:[h.x,h.z],sp:50,speed:5,gap:24,kind:"gondola"}:{a:LF.pend,b:[h.x,h.z],sp:40,speed:5,gap:12});LF.pend=null;LF.sel={i:A.L.lifts.length-1,k:"b"};lfRec(before);lfRebuild();render();}
   else{LF.pend=[h.x,h.z];LF.sel=null;A.toast("Départ posé : cliquez sur le sol pour poser l'arrivée",2200);lfRefresh();render();}}
 function lftMove(){const d=LF.drag,s=LF.sel;if(!d||!s)return;const h=terrainHit();if(!h)return;const L=(A.L.lifts||[])[s.i];if(!L)return;const p=L[s.k];if(p[0]===h.x&&p[1]===h.z)return;p[0]=h.x;p[1]=h.z;d.moved=true;lfRefresh();}
 function lftUp(){const d=LF.drag;LF.drag=null;if(!d||!d.moved)return;lfRec(d.before);lfRebuild();render();}
@@ -592,7 +592,7 @@ function act(a,t,ev){
   if(a==="m_obj")setMode("obj");else if(a==="m_ter")setMode("ter");else if(a==="m_mat")setMode("mat");else if(a==="m_trk")setMode("trk");else if(a.startsWith("mt_")){TB.mat=a.slice(3);if(a==="mt_piste"||a==="mt_piste0")ensurePiste();render();}
   else if(a==="m_shp")setMode("shp");else if(a==="m_cam")setMode("cam");else if(a==="cm_t1"){CM.type=1;render();}else if(a==="cm_t2"){CM.type=2;render();}else if(a==="cm_del")camDelete();else if(a==="cm_apply")camApply();
   else if(a==="sh_pipe"||a==="sh_quarter"||a==="sh_kicker"){SH.tool=a.slice(3);render();}else if(a==="sh_sl"){SH.side=-1;render();}else if(a==="sh_sr"){SH.side=1;render();}else if(a==="sh_del")shDelete();else if(a.startsWith("shs_")){SH.sel=+a.slice(4);render();}
-  else if(a==="m_lft")setMode("lft");else if(a==="lf_del")lfDelete();else if(a.startsWith("lf_")){LF.sel={i:+a.slice(3),k:"b"};LF.pend=null;lfRefresh();render();}
+  else if(a==="m_lft")setMode("lft");else if(a==="lf_del")lfDelete();else if(a==="lfk_chair"||a==="lfk_gondola"){LF.kind=a==="lfk_gondola"?"gondola":"chair";render();}else if(a.startsWith("lf_")&&a!=="lf_del"){LF.sel={i:+a.slice(3),k:"b"};LF.pend=null;lfRefresh();render();}
   else if(a==="m_dens")setMode("dens");else if(a==="d_conv"){convPop();genShow(true);heatShow();render();}else if(a.startsWith("dl_")){DN.layer=+a.slice(3);heatShow();render();}else if(a.startsWith("dt_")){DN.tool=a.slice(3);render();}
   else if(a.startsWith("k_")){const k=a.slice(2);if(k==="gen"){genPiste();A.toast("Piste régénérée",1200);}else if(k==="clr"){clrPiste();}else{TR.tool=k;TR.sel=null;trkRefresh();render();}}else if(a==="t_up"||a==="t_dn"||a==="t_sm"){TB.tool=a.slice(2);render();}
   else if(a==="grab")startGrab(sel);else if(a==="dup")dupObj();else if(a==="del")doDelete(sel);

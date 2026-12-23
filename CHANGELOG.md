@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v152 (23/12/2026)
+- Objet **Billboard** (panneau 3 ecrans en triangle, extras/models/billboard.js) : les 3 ecrans montrent le meme replay que l'ecran du haut de la carte des pistes. Dans le lobby : pistes au hasard ; dans un autre niveau contenant un Billboard : replay au hasard du niveau en cours. Vitrine mutualisee dans extras/lib/sbvit.js (une seule iframe, demarree seulement si un ecran existe).
+- **Telecabines** : bouton "Telecabine" a cote de "Telesiege" dans le menu des remontees mecaniques de l'editeur (kind:"gondola") ; modele Lift_Gondola, poteaux plus hauts, cabines suspendues a la verticale.
+- **Helicoptere** (extras/models/heli.js) : un seul a la fois ; tantot il traverse la piste, tantot il stationne pres du joueur puis repart ; rotor principal et rotor de queue animes. ?heli=0 le desactive.
+
 ## v151 (23/12/2026)
 - Textures d'effets d'origine branchees (extras/models/fxtex.js, genere par tools/build_fxtex.py, integrees pour le mode file://) : soleil = halo.tga + streak_flare.tga (dazzle additif), flocons = flake.tga, gerbes de neige = particle.tga + grain matto.tga, ombres = genshadow (diffuse), boasha (planche), ridsha (surfeur a pied), reflets additifs envi_soft sur les planches et envi2 sur les bannieres. Non branchees : ground_*00 (les originaux des sols existent deja en JPG), wood, rock00bump, colorshadow, volumetric_alpha (ombres deja precalculees).
 - Ecran du haut du panneau des pistes : replays de pistes tirees au hasard (mode vitrine : une page `index.html?showcase=1` dans une iframe invisible rejoue une piste en demo auto, personnage / planche / camera de piste au hasard, et renvoie son image par postMessage ; a la fin, autre piste, autre replay). Desactivable : `localStorage.sb_vit="0"`. Arret des que l'on quitte le lobby.

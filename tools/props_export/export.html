@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><title>export props</title>
+<!-- Outil de generation (pas utilise par le jeu) : charge les FBX / GLB avec three.js et en extrait des triangles transformes.
+     Utilise par tools/build_new_props.py (qui sert ce dossier + three via un petit serveur http). -->
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const L=(u,l)=>new Promise((r,j)=>l.load(u,r,undefined,j));
+window.load=async(kind,url)=>{const s=kind==='fbx'?await L(url,new FBXLoader()):(await L(url,new GLTFLoader())).scene;s.updateMatrixWorld(true);window.S=window.S||{};window.S[url]=s;return 1;};
+/* extrait : url, pred = source JS d'un predicat (mesh)->bool, pivot [x,y,z] (soustrait), scale, rotY (rad), colorFn = source JS (matName,color)->[r,g,b] ou null (garder), group = source JS (matName)->index */
+window.extract=(url,pred,pivot,scale,rotY,colorFn,groupFn)=>{
+  const s=window.S[url],P=new Function('o','return ('+pred+')(o)'),CF=colorFn?new Function('n','c','return ('+colorFn+')(n,c)'):null,GF=new Function('n','return ('+groupFn+')(n)');
+  const M=new THREE.Matrix4().makeRotationY(rotY).multiply(new THREE.Matrix4().makeScale(scale,scale,scale)).multiply(new THREE.Matrix4().makeTranslation(-pivot[0],-pivot[1],-pivot[2]));
+  const out=[];const v=new THREE.Vector3();
+  s.traverse(o=>{if(!o.isMesh||!P(o))return;
+    const g=o.geometry,pos=g.attributes.position,uv=g.attributes.uv,idx=g.index,mats=Array.isArray(o.material)?o.material:[o.material];
+    const W=new THREE.Matrix4().multiplyMatrices(M,o.matrixWorld),det=o.matrixWorld.determinant()*(scale>0?1:-1)<0;
+    const groups=g.groups&&g.groups.length?g.groups:[{start:0,count:idx?idx.count:pos.count,materialIndex:0}];
+    for(const gr of groups){const m=mats[gr.materialIndex]||mats[0];let col=[Math.round(m.color.r**(1/2.2)*255),Math.round(m.color.g**(1/2.2)*255),Math.round(m.color.b**(1/2.2)*255)];
+      const h=m.color.getHex();col=[(h>>16)&255,(h>>8)&255,h&255];if(CF)col=CF(m.name,col);const gi=GF(m.name);
+      for(let t=gr.start;t<gr.start+gr.count;t+=3){const ids=[0,1,2].map(k=>idx?idx.getX(t+k):t+k);if(det)ids.reverse();
+        const tri={c:col,g:gi,p:[],u:[]};for(const i of ids){v.fromBufferAttribute(pos,i).applyMatrix4(W);tri.p.push(+v.x.toFixed(4),+v.y.toFixed(4),+v.z.toFixed(4));tri.u.push(uv?+uv.getX(i).toFixed(5):0,uv?+uv.getY(i).toFixed(5):0);}
+        out.push(tri);}}});
+  return out;};
+window.READY=1;
+</script>

@@ -39,6 +39,7 @@ for i in range(64):
 for i in range(9):
     a=rng.uniform(0,2*math.pi);rr=rng.uniform(40,RP);put(["Rock_3","Boulder_1","Rock_1"][i%3],c+rr*math.cos(a),c+rr*math.sin(a),rng.uniform(0.8,1.4),rng.uniform(0,6.28))
 put("Ski_Map",c,c-26,2.2,0.0)   # panneau des pistes (modele Rosa Khutor), deplacable dans l'editeur
+put("Billboard",c+40,c-34,1.0,3.6)   # panneau 3 ecrans : meme replay que la carte des pistes
 L["objects"]=objs;L["fences"]=[];L["checkpoints"]=[];L["rivals"]=[];L["aiTimes"]=[];L["lights"]=[]
 L["start"]=[c,c+22];L["path"]=[[c,c+22],[c,c-30]]
 L["lobby"]={"map":[c,c-26,0.0]}      # ski map : x, z, direction vers laquelle elle regarde (lacet, 0 = vers +z)
