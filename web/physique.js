@@ -193,6 +193,8 @@ window.SB_PHYS = {
     chargeMini: 0.75,           // [reglage] part de la rotation obtenue sans charge ; le reste (1 - ceci) vient de la charge
     amortRotation: 0.18,        // [reglage] amortissement de la rotation en l'air (1/s) ; plus bas = rotation qui dure
     redressement: 2.5,          // [reglage] vitesse a laquelle le surfeur corrige de petits ecarts en l'air (1/s)
+    tapDuree: 0.08,             // [DLL] DAT_1016ac1c : charge < 0,08 s = saut "tap" (etat 4)
+    tapForce: 0.7,              // [DLL] force fixe du saut tap (au lieu de 0,4 + 0,6 x charge/0,85)
     receptionHauteur: 2.8,      // [config] landing_start_height : sous cette hauteur le surfeur prepare sa reception (m)
     receptionCorrection: 2,     // [reglage] sous cette hauteur le joystick peut corriger la rotation (m)
     receptionVitesse: 3.2,      // [reglage] vitesse de cette correction (rad/s)
@@ -209,6 +211,10 @@ window.SB_PHYS = {
     collisionPart: 0.62,        // [reglage] part de la vitesse dirigee contre l'obstacle au-dela de laquelle c'est un choc de face
     rocheVitesse: 8,            // [config] rock_fall_speed_limit : au-dela de cette vitesse (m/s), rouler sur un materiau player_fall (roche) fait tomber
     chocChuteVn: 10.1, chocTitubeVn: 2.5, titubeDuree: 1.3,   // [DLL] vitesse normale de choc : chute (impulsion 1,1 x (v+0,5) x 60 > 700) / titube (> 200)
+    guidage: true,               // [DLL] guidage de demi-tube (plans Fixplane_Point des niveaux pipe)
+    guidageP: -1, guidageD: -1, guidagePos: 0.7, guidageNeg: 2,   // [config] hjf_p_factor, hjf_d_factor, hjf_plane_pos_width, hjf_plane_neg_width
+    boite: true,                // [DLL] collision de la planche = boite orientee (sinon : point + marge de 0,2 m)
+    boiteDemiLong: 0.55, boiteDemiLarg: 0.16,   // [DLL] demi-dimensions de la boite de la planche (m)
     rampeMini: 0.35,            // [reglage] composante verticale mini (0..1) de la normale d'une face de rocher pour la traiter en tremplin
     rampeNy: 0.75,              // [reglage] au-dela, la face est une rampe : jamais de chute par choc de face
     collisionRalenti: 0.25,     // [reglage] ralentissement en frottant lateralement un obstacle

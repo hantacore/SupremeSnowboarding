@@ -951,7 +951,7 @@ function stepIn(dt){
     else{S.rgL=S.rgA=0;S.yaw-=S.steer*(PC.virage/(1+sp/PC.virageVitesse))*(1-(1-P.squatCtl)*S.tuck+0.5*S.dwn*Math.min(1,0.3+sp/9))*(S.charge>0?0.3:1)*dt;}
     if(jumpKey){S.charge=Math.min(P.jumpLoad,S.charge+dt);   // jauges : force (temps), rotation horizontale (gauche/droite), rotation verticale (haut/bas)
       if(Math.abs(S.steer)>0.3){S.gH=clamp(S.gH+S.steer*dt/0.6,-Math.abs(S.steer),Math.abs(S.steer));S.nH=0;}else if((S.nH+=dt)>0.3)S.gH=0;if(Math.abs(fy)>0.3){S.gV=clamp(S.gV+fy*dt/0.6,-Math.abs(fy),Math.abs(fy));S.nV=0;}else if((S.nV+=dt)>0.3)S.gV=0;}   // joystick relache plus de 0,3 s : la charge de rotation correspondante repart de zero (delai de grace pour preparer le grab)
-    else if(S.charge>0){const gf=S.charge/P.jumpLoad,j=(P.jumpImp/P.mass)*(P.jumpInit+(1-P.jumpInit)*gf);S.v.addScaledVector(n,j);S.p.y+=P.jumpUp;S.grounded=false;S.charge=0;S.spin=0;S.flip=0;S.flipV=0;S.grab=0;S.grabT=0;S.trk=null;S.gl=[];S.curG=null;S.curGT=0;S.airRf=(S.goofy!==S.sw)?0:1;S.cH=0;S.cV=0;   // pied avant fige a l'impulsion : le mapping des grabs ne change plus pendant les rotations
+    else if(S.charge>0){const gf=S.charge/P.jumpLoad,j=(P.jumpImp/P.mass)*(S.charge<PJ.tapDuree?PJ.tapForce:P.jumpInit+(1-P.jumpInit)*gf);   /* DLL (FUN_10095f40, etat 3 -> 4) : relache en moins de 0,08 s = saut tap, force fixe 0,7 */S.v.addScaledVector(n,j);S.p.y+=P.jumpUp;S.grounded=false;S.charge=0;S.spin=0;S.flip=0;S.flipV=0;S.grab=0;S.grabT=0;S.trk=null;S.gl=[];S.curG=null;S.curGT=0;S.airRf=(S.goofy!==S.sw)?0:1;S.cH=0;S.cV=0;   // pied avant fige a l'impulsion : le mapping des grabs ne change plus pendant les rotations
       S.wYaw=S.gH*PJ.vrille*(PJ.chargeMini+(1-PJ.chargeMini)*gf);S.wFlip=S.gV*PJ.salto*(PJ.chargeMini+(1-PJ.chargeMini)*gf);S.lF=gf;S.lH=S.gH;S.lV=S.gV;S.jumped=true;S.rb=true;S.U0.copy(n);S.X0.copy(lat);S.Qa.setFromRotationMatrix(_rm.makeBasis(lat,n,hd));S.gH=0;S.gV=0;S.nH=S.nV=0;sfx("jump");takeoffSpray(0.5+0.5*gf);}   // impulsion de rotation appliquee au decollage ; ne s'arrete pas en vol (frottement faible)
     else{S.gH=0;S.gV=0;S.nH=S.nV=0;}
     S.tuck+=(((tuck&&sp>5&&S.dwn<0.3)?1:0)-S.tuck)*Math.min(1,dt*8);
@@ -1004,6 +1004,12 @@ function stepIn(dt){
     S.grab=S.trk?1:0;if(S.grab&&!S.auto)S.grabT+=dt;
     if((jumpKey&&!S.charge)||S.grab)S.tuck+=(1-S.tuck)*Math.min(1,dt*8);else S.tuck*=1-Math.min(1,dt*6);
   }
+  if(RG&&PX.guidage&&Lv&&Lv.hpWalls){const px=S.p.x,pz=S.p.z;   /* DLL (FUN_1009d970) : guidage de demi-tube. Deux plans verticaux (Fixplane_Point) ; si le surfeur est a moins de hjf_plane_pos_width (0,7 m) cote interieur ou hjf_plane_neg_width (2 m) cote exterieur, et dans le segment, impulsion F = (hjf_p x d + hjf_d x vitesse normale) x masse le long de la normale */
+    const HW=Lv.hpWalls,hcx=(HW[0][0]+HW[0][2]+HW[1][0]+HW[1][2])/4,hcz=(HW[0][1]+HW[0][3]+HW[1][1]+HW[1][3])/4;
+    for(const w of HW){const ex=w[2]-w[0],ez=w[3]-w[1],ln=Math.hypot(ex,ez);if(ln<1e-3)continue;const t=((px-w[0])*ex+(pz-w[1])*ez)/(ln*ln);if(t<-0.005||t>1.005)continue;
+      let wx=-ez/ln,wz=ex/ln;if(((w[0]+w[2])/2-hcx)*wx+((w[1]+w[3])/2-hcz)*wz<0){wx=-wx;wz=-wz;}   /* normale tournee vers l'interieur du tube (le centre des deux plans) */
+      const d=(px-w[0])*wx+(pz-w[1])*wz;if(d>PX.guidagePos||d<-PX.guidageNeg)continue;
+      const vn=S.v.x*wx+S.v.z*wz,F=PX.guidageP*d+PX.guidageD*vn;S.v.x+=wx*F;S.v.z+=wz*F;}}
   S.p.addScaledVector(S.v,dt);
   const g2=RG?boardGround(S.p.x,S.p.z,S.yaw):height(S.p.x,S.p.z);   // PHYS : la planche est rigide (1,1 m x 0,84 m) : elle enjambe les creux et les petites bosses au lieu de suivre le sol sous le seul centre
   let CONT=false,CPUSH=0;if(RG){normal(S.p.x,S.p.z,n);CPUSH=boardContact(dt,n);CONT=CPUSH>=0;}
@@ -1031,13 +1037,18 @@ function stepIn(dt){
   trailAdd(TR,dt,S.p.x,S.p.z,S.grounded&&S.fall<=0&&S.v.length()>1.5);
   const cx=Math.floor(S.p.x/CELL),cz=Math.floor(S.p.z/CELL);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=grid.get((cx+a)+","+(cz+b));if(!l)continue;
-    for(const o of l){const dx=S.p.x-o.x,dz=S.p.z-o.z,R=o.r+0.2,d2=dx*dx+dz*dz;if(d2<R*R&&S.p.y-g2<o.r+2){
+    for(const o of l){let dx=S.p.x-o.x,dz=S.p.z-o.z,R=o.r+0.2,d2=dx*dx+dz*dz,pen=0,BX=false,nx0=0,nz0=0;
+      if(RG&&PX.boite&&d2<(o.r+PX.boiteDemiLong+0.05)**2){   /* DLL (FUN_10003570/4010) : la planche est une boite orientee (demi-longueur 0,55 m, demi-largeur 0,16 m) testee contre le volume de l'objet ; ici contre le cercle de l'objet : point le plus proche de la boite, normale de ce point au centre */
+        const sy=Math.sin(S.yaw),cy=Math.cos(S.yaw),ca=-(dx*sy+dz*cy),cb=-(dx*cy-dz*sy),qa=clamp(ca,-PX.boiteDemiLong,PX.boiteDemiLong),qb=clamp(cb,-PX.boiteDemiLarg,PX.boiteDemiLarg),da=ca-qa,db=cb-qb,dd=Math.hypot(da,db);
+        if(dd>1e-4&&dd<o.r){BX=true;pen=o.r-dd;const wx=sy*da+cy*db,wz=cy*da-sy*db;nx0=-wx/dd;nz0=-wz/dd;d2=0;R=0;}else{d2=1e9;}}
+      if(BX||d2<R*R&&S.p.y-g2<o.r+2){
       // impact : seul un choc franc (de face, vitesse notable) arrete le surfeur ; un frottement lateral le devie en le ralentissant
-      const d=Math.sqrt(d2)||1e-3,nx=dx/d,nz=dz/d,vin=-(S.v.x*nx+S.v.z*nz),sp=Math.hypot(S.v.x,S.v.z);
+      if(BX&&S.p.y-g2>=o.r+2)continue;
+      const d=Math.sqrt(d2)||1e-3,nx=BX?nx0:dx/d,nz=BX?nz0:dz/d,vin=-(S.v.x*nx+S.v.z*nz),sp=Math.hypot(S.v.x,S.v.z);
       const ny=RG&&o.cls!=="Fence"?(o.ny||0):0,ch=Math.sqrt(1-ny*ny);   // face inclinee (rocher) : la normale de contact a une composante verticale, le choc est amorti et le surfeur monte la face
       const vn3=vin*ch-S.v.y*ny;if(RG&&ny<PX.rampeNy&&vn3>PX.chocTitubeVn&&vn3<=PX.chocChuteVn&&S.fall<=0&&!S.tumb&&(S.tumbCd||0)<=0){S.tumb=1;S.tumbT=0;S.tumbCd=2;S.tumbDir=Math.abs(nx*Math.cos(S.yaw)-nz*Math.sin(S.yaw))<Math.abs(nx*Math.sin(S.yaw)+nz*Math.cos(S.yaw))?((nx*Math.sin(S.yaw)+nz*Math.cos(S.yaw))>0?1:0):((nx*Math.cos(S.yaw)-nz*Math.sin(S.yaw))>0?2:3);}   /* DLL (FUN_10096f60) : impulsion = 1,1 x (vitesse normale + 0,5) x 60 ; entre tumble_impulse_limit (200) et fall_impulse_limit (700) : le surfeur titube (clip tumble_*), au-dela : chute */
       if(RG?(ny<PX.rampeNy&&vn3>PX.chocChuteVn):(S.grounded&&sp>PX.collisionVitesse&&vin*ch>PX.collisionPart*sp&&ny<PX.rampeNy)){HIT=[o.x|0,o.z|0,+o.r.toFixed(1),o.cls||'?'];crash("Collision !",true);return;}
-      S.p.x=o.x+nx*R;S.p.z=o.z+nz*R;
+      if(BX){S.p.x+=nx*pen;S.p.z+=nz*pen;}else{S.p.x=o.x+nx*R;S.p.z=o.z+nz*R;}
       if(ny>PX.rampeMini&&vin>0.5){const N3x=nx*ch,N3z=nz*ch,vn3=-(S.v.x*N3x+S.v.y*ny+S.v.z*N3z);   // collision legere : la vitesse est reflechie sur la normale 3D, sans rebond (comme le solveur de contact de la DLL) : ca decolle
         if(vn3>0){S.v.x+=N3x*vn3;S.v.y+=ny*vn3*0.7;S.v.z+=N3z*vn3;if(S.v.y>1)S.grounded=false;}}
       else if(vin>0){S.v.x+=nx*vin;S.v.z+=nz*vin;S.v.multiplyScalar(1-PX.collisionRalenti*vin/Math.max(sp,1));}}}}

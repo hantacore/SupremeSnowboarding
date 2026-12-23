@@ -2,6 +2,14 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v148 (23/12/2026)
+- Saut tap : un saut relache en moins de 0,08 s a une force fixe de 0,7 (DLL, etat 4), au lieu de 0,4 + 0,6 x charge/0,85.
+- Collisions d'objets : la planche est une boite orientee (demi-longueur 0,55 m, demi-largeur 0,16 m) testee contre le cercle de l'objet (point le plus proche, normale de ce point), a la place du point avec marge de 0,2 m. Reglage `PX.boite` dans physique.js.
+- Half-pipe : guidage de la DLL (FUN_1009d970) : deux plans verticaux (Fixplane_Point des niveaux pipe, `hpWalls` dans level.json via tools/add_hpwalls.py) ; dans la bande 0,7 m interieur / 2 m exterieur, impulsion (-d - vitesse normale) le long de la normale (hjf_p/d = -1). Reglage `PX.guidage`. Le signe de la normale est deduit (vers le centre du tube).
+- Chute par impulsion : verifiee contre FUN_10096f60 (deja portee pour les objets : chute au-dela de 10,1 m/s de vitesse normale, titube au-dela de 2,5). Les atterrissages sur le terrain restent des regles d'angle et de vitesse : la DLL n'a pas de critere par impulsion pour eux.
+- Atterrissage imminent (FUN_10096d80) decode : equivalent a la preparation de reception existante, pas de changement.
+- Docs : BACKLOG_FIDELITE.md mis a jour.
+
 ## v147 (23/12/2026)
 - Barriere d'avertissement (Varoitus_Aita) : les textures etaient inversees (les pieds en A portaient la texture a lattes, les panneaux celle du pied). Ordre corrige : on retrouve le chevalet noir et jaune.
 - Snowcat_2 (ratrac) : le 2e materiau (vitres) est un additif a envmap dont la texture (testdata/ENVI.TGA) n'existe pas dans les fichiers. Remplace par un verre teinte semi-transparent.
