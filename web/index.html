@@ -90,7 +90,7 @@ body.touch #mini{top:8px}
 <b>En l'air</b> (grabs, table d'origine) : <kbd>Droite</kbd> Mute | <kbd>Haut+Droite</kbd> Slob | <kbd>Haut</kbd> Nosegrab | <kbd>Haut+Gauche</kbd> Method | <kbd>Gauche</kbd> Melancholie | <kbd>Gauche+Bas</kbd> Stalefish | <kbd>Bas</kbd> Tailgrab | <kbd>Bas+Droite</kbd> Indy ; avec <kbd>Alt</kbd> (ou <kbd>E</kbd>/<kbd>F</kbd>/<kbd>G</kbd>) : Japan, Backside Shifty, Nosebone, Frontside Shifty, Lien, Roastbeef, Stiffy, Candle.<br>
 <b>Manette</b> : stick/croix = virage (haut pousse, bas freine) | <kbd>RT</kbd> changement force du sens de glisse | <kbd>LT</kbd>/<kbd>B</kbd> freiner | <kbd>A</kbd> saut (jauges) | <kbd>X</kbd>/<kbd>B</kbd>/<kbd>Y</kbd> = Alt des grabs | <kbd>Menu</kbd> recommencer | <kbd>Vue</kbd> niveau suivant | <kbd>LB</kbd>/<kbd>RB</kbd> ambiance | <kbd>Y</kbd> camera (au sol) | <kbd>L3</kbd>/<kbd>R3</kbd> personnage/planche<br>
 <u><kbd>R</kbd> recommencer - <kbd>T</kbd> demo auto - <kbd>C</kbd> camera - <kbd>N</kbd> niveau suivant - <kbd>V</kbd> personnage - <kbd>K</kbd> planche - <kbd>1</kbd>-<kbd>4</kbd> ambiance - <kbd>M</kbd> son - <kbd>O</kbd> trace de piste, <kbd>L</kbd> neige - <kbd>P</kbd> ligne IA - <kbd>B</kbd> barrieres - <kbd>H</kbd> aide</u></div>
-<div id="topbar"><button id="bmap" title="Massif : choisir une piste (J)" aria-label="Massif" style="font-size:13px">MAP</button><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="bwalk" title="Dechausser / rechausser (U)" aria-label="Dechausser" style="font-size:18px">&#129406;</button><button id="brg" title="Physique d'origine (beta) : adherence de carre de la DLL" aria-label="Physique d'origine" style="font-size:12px">PHYS</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
+<div id="topbar"><button id="bmap" title="Massif : choisir une piste (J)" aria-label="Massif" style="font-size:13px">MAP</button><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="banim" title="Editeur d'animations (nouvelle page)" aria-label="Animations" style="font-size:13px" onclick="window.open('anim_editor.html','_blank')">ANIM</button><button id="bwalk" title="Dechausser / rechausser (U)" aria-label="Dechausser" style="font-size:18px">&#129406;</button><button id="brg" title="Physique d'origine (beta) : adherence de carre de la DLL" aria-label="Physique d'origine" style="font-size:12px">PHYS</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
 <div id="tc"><div id="joy"><i></i></div><div class="tb" id="bj">SAUT</div><div class="tb" id="ba">GRAB<br>(Alt)</div><div class="tb" id="bf">FREIN</div><div class="tb" id="bs">SWITCH</div></div>
 <div class="hud" id="msg"></div>
 
@@ -116,6 +116,7 @@ body.touch #mini{top:8px}
 <script src="models/override.js"></script>
 <script src="models/sky.js"></script>
 <script src="models/anims.js"></script>
+<script src="models/anims_custom.js"></script>
 <script src="lib/version.js"></script>
 <script src="physique.js"></script>
 <script src="lib/levels_n.js"></script>
@@ -220,12 +221,12 @@ const QP=new URLSearchParams(location.search),SUBQ=Math.max(1,Math.min(4,Math.ro
 function cr(p0,p1,p2,p3,t){const t2=t*t,t3=t2*t;return 0.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);}
 function micro(x,z){return MICRO*(0.06*Math.sin(x*0.78+z*0.31+1.3)*Math.sin(z*0.69-x*0.22+0.4)+0.03*Math.sin(x*1.4-z*0.9+2.1)*Math.sin(z*1.3+x*0.6+0.9));}
 /* rampes (Ramp_*) : la surface du maillage pose dans le monde est consultee comme un sol (hauteur = max(terrain, dessus de la rampe)) */
-const RAMPS=new Map();
+const RAMPS=new Map();let REFY=1e9;   /* v144 : pendant la physique du joueur, un tablier de pont plus haut que REFY+1,2 m est ignore (on passe dessous au lieu d'etre catapulte) */
 function rampTop(x,z){let best=-1e9;
-  for(const r of RAMPS.values()){const b=r.b;if(x<b[0]||x>b[2]||z<b[1]||z>b[3])continue;const t=r.t;
+  for(const r of RAMPS.values()){const b=r.b;if(x<b[0]||x>b[2]||z<b[1]||z>b[3])continue;const t=r.t,lim=r.br?REFY+1.2:1e9;
     for(let i=0;i<t.length;i+=9){const ax=t[i],az=t[i+2],bx=t[i+3],bz=t[i+5],cx=t[i+6],cz=t[i+8],d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(d>-1e-9&&d<1e-9)continue;
       const l1=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,l2=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,l3=1-l1-l2;if(l1<-0.001||l2<-0.001||l3<-0.001)continue;
-      const y=l1*t[i+1]+l2*t[i+4]+l3*t[i+7];if(y>best)best=y;}}
+      const y=l1*t[i+1]+l2*t[i+4]+l3*t[i+7];if(y>best&&y<=lim)best=y;}}
   return best;}
 function height(x,z){const h=height0(x,z);if(RAMPS.size){const r=rampTop(x,z);if(r>h)return r;}return h;}
 function height0(x,z){
@@ -572,7 +573,7 @@ function buildWorld(L){
     const ix=geo.index?geo.index.array:null,nt=ix?ix.length:n;for(let t=0;t<nt;t+=3){const w=[];for(let j=0;j<3;j++){v.fromBufferAttribute(pa,ix?ix[t+j]:t+j).applyMatrix4(M);w.push(v.x,v.y,v.z);}
       const ny=(w[5]-w[2])*(w[6]-w[0])-(w[3]-w[0])*(w[8]-w[2]);if(Math.abs(ny)<1e-4)continue;   // triangles verticaux ignores
       for(let j=0;j<9;j++)T[k++]=w[j];for(let j=0;j<3;j++){b[0]=Math.min(b[0],w[j*3]);b[1]=Math.min(b[1],w[j*3+2]);b[2]=Math.max(b[2],w[j*3]);b[3]=Math.max(b[3],w[j*3+2]);}}
-    RAMPS.set(o,{t:T.slice(0,k),b});}
+    RAMPS.set(o,{t:T.slice(0,k),b,br:BRIDGE.test(o[0])});}
   /* v127 : "melt" d'origine (FUN_10132480) : le bas du maillage est ecrase sur le relief. Pour chaque sommet, h = hauteur locale au-dessus de l'origine ; si h < melt : poids w = 1 - h/melt (1 si h <= 0), le sommet est mis a h = melt, passe en monde (echelle, rotation), puis monte/descend vers le relief T(x,z) avec le poids w, sans passer sous T ; les sommets sous l'origine gardent leur profondeur. ?deform=1 : melt en metres monde ; ?deform=2 : melt en unites du modele (avant echelle) */
   function deformObj(C,o,x,y0,z,s,mu){
     if(o._dm){world.remove(o._dm);o._dm.geometry.dispose();o._dm=null;}
@@ -855,7 +856,7 @@ function wkToggle(){
   if(!R||!R.puppet||!R.hasAnim){toast("A pied : indisponible avec ce personnage",1800);return;}
   if(WK.st===0){
     if(WK.req){WK.req=false;toast("Dechaussage annulee",1200);return;}
-    if(S.auto||S.done||S.fall>0||!S.grounded){toast("Arrete-toi (au sol) pour dechausser",1600);return;}
+    if(S.auto||S.fall>0||!S.grounded){toast("Arrete-toi (au sol) pour dechausser",1600);return;}
     if(S.v.length()>WK_UNV){WK.req=true;WK.reqT=0;toast("Freinage... tu te dechausses a l'arret (re-appuie pour annuler)",2200);return;}
     WK.st=1;WK.t=0;WK.tau=0;WK.mix=0;WK.amp=0;WK.v=0;S.charge=0;S.walked=true;toast("Dechaussage - le chrono est en pause",1800);
   }else if(WK.st===2){
@@ -890,7 +891,8 @@ const sm01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 /* reference_speed / reference_speed_factor (FUN_10098360, a chaque pas de 10 ms) : a la descente, hors chute, la vitesse est ramenee vers reference_speed : |v| <- |v| - f*(|v| - R). C'est une traînee supplementaire (0,1 /s) qui borne la vitesse de pointe ; elle pousse aussi vers 20 m/s quand on est plus lent. */
 function isPipeLv(){return !!(Lv&&/_pipe$/.test(Lv.id||''));}
 function refRelax(dt){const pp=isPipeLv(),rf=pp?P.refFactorPipe:P.refFactor,rs=pp?P.refSpeedPipe:P.refSpeed;if(S.fall>0||!(rf>0))return;const v=S.v,s=v.length();if(s<1e-3||v.y>=0)return;const f=1-Math.pow(1-rf,dt/0.01);v.multiplyScalar(Math.max(0,s-f*(s-rs))/s);}   /* half-pipe : halfpipe_reference_speed 16 / factor 0,002 */
-function step(dt){
+function step(dt){REFY=S.p.y;try{stepIn(dt);}finally{REFY=1e9;}}
+function stepIn(dt){
   if(WK.st){walkStep(dt);return;}
   let steer=INP.steer,push=INP.push,tuck=INP.tuck,brake=INP.brake||WK.req,down=INP.down;const jumpKey=INP.jump;let fy=INP.fy;
   if(S.auto){const i=pidx,t=path[Math.min(i+2+Math.round(S.v.length()/9),path.length-1)];
@@ -1082,15 +1084,19 @@ function ringsUpdate(dt,tt){
       else{q.mt.color.setHex(0xff4a3a);q.md.color.setHex(0xff4a3a);q.mt.opacity=.35;q.md.opacity=.06;}}
     else q.md.opacity=.17+.06*Math.sin(tt*3+q.i);});
 }
+function finishCrossed(){   /* v144 : arrivee = franchissement du plan de la ligne (bannieres Finish_Point), pas un indice de trace */
+  const n=path.length;if(pidx<n-8)return false;
+  const e=path[n-1],a=path[Math.max(0,n-5)],dx=e[0]-a[0],dz=e[1]-a[1],l=Math.hypot(dx,dz)||1;
+  return ((S.p.x-e[0])*dx+(S.p.z-e[1])*dz)/l>=0;}
 function raceLogic(){ // une fois par image : progression, checkpoints, arrivee
   pidx=nearestPath(S.p.x,S.p.z);
   ringsUpdate(1/60,performance.now()/1000);
   while(S.running&&S.cp<cpIdx.length&&pidx>=cpIdx[S.cp]){const rg=RINGS[S.cp];if(rg&&!rg.hit&&ringAlong(rg)<0&&pidx<cpIdx[S.cp]+3)break;   // on attend de franchir le plan de l'anneau (ou 3 points de piste plus loin)
     if(rg)rg.done=true;S.cp++;if(rg&&rg.hit){S.cpOk++;toast("Checkpoint "+S.cpOk+"/"+cpIdx.length+"\n"+fmt(S.t),1800);sfx("cp");}else toast("Checkpoint manque",1400);}
-  if(!S.done&&S.running&&(pidx>=path.length-3)){
+  if(!S.done&&S.running&&finishCrossed()){
     S.done=true;ghostSave();const ts=rivals.map(r=>r.T),rank=1+ts.filter(t=>t<S.t).length,best=getBest();
     let extra="";if(!best||S.t<best){setBest(S.t);extra="\nNouveau record !";}
-    S.rank=rank;sfx("finish");toast("Arrivee ! "+fmt(S.t)+(rivals.length?"\nPlace "+rank+"/"+(rivals.length+1):"")+extra+"\nR pour rejouer",7000);
+    S.rank=rank;sfx("finish");toast("Arrivee ! "+fmt(S.t)+(rivals.length?"\nPlace "+rank+"/"+(rivals.length+1):"")+extra+"\nR pour rejouer - U pour dechausser",7000);
   }
 }
 function updateRivals(dt){
@@ -1258,7 +1264,7 @@ function animRider(dt){
   if(A.prev&&A.k<1){const kk=A.k*A.k*(3-2*A.k);fin=A.prev.map(l=>Object.assign({},l,{w:l.w*(1-kk)})).concat(layers.map(l=>Object.assign({},l,{w:l.w*kk})));
     if(fin.length>7){fin.sort((x,y)=>y.w-x.w);fin.length=7;}}
   A.last=fin.map(l=>Object.assign({},l));
-  if(WK.req){WK.reqT+=dt;if(WK.st||S.done||S.fall>0||WK.reqT>12)WK.req=false;else if(S.grounded&&S.v.length()<=WK_UNV){WK.req=false;wkToggle();}}
+  if(WK.req){WK.reqT+=dt;if(WK.st||S.fall>0||WK.reqT>12)WK.req=false;else if(S.grounded&&S.v.length()<=WK_UNV){WK.req=false;wkToggle();}}
   if(WK.st&&R.puppet)R.puppet({tau:WK.tau,ph:WK.ph,amp:WK.amp,run:WK.rb,from:fin,mix:WK.st===2?1:WK.mix,dt:dt});   // a pied : pose generee (fondu depuis / vers les clips en debut et fin de sequence)
   else R.anim(fin,{roll:1,dt:dt,twist:A.tw*mir});
 }
@@ -1278,7 +1284,7 @@ function updateRider(dt){
   X.crossVectors(up,hd).normalize();mb2.makeBasis(X,up,hd);rider.quaternion.setFromRotationMatrix(mb2);if(S.rb&&!S.grounded)rider.quaternion.copy(S.Qa);if(S.yo)rider.quaternion.multiply(qa.setFromAxisAngle(Y,S.yo));
   if(S.fall>0&&!(R&&R.hasAnim))rider.quaternion.multiply(qa.setFromAxisAngle(ax,S.tumble));
   else if(!S.grounded&&S.flip&&!S.rb)rider.quaternion.multiply(qa.setFromAxisAngle(ax,S.flip));
-  S.sink+=((S.grounded&&S.fall<=0?S.pwd*(0.17+0.31*S.pdp)*(1-0.4*clamp(S.v.length()/25,0,1)):0)-S.sink)*Math.min(1,dt*5);   // le surfeur s'enfonce legerement dans la poudreuse
+  S.sink+=((S.grounded&&S.fall<=0?S.pwd*(0.17+0.31*S.pdp)*(1-0.4*clamp(S.v.length()/25,0,1))*(1-S.icd)*(1-S.urd):0)-S.sink)*Math.min(1,dt*5);   // le surfeur s'enfonce legerement dans la poudreuse
   {const on=RG&&S.grounded&&S.fall<=0&&R&&R.hasAnim&&R.setSusp&&!WK.st&&PR.suspGain>0&&dt>0;   /* suspension des jambes (video du jeu d'origine) : le haut du corps est une masse sur ressort amorti attache a la planche ; il subit l'acceleration verticale de la planche (bosses, creux), les jambes se plient et s'etendent, le torse reste stable */
     const vy=(S.p.y-(S.syp===undefined?S.p.y:S.syp))/dt;S.syp=S.p.y;S.svf=(S.svf||0)+(vy-(S.svf||0))*Math.min(1,dt*30);
     const ab=on?clamp((S.svf-(S.svp||0))/dt,-60,60):0;S.svp=S.svf;
@@ -1840,7 +1846,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={AN,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){

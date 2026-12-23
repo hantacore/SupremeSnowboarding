@@ -463,3 +463,6 @@ Port v133 : ressort amorti sur l'accélération verticale de la planche, calé s
 
 ### 9.30 Prototype v143
 Checkpoints : absents de l'original (2 entrées Check_Point seulement) -> anneaux/compteur désactivés pour les niveaux vanilla. Réception : torsion des jambes (sommets sous la hanche + planche autour de l'axe vertical du milieu des pieds) pour compenser l'écart d'angle, torse relâché via S.cl. Traces IA/replays : même ruban que le joueur, par instance. Décollage : jet de neige. Éditeur : clôtures reconstruites à chaud (buildFences).
+
+### 9.31 Départs / arrivées (v144)
+Les niveaux d'origine ont Start_Point (ligne), Player_Start_Location (12 emplacements de grille ; le joueur prend le premier du fichier), Finish_Point (une ou plusieurs bannières Banner_Wide qui coïncident avec le point). Les traces IA sont enregistrées à partir de leur propre emplacement et s'arrêtent 4 à 15 m avant la ligne ; la trace du proto est la plus rapide, prolongée des deux bouts. Arrivée = franchissement du plan perpendiculaire au dernier segment, passant par le Finish_Point le plus proche de la fin.

@@ -2,6 +2,14 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v144 (2026-12-23)
+- Pistes : départ, tracé et arrivée recalés depuis les fichiers d'origine (`tools/fix_start_finish.py`) : départ = première Player_Start_Location, tracé IA prolongé du départ du joueur jusqu'au Finish_Point ; la couleur de piste en surimpression suit ce nouveau tracé. Cause du décalage de la bannière d'arrivée : l'arrivée se déclenchait dès l'indice de trace `length-3` (4 à 15 m avant la bannière) ; elle se déclenche maintenant au franchissement du plan de la ligne (Finish_Point).
+- Village facile : le tablier d'un pont n'est plus un sol pour un surfeur plus d'1,2 m en dessous (on passe dessous au lieu d'être catapulté) ; on peut toujours rouler dessus.
+- Enfoncement de la planche : l'enfoncement « poudreuse » ne tient plus compte de la glace ni des pavés/asphalte (carte de poudreuse peinte sous ces matériaux).
+- À pied : déchaussage possible après l'arrivée (U) ; course : genoux moins arqués, buste plus penché ; à l'arrêt : pieds en canard (±15°).
+- Écran montagne : version affichée en bas à droite.
+- Nouvelle page `anim_editor.html` (bouton ANIM) : éditeur d'animations de personnage par clés (voir docs/EDITEUR_ANIMATIONS.md) ; le jeu charge `models/anims_custom.js`.
+
 ## v143 (2026-12-23)
 - Niveaux « vanilla » (extraits du jeu) : plus d'anneaux verts de checkpoint ni de compteur « Checkpoint x/y » (inventés par le prototype, absents de l'original) ; conservés pour les niveaux n_*, alpine_test* et personnalisés.
 - Animation : à la réception d'un saut dont la rotation n'arrive pas dans l'axe, seules les jambes (et la planche) pivotent pour se remettre dans l'axe ; le torse suit juste après.

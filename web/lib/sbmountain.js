@@ -153,7 +153,7 @@ function buildLevels(){
 }
 
 /* ---- interface ---- */
-const CSS=`#mtn{position:fixed;inset:0;z-index:15;pointer-events:none;font:14px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);display:none}
+const CSS=`#mtn .mtv{position:absolute;right:12px;bottom:8px;font-size:12px;opacity:.7;text-shadow:0 1px 3px #000}#mtn{position:fixed;inset:0;z-index:15;pointer-events:none;font:14px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);display:none}
 #mtn.on{display:block}#mtn .mtt{position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:6px 16px;border-radius:12px;background:rgba(20,30,45,.55);text-align:center;font-size:20px;font-weight:700;white-space:nowrap}#mtn .mtt small{display:block;font-size:12px;font-weight:400;opacity:.85;margin-top:2px}
 #mtn .mtl{position:absolute;left:0;top:0;padding:2px 7px;border-radius:9px;background:rgba(20,30,45,.68);font-size:11px;white-space:nowrap;transform:translate(-50%,-100%)}#mtn .mtl.hot{background:#ffb03b;color:#1a1a1a;text-shadow:none;font-weight:700}
 #mtn .mtc{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);min-width:260px;padding:12px 16px;border-radius:12px;background:rgba(20,30,45,.82);pointer-events:auto;text-align:center;display:none}
@@ -161,8 +161,8 @@ const CSS=`#mtn{position:fixed;inset:0;z-index:15;pointer-events:none;font:14px 
 #mtn .mts{position:absolute;left:12px;bottom:12px;pointer-events:auto;border:0;border-radius:9px;padding:9px 14px;font:700 14px system-ui;cursor:pointer;background:rgba(20,30,45,.85);color:#fff}#mtn .mtc .go{background:#ffb03b;color:#1a1a1a}#mtn .mtx{position:absolute;right:12px;top:12px;background:rgba(20,30,45,.8);color:#fff;font-size:20px;padding:4px 12px}`;
 function mkUI(){
   const st0=document.createElement("style");st0.textContent=CSS+"body.mtn>*:not(canvas):not(#mtn):not(#load){display:none!important}";document.head.appendChild(st0);
-  const d=document.createElement("div");d.id="mtn";d.innerHTML='<div class="mtt">Choisissez votre piste<small>Glisser : tourner le massif - molette / pincer : zoom - cliquer sur un drapeau</small></div><div class="lab"></div><div class="mtc"><b></b><div class="inf"></div><div class="rec"></div><button class="go">Descendre</button></div><button class="mtx" title="Retour a la course">&times;</button><button class="mts" title="Basculer entre la montagne des niveaux d\'origine et celle des niveaux convertis"></button>';
-  document.body.appendChild(d);ui={root:d,lab:d.querySelector(".lab"),card:d.querySelector(".mtc"),name:d.querySelector(".mtc b"),inf:d.querySelector(".inf"),rec:d.querySelector(".rec"),close:d.querySelector(".mtx"),set:d.querySelector(".mts")};ui.set.onclick=()=>setSet(SET?0:1);setSetLabel();
+  const d=document.createElement("div");d.id="mtn";d.innerHTML='<div class="mtt">Choisissez votre piste<small>Glisser : tourner le massif - molette / pincer : zoom - cliquer sur un drapeau</small></div><div class="lab"></div><div class="mtc"><b></b><div class="inf"></div><div class="rec"></div><button class="go">Descendre</button></div><button class="mtx" title="Retour a la course">&times;</button><button class="mts" title="Basculer entre la montagne des niveaux d\'origine et celle des niveaux convertis"></button><div class="mtv"></div>';
+  document.body.appendChild(d);{const v=d.querySelector(".mtv");if(v)v.textContent="proto web v"+(window.SB&&SB.version||"?")+(SB.date?" \u00b7 "+SB.date:"");}ui={root:d,lab:d.querySelector(".lab"),card:d.querySelector(".mtc"),name:d.querySelector(".mtc b"),inf:d.querySelector(".inf"),rec:d.querySelector(".rec"),close:d.querySelector(".mtx"),set:d.querySelector(".mts")};ui.set.onclick=()=>setSet(SET?0:1);setSetLabel();
   ui.card.querySelector(".go").onclick=()=>play();ui.close.onclick=()=>M.close();
 }
 function setSetLabel(){if(ui&&ui.set)ui.set.textContent=SET?"Montagne : niveaux convertis":"Montagne : niveaux d'origine";}
