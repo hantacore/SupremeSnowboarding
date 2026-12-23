@@ -398,6 +398,7 @@ function make(THREE,key,boardKey){
       const k1=seg(tau,0,0.22),k2=seg(tau,0.5,0.9);
       if(tau<0.5)P=lerpP(A,C,k1);else P=lerpP(C,Wk,k2);P.kn=tau<0.5?0:(Wk.kn||0)*k2;P.fy=tau<0.5?[0,0]:[1,-1].map(q=>q*DUCK*k2*rl);
       {const ck=seg(tau,0.6,1);if(ck>0)P=Object.assign({},P,{ps:P.ps+ck*0.1,hp:ck*0.18});}   /* planche sous le bras : dos legerement vote, tete inclinee vers l'avant */
+      {const a=Math.min(1,amp),off=-0.28+0.04*a-0.61*rb;P=Object.assign({},P,{ps:P.ps+off*k2});}   /* v149 : ps > 0 penchait le buste vers l'ARRIERE (mesure : tete 0,21 m derriere les pieds a l'arret, 0,10 a la marche, 0,30 a la course). Correction : droit a l'arret, legerement en avant a la marche, nettement en avant en course */
       if(tau<0.5&&tau>0.22){}   // accroupi : les mains s'affairent sur les fixations (petites oscillations)
       const mixing=o.from&&o.mix!=null&&o.mix<0.999,mx=mixing?Math.max(0,o.mix):1;
       if(mixing){ // pose de clips (instantane) : sommets et planche, pour le fondu
@@ -511,7 +512,9 @@ function propMat(THREE,m,opt){
   if(!(m.uv&&SB.ptex))return flat();
   SB._pt=SB._pt||{};const nm=Math.max(...m.g.map(x=>x[0]))+1,out=[];
   for(let i=0;i<nm;i++){const k=m.tx&&m.tx[i],u=k&&(SB.ptex[k]||(k==="ground_textures/snow00"&&SB.tex&&SB.tex.ground_snow));   // les arches utilisent la texture de neige du sol (ground_snow)
-    if(!u&&m.glass&&m.glass.indexOf(i)>=0){out.push(new THREE.MeshPhongMaterial({color:0x1c2a38,specular:0xbcd8f0,shininess:90,transparent:true,opacity:0.72,side:THREE.DoubleSide,depthWrite:false}));continue;}   /* vitres : materiau additif a envmap (testdata/ENVI.TGA, absente) remplace par un verre teinte */
+    if(!u&&m.glass&&m.glass.indexOf(i)>=0){   /* vitres : teinte sombre + reflet additif de la carte d'environnement du jeu (testdata/ENVI.TGA, mapping spherique) */
+      let et=SB._pt&&SB._pt.__envi;if(!et&&SB.envi){et=SB._pt.__envi=new THREE.TextureLoader().load(SB.envi);et.mapping=THREE.SphericalReflectionMapping;}
+      out.push(new THREE.MeshBasicMaterial({color:0x1c2a38,envMap:et||null,combine:THREE.AddOperation,reflectivity:0.9,transparent:true,opacity:0.8,side:THREE.DoubleSide,depthWrite:false}));continue;}
     if(!u){out.push(flat());continue;}
     let t=SB._pt[k];if(!t){t=SB._pt[k]=new THREE.TextureLoader().load(u);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;}
     const al=u.startsWith("data:image/png")||/\.png(\?|$)/i.test(u);

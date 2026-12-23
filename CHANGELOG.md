@@ -2,6 +2,13 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v149 (23/12/2026)
+- Lobby : le jeu demarre dans un niveau "Lobby" (`n_lobby`, genere par tools/build_lobby.py), toujours a pied : impossible de chausser. Une "ski map" (panneau en bois, modele procedural : aucun modele de ce nom dans les donnees d'origine) permet de choisir la piste : s'en approcher + Saut (ou Entree) -> la camera se colle a sa face avant, le personnage disparait et reste fige ; fleches / stick / souris pour choisir un pictogramme (cercle vert, carre bleu, losange noir, U, tremplin ; records affiches), Saut / Entree / clic pour partir, Echap pour revenir. Fin de course : bouton "Retour au lobby" (le bouton LOBBY de la barre du haut revient aussi). La liste deroulante des niveaux est conservee. `?lv=<id>` ouvre un niveau directement.
+- L'ecran de selection "montagne" (et le massif) est supprime, avec ses donnees (1,6 Mo) et ses outils.
+- A pied : le buste penchait vers l'ARRIERE (mesure sur le maillage : tete 0,21 m derriere les pieds a l'arret). Maintenant droit a l'arret, legerement en avant a la marche, nettement en avant en course.
+- Textures en double-clic : bouton TEX -> choisir le dossier `textures/` (ou le dossier du jeu) ; les images sont lues, gardees dans le navigateur (IndexedDB) et appliquees a chaque demarrage ; Alt + clic sur TEX revient aux textures embarquees. (En file://, le navigateur interdit la lecture directe du dossier.)
+- testdata : tous les TGA convertis dans `textures/testdata/` (ENVI, flocon, flares, ombres de planche et de surfeur, neige, glace, roche...). ENVI.TGA sert de reflet additif aux vitres du ratrac.
+
 ## v148 (23/12/2026)
 - Saut tap : un saut relache en moins de 0,08 s a une force fixe de 0,7 (DLL, etat 4), au lieu de 0,4 + 0,6 x charge/0,85.
 - Collisions d'objets : la planche est une boite orientee (demi-longueur 0,55 m, demi-largeur 0,16 m) testee contre le cercle de l'objet (point le plus proche, normale de ce point), a la place du point avec marge de 0,2 m. Reglage `PX.boite` dans physique.js.

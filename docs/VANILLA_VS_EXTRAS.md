@@ -15,7 +15,8 @@ reste a la racine de `web/`. Tout ce qui est un ajout est sous `web/extras/`, ou
 ## Extras (web/extras/)
 - `levels_n/` : 2e montagne, copies `n_<id>` des niveaux d'origine, modifiables (checkpoints, clotures ajoutees, correctifs).
 - `lib/levels_n.js`, `lib/class_defaults.js` : liste et valeurs par defaut des niveaux `n_*`.
-- `lib/sbmountain.js`, `mountain_data.js`, `sbmassif.js`, `massif_data.js`, `mountain/` : ecrans de montagne et massif.
+- `lib/sblobby.js` + niveau `levels_n/n_lobby/` (tools/build_lobby.py) : lobby et carte des pistes (remplacent les ecrans montagne / massif, supprimes en v149).
+- `lib/sbtexlocal.js` : textures locales sans serveur (bouton TEX).
 - `lib/sbedit.js`, `sbio.js`, `sbshapes.js`, `sbpop.js` : editeur de niveaux (import/export zip, brouillon localStorage).
 - `lib/sbhome.js` : ecran d'accueil (personnage, board, stance).
 - `anim_editor.html`, `models/anims_custom.js` : editeur d'animations et ses clips exportes.

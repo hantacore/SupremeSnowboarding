@@ -1,0 +1,121 @@
+/* sblobby.js : niveau "lobby" (v149). On y est toujours a pied (impossible de chausser). Une "ski map" (panneau de pistes) permet de
+   choisir la piste : s'en approcher + SAUT (ou Entree) -> la camera se colle a sa face avant, le personnage disparait et reste fige ;
+   fleches / stick / souris pour choisir un pictogramme, SAUT / Entree / clic pour partir, Echap pour revenir.
+   Les autres elements interactifs (personnage, planche) viendront plus tard. Module du projet (extras), pas du jeu d'origine. */
+(function(){
+const SB=window.SB=window.SB||{levels:{}};
+const BIOMES=[["alpine","ALPINE","#3d7fc4"],["forest","FOREST","#3f9a52"],["village","VILLAGE","#c98a3a"]];
+const KINDS=[["easy","Facile"],["medium","Moyen"],["hard","Difficile"],["pipe","Half-pipe"],["ramp","Tremplin"]];
+const CW=1280,CH=736;
+let C=null,grp=null,face=null,cv=null,cx=null,tex=null,hint=null,pos=null,yaw=0;
+const O={active:false,t:0,sel:[0,0],near:false,pj:false,rep:0,lastFy:0,lastSt:0,going:0};
+O.get=()=>O;
+SB.lobby=O;
+
+function bestOf(id){try{return +localStorage.getItem("sb_best_"+id)||0;}catch(e){return 0;}}
+const fmt=t=>Math.floor(t/60)+":"+(t%60).toFixed(1).padStart(4,"0");
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function icon(g,kind,x,y,s){   /* pictogrammes : code des pistes de ski (cercle vert, carre bleu, losange noir) + U (half-pipe) + tremplin */
+  g.save();g.translate(x,y);g.lineWidth=s*0.09;
+  if(kind==="easy"){g.fillStyle="#2fae5f";g.beginPath();g.arc(0,0,s/2,0,7);g.fill();g.strokeStyle="#fff";g.stroke();}
+  else if(kind==="medium"){g.fillStyle="#2a6fd6";rr(g,-s/2,-s/2,s,s,s*0.1);g.fill();g.strokeStyle="#fff";g.stroke();}
+  else if(kind==="hard"){g.fillStyle="#15171c";g.beginPath();g.moveTo(0,-s*0.62);g.lineTo(s*0.62,0);g.lineTo(0,s*0.62);g.lineTo(-s*0.62,0);g.closePath();g.fill();g.strokeStyle="#fff";g.stroke();}
+  else if(kind==="pipe"){g.fillStyle="#1d3556";g.beginPath();g.arc(0,0,s/2,0,7);g.fill();g.strokeStyle="#9fd3ff";g.lineWidth=s*0.12;g.beginPath();g.moveTo(-s*0.3,-s*0.28);g.quadraticCurveTo(-s*0.3,s*0.3,0,s*0.3);g.quadraticCurveTo(s*0.3,s*0.3,s*0.3,-s*0.28);g.stroke();}
+  else{g.fillStyle="#7a3b1f";g.beginPath();g.arc(0,0,s/2,0,7);g.fill();g.fillStyle="#f2d9b0";g.beginPath();g.moveTo(-s*0.34,s*0.22);g.lineTo(s*0.34,s*0.22);g.lineTo(s*0.34,-s*0.22);g.closePath();g.fill();}
+  g.restore();
+}
+function draw(){
+  const g=cx,W=CW,H=CH;
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#16314f");bg.addColorStop(1,"#0b1727");g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.fillStyle="rgba(255,255,255,.07)";g.beginPath();g.moveTo(0,200);for(let i=0;i<=16;i++)g.lineTo(i*W/16,120+((i*37)%5)*26+(i%2?22:0));g.lineTo(W,200);g.lineTo(W,0);g.lineTo(0,0);g.fill();   /* silhouette de montagne */
+  g.fillStyle="#fff";g.font="700 46px system-ui,sans-serif";g.textAlign="center";g.fillText("CARTE DES PISTES",W/2,60);
+  const cw=W/3,top=92,rh=(H-top-20)/KINDS.length;
+  BIOMES.forEach((b,i)=>{
+    const x0=i*cw+14;g.fillStyle=b[2];rr(g,x0,top-30,cw-28,34,8);g.fill();g.fillStyle="#fff";g.font="700 22px system-ui,sans-serif";g.fillText(b[1],x0+(cw-28)/2,top-6);
+    KINDS.forEach((k,j)=>{
+      const id=b[0]+"_"+k[0],y=top+8+j*rh,sel=O.sel[0]===i&&O.sel[1]===j;
+      g.fillStyle=sel?"rgba(255,225,120,.28)":"rgba(255,255,255,.08)";rr(g,x0,y,cw-28,rh-10,12);g.fill();
+      if(sel){g.strokeStyle="#ffd84a";g.lineWidth=5;rr(g,x0,y,cw-28,rh-10,12);g.stroke();}
+      icon(g,k[0],x0+56,y+(rh-10)/2,60);
+      g.textAlign="left";g.fillStyle="#fff";g.font="600 28px system-ui,sans-serif";g.fillText(k[1],x0+110,y+(rh-10)/2-2);
+      const bt=bestOf(id);g.fillStyle=bt?"#ffe27a":"rgba(255,255,255,.45)";g.font="20px system-ui,sans-serif";g.fillText(bt?"Record "+fmt(bt):"Pas encore couru",x0+110,y+(rh-10)/2+28);g.textAlign="center";
+    });
+  });
+  if(tex)tex.needsUpdate=true;
+}
+function tileAt(u,v){   /* u,v : 0..1 sur la face de la carte (v vers le bas) -> [colonne, ligne] ou null */
+  const W=CW,H=CH,x=u*W,y=v*H,cw=W/3,top=92,rh=(H-top-20)/KINDS.length;
+  const i=Math.floor(x/cw),j=Math.floor((y-top-8)/rh);
+  if(i<0||i>2||j<0||j>=KINDS.length)return null;
+  const x0=i*cw+14;if(x<x0||x>x0+cw-28)return null;
+  const yy=y-(top+8+j*rh);if(yy<0||yy>rh-10)return null;return [i,j];
+}
+function build(world,m){
+  const THREE=C.THREE;grp=new THREE.Group();
+  cv=document.createElement("canvas");cv.width=CW;cv.height=CH;cx=cv.getContext("2d");
+  tex=new THREE.CanvasTexture(cv);tex.anisotropy=8;
+  const wood=new THREE.MeshPhongMaterial({color:0x5b3d22,shininess:4}),dark=new THREE.MeshPhongMaterial({color:0x3a2614,shininess:4}),snow=new THREE.MeshPhongMaterial({color:0xf4f8ff,shininess:2});
+  const bw=7.0,bh=4.0,by=3.5;
+  for(const sx of[-1,1]){const p=new THREE.Mesh(new THREE.BoxGeometry(0.28,by+bh/2+0.1,0.28),wood);p.position.set(sx*(bw/2-0.25),(by+bh/2+0.1)/2,-0.1);grp.add(p);}
+  const fr=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,0.22),dark);fr.position.set(0,by,0);grp.add(fr);
+  face=new THREE.Mesh(new THREE.PlaneGeometry(bw-0.3,(bw-0.3)*CH/CW),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));face.position.set(0,by,0.12);grp.add(face);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(bw+0.7,0.16,1.0),wood);roof.position.set(0,by+bh/2+0.35,0.15);grp.add(roof);
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(bw+0.5,0.14,0.8),snow);cap.position.set(0,by+bh/2+0.5,0.15);grp.add(cap);
+  grp.position.set(m[0],C.height(m[0],m[1]),m[1]);grp.rotation.y=m[2];
+  world.add(grp);pos=new THREE.Vector3(m[0],C.height(m[0],m[1])+by,m[1]);yaw=m[2];
+  draw();
+}
+O.init=function(ctx){
+  C=ctx;
+  hint=document.createElement("div");hint.className="hud";hint.style.cssText="left:50%;bottom:11%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;background:rgba(10,20,34,.72);color:#fff;font:600 17px system-ui,sans-serif;display:none;text-align:center;white-space:pre-line";document.body.appendChild(hint);
+  const st=document.createElement("style");st.textContent="body.lobby #rank,body.lobby #time,body.lobby #speed,body.lobby #mini,body.lobby #gauges,body.lobby #sw{display:none!important}body.lobmap #help,body.lobmap #title,body.lobmap #modes,body.lobmap #topbar{display:none!important}#blobby{position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:12;display:none;padding:14px 26px;font:700 22px system-ui,sans-serif;color:#fff;background:#2f7be5;border:2px solid #fff;border-radius:12px;cursor:pointer}#blobby:hover{background:#4a91f5}";document.head.appendChild(st);
+  const el=C.renderer.domElement;
+  const pick=e=>{if(!O.active||!face)return null;const r=el.getBoundingClientRect(),nx=((e.clientX-r.left)/r.width)*2-1,ny=-((e.clientY-r.top)/r.height)*2+1,rc=new C.THREE.Raycaster();rc.setFromCamera({x:nx,y:ny},C.camera);const h=rc.intersectObject(face)[0];return h&&h.uv?tileAt(h.uv.x,1-h.uv.y):null;};
+  el.addEventListener("pointermove",e=>{const t=pick(e);if(t&&(t[0]!==O.sel[0]||t[1]!==O.sel[1])){O.sel=t;draw();}el.style.cursor=t?"pointer":"";});
+  el.addEventListener("pointerdown",e=>{if(!O.active)return;const t=pick(e);if(t){O.sel=t;draw();O.go();}});
+  addEventListener("keydown",e=>{if(!O.active)return;if(e.code==="Escape"){O.close();e.preventDefault();}else if(e.code==="Enter"||e.code==="NumpadEnter"){O.go();e.preventDefault();}});
+};
+O.onLevel=function(L,world){
+  if(grp&&grp.parent)grp.parent.remove(grp);grp=face=null;O.active=false;document.body.classList.remove("lobmap");O.t=0;O.near=false;O.going=0;
+  document.body.classList.toggle("lobby",!!(L&&L.lobby));if(hint)hint.style.display="none";
+  if(!(L&&L.lobby))return;
+  build(world,L.lobby.map);
+};
+O.open=function(){if(O.active||!grp)return;O.active=true;O.pj=true;O.rep=0;draw();if(C.rider)C.rider.visible=false;};
+O.close=function(){if(!O.active)return;O.active=false;if(C.rider)C.rider.visible=true;C.renderer.domElement.style.cursor="";};
+O.go=function(){
+  const id=BIOMES[O.sel[0]][0]+"_"+KINDS[O.sel[1]][0];O.active=false;O.going=1;
+  if(C.rider)C.rider.visible=true;C.renderer.domElement.style.cursor="";
+  C.toast(BIOMES[O.sel[0]][1]+" - "+KINDS[O.sel[1]][1],900);setTimeout(()=>{O.going=0;C.load(id);},350);
+};
+/* appele a chaque image dans le lobby (apres la physique) */
+O.update=function(dt){
+  if(!grp)return;const S=C.S,INP=C.INP;
+  const jp=INP.jump&&!O.pj;O.pj=INP.jump;
+  document.body.classList.toggle("lobmap",O.active||O.t>0.05);
+  O.t+=((O.active?1:0)-O.t)*Math.min(1,dt*5);if(!O.active&&O.t<0.003)O.t=0;
+  /* proximite : devant la carte */
+  const dx=S.p.x-pos.x,dz=S.p.z-pos.z,c=Math.cos(yaw),s=Math.sin(yaw),lx=dx*c-dz*s,lz=dx*s+dz*c;   /* repere de la carte : +z = devant */
+  O.near=!O.going&&Math.abs(lx)<5&&lz>0.3&&lz<6;
+  if(O.active){
+    hint.textContent="Fleches / stick : choisir   -   Saut / Entree / clic : partir   -   Echap : retour";hint.style.display="block";
+    O.rep-=dt;const st=INP.steer,fy=INP.fy;let mv=null;
+    const dirx=Math.abs(st)>0.55?Math.sign(st):0,diry=Math.abs(fy)>0.55?-Math.sign(fy):0;
+    if((dirx||diry)&&O.rep<=0){mv=[dirx,diry];O.rep=(O.lastDir&&O.lastDir[0]===dirx&&O.lastDir[1]===diry)?0.18:0.35;O.lastDir=[dirx,diry];}
+    if(!dirx&&!diry){O.rep=0;O.lastDir=null;}
+    if(mv){O.sel=[(O.sel[0]+mv[0]+3)%3,Math.max(0,Math.min(KINDS.length-1,O.sel[1]+mv[1]))];draw();}
+    if(jp)O.go();
+    if(INP.brake&&!O.bk){O.close();}O.bk=INP.brake;
+  }else if(O.near&&!O.going){hint.textContent="Saut : consulter la carte des pistes";hint.style.display="block";if(jp)O.open();}
+  else if(!O.going)hint.style.display="none";
+};
+/* apres updateCamera : fondu de la camera de jeu vers la vue de face de la carte */
+O.post=function(dt){
+  if(!grp||O.t<=0.002)return;const THREE=C.THREE,cam=C.camera,e=O.t*O.t*(3-2*O.t);
+  const fx=Math.sin(yaw),fz=Math.cos(yaw),dist=7.2;
+  O._p=O._p||new THREE.Vector3();O._q=O._q||new THREE.Quaternion();O._m=O._m||new THREE.Matrix4();O._d=O._d||new THREE.Object3D();
+  O._p.set(pos.x+fx*dist,pos.y,pos.z+fz*dist);O._m.lookAt(O._p,pos,O._d.up.set(0,1,0));O._q.setFromRotationMatrix(O._m);
+  cam.position.lerp(O._p,e);cam.quaternion.slerp(O._q,e);
+  const f=cam.fov+(40-cam.fov)*e;if(Math.abs(f-cam.fov)>0.01){cam.fov=f;cam.updateProjectionMatrix();}
+};
+})();

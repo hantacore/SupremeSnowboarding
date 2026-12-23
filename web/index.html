@@ -90,9 +90,10 @@ body.touch #mini{top:8px}
 <b>En l'air</b> (grabs, table d'origine) : <kbd>Droite</kbd> Mute | <kbd>Haut+Droite</kbd> Slob | <kbd>Haut</kbd> Nosegrab | <kbd>Haut+Gauche</kbd> Method | <kbd>Gauche</kbd> Melancholie | <kbd>Gauche+Bas</kbd> Stalefish | <kbd>Bas</kbd> Tailgrab | <kbd>Bas+Droite</kbd> Indy ; avec <kbd>Alt</kbd> (ou <kbd>E</kbd>/<kbd>F</kbd>/<kbd>G</kbd>) : Japan, Backside Shifty, Nosebone, Frontside Shifty, Lien, Roastbeef, Stiffy, Candle.<br>
 <b>Manette</b> : stick/croix = virage (haut pousse, bas freine) | <kbd>RT</kbd> changement force du sens de glisse | <kbd>LT</kbd>/<kbd>B</kbd> freiner | <kbd>A</kbd> saut (jauges) | <kbd>X</kbd>/<kbd>B</kbd>/<kbd>Y</kbd> = Alt des grabs | <kbd>Menu</kbd> recommencer | <kbd>Vue</kbd> niveau suivant | <kbd>LB</kbd>/<kbd>RB</kbd> ambiance | <kbd>Y</kbd> camera (au sol) | <kbd>L3</kbd>/<kbd>R3</kbd> personnage/planche<br>
 <u><kbd>R</kbd> recommencer - <kbd>T</kbd> demo auto - <kbd>C</kbd> camera - <kbd>N</kbd> niveau suivant - <kbd>V</kbd> personnage - <kbd>K</kbd> planche - <kbd>1</kbd>-<kbd>4</kbd> ambiance - <kbd>M</kbd> son - <kbd>O</kbd> trace de piste, <kbd>L</kbd> neige - <kbd>P</kbd> ligne IA - <kbd>B</kbd> barrieres - <kbd>H</kbd> aide</u></div>
-<div id="topbar"><button id="bmap" title="Massif : choisir une piste (J)" aria-label="Massif" style="font-size:13px">MAP</button><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="banim" title="Editeur d'animations (nouvelle page)" aria-label="Animations" style="font-size:13px" onclick="window.open('anim_editor.html','_blank')">ANIM</button><button id="bwalk" title="Dechausser / rechausser (U)" aria-label="Dechausser" style="font-size:18px">&#129406;</button><button id="brg" title="Physique d'origine (beta) : adherence de carre de la DLL" aria-label="Physique d'origine" style="font-size:12px">PHYS</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
+<div id="topbar"><button id="btex" title="Textures locales : choisir le dossier textures/ (Alt + clic : revenir aux textures embarquees)" aria-label="Textures" style="font-size:13px">TEX</button><button id="bmap" title="Retour au lobby" aria-label="Lobby" style="font-size:12px">LOBBY</button><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="banim" title="Editeur d'animations (nouvelle page)" aria-label="Animations" style="font-size:13px" onclick="window.open('anim_editor.html','_blank')">ANIM</button><button id="bwalk" title="Dechausser / rechausser (U)" aria-label="Dechausser" style="font-size:18px">&#129406;</button><button id="brg" title="Physique d'origine (beta) : adherence de carre de la DLL" aria-label="Physique d'origine" style="font-size:12px">PHYS</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
 <div id="tc"><div id="joy"><i></i></div><div class="tb" id="bj">SAUT</div><div class="tb" id="ba">GRAB<br>(Alt)</div><div class="tb" id="bf">FREIN</div><div class="tb" id="bs">SWITCH</div></div>
 <div class="hud" id="msg"></div>
+<button id="blobby">Retour au lobby</button>
 
 <script src="lib/three.min.js"></script>
 <script src="models/props.js"></script>
@@ -120,16 +121,14 @@ body.touch #mini{top:8px}
 <script src="lib/version.js"></script>
 <script src="physique.js"></script>
 <script src="extras/lib/levels_n.js"></script>
-<script src="extras/lib/mountain_data.js"></script>
-<script src="extras/lib/massif_data.js"></script>
-<script src="extras/lib/sbmassif.js"></script>
-<script src="extras/lib/sbmountain.js"></script>
+<script src="extras/lib/sblobby.js"></script>
 <script src="lib/cameras.js"></script>
 <script src="extras/lib/sbshapes.js"></script>
 <script src="extras/lib/sbio.js"></script>
 <script src="extras/lib/sbpop.js"></script>
 <script src="extras/lib/sbedit.js"></script>
 <script src="extras/lib/sbhome.js"></script>
+<script src="extras/lib/sbtexlocal.js"></script>
 <script>(window.SB=window.SB||{levels:{}}).flatProps=/[?&]flat=1/.test(location.search);SB.propAngle=+((location.search.match(/[?&]smooth=(\d+)/)||[])[1]||55);SB.propColorSmooth=/[?&]csmooth=1/.test(location.search);SB.riderAngle=+((location.search.match(/[?&]rsmooth=(\d+)/)||[])[1]||60);</script>
 <script src="rider.js"></script>
 <script>
@@ -428,7 +427,8 @@ function scatterDecor0(L){ // sapins + rochers : liste d'objets au meme format q
   if(L.noGen)return[];   // decor deja fige en objets (editeur)
   if(L.pop&&SB.pop){if(DECOR<=0||/_(pipe|ramp)$/.test(baseId(L.id)))return[];return SB.pop.generate(L,popEnv(L));}   // niveau a cartes de densite (level.json "pop")
   if(DECOR<=0||/_(pipe|ramp)$/.test(baseId(L.id)))return[];
-  if(!QP.has("decor")&&(SB.MTN_LEVELS||[]).some(l=>l.id===baseId(L.id)))return[];   // niveaux d'origine : pas de decor genere (il n'existe pas dans le jeu) ; ?decor=1 le remetconst rnd=rng32(hashStr(L.id)^0x7ee5),w=DEC.world,out=[],MODELS=SB.models||{},g=w==="forest"?8:9;
+  if(!QP.has("decor")&&/^(alpine|forest|village)_(easy|medium|hard|pipe|ramp)$|^practice$/.test(baseId(L.id)))return[];   // niveaux d'origine : pas de decor genere (il n'existe pas dans le jeu) ; ?decor=1 le remet
+  const rnd=rng32(hashStr(L.id)^0x7ee5),w=DEC.world,out=[],MODELS=SB.models||{},g=w==="forest"?8:9;
   const ex=new Map(),kx=(x,z)=>Math.floor(x/10)+","+Math.floor(z/10);for(const o of L.objects){const k=kx(o[1],o[3]);(ex.get(k)||ex.set(k,[]).get(k)).push(o);}
   const near=(x,z,r)=>{const cx=Math.floor(x/10),cz=Math.floor(z/10);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=ex.get((cx+a)+","+(cz+b));if(l)for(const o of l)if((o[1]-x)**2+(o[3]-z)**2<r*r)return true;}return false;};
   const TR=w==="alpine"?[["Tree",1,.9,1.5],["Tree_Old",.12,.9,1.4],["Tree_Alpine02",.25,.8,1.3],["Tree_Snow_P1",.25,.8,1.3],["Tree_Snow_P3",.25,.8,1.2],["Tree_Snow_B1",.2,.8,1.3]]:[["Tree_Fir_1",1,.9,1.7],["Tree_Fir_2",.8,.7,1.15],["Tree_Stump_2",.04,.9,1.3],["Tree_Snow_P1",.5,.8,1.4],["Tree_Snow_P2",.35,.7,1.2],["Tree_Snow_P3",.5,.8,1.3],["Tree_Snow_B1",.45,.8,1.4],["Tree_Snow_B2",.3,.8,1.5],["Tree_Snow_B3",.35,.7,1.2]];
@@ -841,7 +841,8 @@ function place(x,z,yaw,speed){try{camReset();}catch(e){}
 function reset(){
   wkReset();S.walked=false;GH.rec=null;pidx=0;place(Lv.start[0],Lv.start[1],pathYaw(0),0);S.sw=!!(SB.home&&SB.home.stance==='goofy');S.t=0;S.running=false;S.done=false;S.cp=0;S.cpOk=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;
   rider.rotation.set(0,0,0);if(R)R.mesh.rotation.set(0,0,0);camYaw=S.yaw;camera.position.set(S.p.x-Math.sin(S.yaw)*8,S.p.y+3,S.p.z-Math.cos(S.yaw)*8);
-  toast(Lv.name+"\nPousse pour partir (haut / RT)",2200);
+  if(Lv.lobby){WK.st=2;WK.tau=1;WK.mix=1;WK.t=0;S.walked=true;wkUi();toast("Lobby\nSaut devant la carte pour choisir une piste",3200);}   /* lobby : toujours a pied, impossible de chausser */
+  else toast(Lv.name+"\nPousse pour partir (haut / RT)",2200);
 }
 function respawn(){const i=Math.min(pidx+1,path.length-2);place(path[i][0],path[i][1],pathYaw(i),P.initSpeed);}
 let toastT=0;
@@ -855,6 +856,7 @@ const WK_UNV=1.2,WK_DUR=1.9,WK_V=1.45,WK_VR=3.9,WK_VB=0.7,WK_TURN=2.3;
 function wkReset(){WK.req=false;WK.st=0;WK.t=0;WK.tau=0;WK.mix=0;WK.amp=0;WK.v=0;WK.rb=0;if(R&&R.stand)R.stand();wkUi();}
 function wkUi(){const b=document.getElementById("bwalk");if(b)b.classList.toggle("on",WK.st>0);}
 function wkToggle(){
+  if(Lv&&Lv.lobby){toast("Impossible de chausser dans le lobby",1500);return;}
   if(!R||!R.puppet||!R.hasAnim){toast("A pied : indisponible avec ce personnage",1800);return;}
   if(WK.st===0){
     if(WK.req){WK.req=false;toast("Dechaussage annulee",1200);return;}
@@ -868,7 +870,8 @@ function wkToggle(){
   wkUi();
 }
 function walkStep(dt){
-  const W=WK;W.t+=dt;S.grounded=true;S.fall=0;S.push=false;S.pushing=false;S.charge=0;S.dwn=0;S.tuck=0;S.steer=0;S.trk=null;S.pivT+=dt;S.cl=0;
+  const W=WK;if(SB.lobby&&SB.lobby.active){W.v*=Math.exp(-12*dt);W.amp*=Math.exp(-8*dt);S.v.set(0,0,0);return;}   /* carte des pistes ouverte : personnage fige */
+  W.t+=dt;S.grounded=true;S.fall=0;S.push=false;S.pushing=false;S.charge=0;S.dwn=0;S.tuck=0;S.steer=0;S.trk=null;S.pivT+=dt;S.cl=0;
   if(W.st===1){W.tau=Math.min(1,W.t/WK_DUR);W.mix=sm01(W.t/0.25);S.v.multiplyScalar(Math.exp(-9*dt));if(W.tau>=1){W.st=2;W.t=0;W.mix=0;toast("A pied : fleches / ZQSD, Maj pour courir - U pour rechausser",3000);wkUi();}}
   else if(W.st===3){W.tau=Math.max(0,1-W.t/WK_DUR);W.mix=sm01(W.tau/0.13);W.mix=1-(1-W.mix);S.v.multiplyScalar(Math.exp(-9*dt));if(W.tau<=0){wkReset();S.v.set(0,0,0);return;}}
   else{
@@ -1109,7 +1112,7 @@ function raceLogic(){ // une fois par image : progression, checkpoints, arrivee
   if(!S.done&&S.running&&finishCrossed()){
     S.done=true;ghostSave();const ts=rivals.map(r=>r.T),rank=1+ts.filter(t=>t<S.t).length,best=getBest();
     let extra="";if(!best||S.t<best){setBest(S.t);extra="\nNouveau record !";}
-    S.rank=rank;sfx("finish");toast("Arrivee ! "+fmt(S.t)+(rivals.length?"\nPlace "+rank+"/"+(rivals.length+1):"")+extra+"\nR pour rejouer - U pour dechausser",7000);
+    S.rank=rank;sfx("finish");toast("Arrivee ! "+fmt(S.t)+(rivals.length?"\nPlace "+rank+"/"+(rivals.length+1):"")+extra+"\nR pour rejouer - U pour dechausser - bouton : retour au lobby",7000);
   }
 }
 function updateRivals(dt){
@@ -1627,7 +1630,7 @@ function gauges(){ // jauges de preparation de saut : rotation verticale (anneau
   const w=258*gf;$("gfp").setAttribute("width",w.toFixed(1));$("gfa").setAttribute("d",gf>0.02?"M"+(16+w+8)+",124L"+(16+w-4)+",116L"+(16+w-4)+",132Z":"");
 }
 function hud(){
-  gauges();$("sw").style.display=(S.sw&&S.grounded&&S.fall<=0)?"block":"none";
+  $("blobby").style.display=(S.done&&!Lv.lobby)?"block":"none";gauges();$("sw").style.display=(S.sw&&S.grounded&&S.fall<=0)?"block":"none";
   $("kmh").textContent=Math.round(S.v.length()*3.6);$("alt").textContent=Math.round(S.p.y-M.hmin);
   $("dist").textContent=Math.max(0,Math.round(ptotal-cum[pidx]));$("prog").style.width=clamp(cum[pidx]/ptotal*100,0,100)+"%";$("tm").textContent=fmt(S.t);
   $("ts").textContent=WK.st?"A pied - chrono en pause (U : rechausser)":S.done?"Termine":S.fall>0?"Chute...":S.charge>0?"Saut "+Math.round(S.charge/P.jumpLoad*100)+"%":S.auto?"Demo auto (T pour reprendre)":S.running?(cpIdx.length?S.cpOk+"/"+cpIdx.length+" checkpoints":"En course"):"Pret";
@@ -1643,7 +1646,7 @@ addEventListener("resize",resize);resize();
 let loading=false;
 function loadLevel(id){
   if(loading)return;const go=()=>{
-    Lv=SB.levels[id];buildWorld(Lv);$("lvl").value=id;buildModeButtons();let m="day";try{m=localStorage.getItem("sb_mood")||"day";}catch(e){}
+    Lv=SB.levels[id];buildWorld(Lv);if(SB.lobby)SB.lobby.onLevel(Lv,world);$("lvl").value=id;buildModeButtons();let m="day";try{m=localStorage.getItem("sb_mood")||"day";}catch(e){}
     setMood(Lv.light[m]?m:"day");reset();$("load").style.display="none";loading=false;try{localStorage.setItem("sb_level",id);}catch(e){}
   };
   if(SB.levels[id]){go();return;}
@@ -1863,23 +1866,26 @@ const TKO=[];window.__sb={AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBU
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
-  const dt=Math.min(0.05,(now-last)/1000);last=now;if(SB.mountain&&SB.mountain.on){try{SB.mountain.frame(dt);}catch(e){SB.mountain.close();console.error(e);}requestAnimationFrame(frame);return;}if(!Lv){requestAnimationFrame(frame);return;}acc+=dt;
+  const dt=Math.min(0.05,(now-last)/1000);last=now;if(!Lv){requestAnimationFrame(frame);return;}acc+=dt;
   pollPad();readInput();
   const h=RG?PR.pas:1/120;let k=0;   /* PHYS : pas fixe de 10 ms comme la DLL */if(window.__hold){acc=0;}else{while(acc>=h&&k<12){step(h);acc-=h;k++;}if(k===12)acc=0;}
-  raceLogic();updateRivals(dt);
+  raceLogic();updateRivals(dt);if(Lv.lobby&&SB.lobby)SB.lobby.update(dt);
   for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pAge[i]=Math.min(1,1-pLife[i]/pMax[i]);pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;pVel[i*3+1]-=24*dt;if(pLife[i]<=0||(pVel[i*3+1]<0&&pPos[i*3+1]<height(pPos[i*3],pPos[i*3+2])+0.02))pPos[i*3+1]=-9999,pLife[i]=0;}}
   pg.attributes.position.needsUpdate=true;pg.attributes.aAge.needsUpdate=true;pg.attributes.aVel.needsUpdate=true;PU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];
-  if(!window.__hold){updateRider(dt);ghostRecord(dt);updateCamera(dt);}ghostsTick(dt);audioUpdate();hud();
+  if(!window.__hold){updateRider(dt);ghostRecord(dt);updateCamera(dt);if(Lv.lobby&&SB.lobby)SB.lobby.post(dt);}ghostsTick(dt);audioUpdate();hud();
   if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 setRider();
-let start="alpine_easy";try{const s=localStorage.getItem("sb_level");if(LIST.some(l=>l[0]===s))start=s;}catch(e){}
+$("btex").onclick=e=>{if(e.altKey){SB.texClear().then(()=>{toast("Textures embarquees restaurees - rechargement...",1500);setTimeout(()=>location.reload(),600);});}else SB.texPick((m,ok)=>{toast(m,4000);if(ok)setTimeout(()=>location.reload(),1200);});$("btex").blur();};
+const boot=()=>{if(SB.texApply)SB.texApply();
+let start="n_lobby";{const q=(location.search.match(/[?&]lv=([\w]+)/)||[])[1];if(q&&LIST.some(l=>l[0]===q))start=q;}   /* le jeu demarre dans le lobby ; ?lv=<id> pour ouvrir directement un niveau (developpement) */
 loadLevel(start);
-try{SB.mountain.init({renderer,fmt,onPick:id=>{audioInit();loadLevel(id);},best:id=>{try{return +localStorage.getItem("sb_best_"+id)||0;}catch(e){return 0;}},current:()=>Lv&&Lv.id,canClose:()=>!!Lv});
-  $("bmap").onclick=()=>{SB.mountain.on?SB.mountain.close():SB.mountain.open();$("bmap").blur();};
-  addEventListener("keydown",e=>{if(e.code==="KeyJ"&&!e.repeat&&!SB.mountain.on&&!(window.__edit&&window.__edit.on)&&!/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||"")){SB.mountain.open();e.preventDefault();}});
-  const go=()=>SB.mountain.open();if(SB.home&&!/[?&]nohome=1/.test(location.search)&&!window.__noHome)SB.home.open((c,b,s)=>{charIdx=Math.max(0,SB.RIDERS.indexOf(c));boardIdx=Math.max(0,BOARDS.indexOf(b));setRider();reset();go();});else go();}catch(e){console.error("massif",e);}
-requestAnimationFrame(frame);
+try{SB.lobby.init({THREE,renderer,camera,S,INP,rider,height,toast,load:id=>{audioInit();loadLevel(id);}});}catch(e){console.error("lobby",e);}
+  $("bmap").onclick=()=>{loadLevel("n_lobby");$("bmap").blur();};
+  $("blobby").onclick=()=>{loadLevel("n_lobby");};
+  const go=()=>{if(!Lv||Lv.id!==start)loadLevel(start);else reset();};if(SB.home&&!/[?&]nohome=1/.test(location.search)&&!window.__noHome)SB.home.open((c,b,s)=>{charIdx=Math.max(0,SB.RIDERS.indexOf(c));boardIdx=Math.max(0,BOARDS.indexOf(b));setRider();go();});else go();
+requestAnimationFrame(frame);};
+(SB.texReady||Promise.resolve()).then(boot,boot);
 })();
 </script>
 </body>
