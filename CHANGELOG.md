@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v154 (23/12/2026)
+- Lobby : le Billboard de test est deplace pres du depart (visible depuis le point de depart, devant l'atelier).
+
 ## v153 (23/12/2026)
 - **Traduction** (extras/lib/sbi18n.js + dictionnaire extras/lib/i18n_en.js) : anglais par defaut, francais si le navigateur est en francais ; bouton FR/EN dans la barre du haut, l'accueil et l'editeur d'animations (choix memorise, ?lang=fr|en pour forcer). Le cadre traduit tous les noeuds texte / attributs (menus, HUD, panneaux de l'editeur, aide) a leur creation, ainsi que alert/confirm/prompt ; SB.t("texte") pour les textes dessines. Les textes restent ecrits en francais dans le code (cle du dictionnaire) ; un nombre dans un texte se note {n} ; regles regex pour les messages composes. Ajouter une langue = un fichier i18n_xx.js. ?i18nlog=1 + SB.i18n.missing() liste les textes sans traduction.
 
