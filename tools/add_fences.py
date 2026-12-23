@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reintegre les clotures VISIBLES (Fence, safety_spline = 0) des niveaux d'origine dans web/levels/<id>/level.json
-(et dans les copies web/levels_n/n_<id>/level.json). Les clotures invisibles (safety_spline = 1) deja presentes sont conservees.
+(et dans les copies web/extras/levels_n/n_<id>/level.json). Les clotures invisibles (safety_spline = 1) deja presentes sont conservees.
 Une cloture : {h: hauteur, w: largeur, d: profondeur, safe: 0, i: [indices de Fence_Mesh], p: [[x, z], ...]} ; x est retourne (XMAX - x) comme le reste du niveau.
 usage : python3 tools/add_fences.py <Data_cleared/Levels> <web>"""
 import re, os, sys, json, glob
@@ -21,7 +21,7 @@ for lid, d in SRC.items():
         pts = re.findall(r"\{([-\d.e]+),([-\d.e]+),([-\d.e]+)\}", b.split("control_points")[1])
         idx = [int(v) for v in re.search(r'trimesh_idx_list\t= "([^"]*)"', b).group(1).split(",") if v.strip()]
         vis.append({"h": num(b, "height", 1), "w": num(b, "width", 4), "d": num(b, "depth", 1), "safe": 0, "i": idx, "p": [[float(x), float(z)] for x, y, z in pts]})
-    for base in (os.path.join(WEB, "levels", lid), os.path.join(WEB, "levels_n", "n_" + lid)):
+    for base in (os.path.join(WEB, "levels", lid), os.path.join(WEB, "extras", "levels_n", "n_" + lid)):
         f = os.path.join(base, "level.json")
         if not os.path.exists(f): continue
         L = json.load(open(f)); m = L["meta"]; xmax = (m["w"] - 1) * m["cell"]

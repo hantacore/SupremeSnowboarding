@@ -1,5 +1,5 @@
 /* Menu "massif" : une montagne 3D (un simple cone pour l'instant) sur laquelle on tourne a 360 degres et ou l'on choisit un depart.
-   Donnees des niveaux : lib/mountain_data.js (tools/build_mountain.py). Relief : cone procedural, ou image optionnelle mountain/heightmap.png
+   Donnees des niveaux : extras/lib/mountain_data.js (tools/build_mountain.py). Relief : cone procedural, ou image optionnelle mountain/heightmap.png
    (niveaux de gris, blanc = sommet, carre, centre = centre du massif ; si elle est absente ou illisible on garde le cone).
    API : SB.mountain.init({renderer,onPick(id),best(id),fmt(t)}) ; open() ; close() ; .on ; frame(dt) appelee a chaque image tant que .on. */
 (function(){
@@ -38,7 +38,7 @@ let MS=null;const KM=R/8000;
 function massifInit(){const m=SB.MASSIF;if(!m||!m.b64)return;try{const b=atob(m.b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);MS={m,d:new Uint16Array(u.buffer),vs:KM*1.5};HT=m.hmax*MS.vs;}catch(e){MS=null;}}
 /* niveaux affiches : ceux de mountain_data.js (noms) + cartes importees ; avec un massif, seulement ceux qui y sont poses */
 const KCOL={custom:0x20c9c0};
-/* deux montagnes : 0 = niveaux d'origine (levels/), 1 = niveaux convertis au format normalise (levels_n/, ids n_<id>) */
+/* deux montagnes : 0 = niveaux d'origine (levels/), 1 = niveaux convertis au format normalise (extras/levels_n/, ids n_<id>) */
 let SET=0;const rid=id=>SET?"n_"+id:id,hasN=id=>(SB.NORM_LEVELS||[]).some(q=>q[0]==="n_"+id);
 function LV(){const a=SB.MTN_LEVELS||[],F=l=>l.filter(q=>!SET||hasN(q.id));if(!MS)return F(a);const ex=MS.m.levels.filter(l=>!a.some(q=>q.id===l.id)).map(l=>({id:l.id,name:l.name||l.id,kind:"custom",len:l.len||0,path:[]}));
   return F(a.concat(ex).filter(l=>MS.m.levels.some(q=>q.id===l.id)));}
@@ -203,7 +203,7 @@ function blur(g,w,h,r,n){const t=new Float32Array(g.length);
     for(let y=0;y<h;y++){let a=0,c=0;const o=y*w;for(let x=-r;x<=r;x++){a+=g[o+Math.min(w-1,Math.max(0,x))];c++;}for(let x=0;x<w;x++){t[o+x]=a/c;a+=g[o+Math.min(w-1,x+r+1)]-g[o+Math.max(0,x-r)];}}
     for(let x=0;x<w;x++){let a=0,c=0;for(let y=-r;y<=r;y++){a+=t[Math.min(h-1,Math.max(0,y))*w+x];c++;}for(let y=0;y<h;y++){g[y*w+x]=a/c;a+=t[Math.min(h-1,y+r+1)*w+x]-t[Math.max(0,y-r)*w+x];}}}}
 function loadHeightmap(){try{const im=new Image();im.onload=()=>{try{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);const d=x.getImageData(0,0,c.width,c.height).data,g=new Float32Array(c.width*c.height);
-    for(let i=0;i<g.length;i++)g[i]=d[i*4]/255;blur(g,c.width,c.height,Math.max(2,Math.round(c.width/170)),3);for(let i=0;i<g.length;i++)g[i]=Math.pow(g[i],0.62);hmGrid={w:c.width,h:c.height,d:g};buildTerrain();buildLevels();}catch(e){hmGrid=null;}};im.onerror=()=>{};im.src="mountain/heightmap.png";}catch(e){}}
+    for(let i=0;i<g.length;i++)g[i]=d[i*4]/255;blur(g,c.width,c.height,Math.max(2,Math.round(c.width/170)),3);for(let i=0;i<g.length;i++)g[i]=Math.pow(g[i],0.62);hmGrid={w:c.width,h:c.height,d:g};buildTerrain();buildLevels();}catch(e){hmGrid=null;}};im.onerror=()=>{};im.src="extras/mountain/heightmap.png";}catch(e){}}
 
 /* les 6 faces n'ont pas la meme taille (sol en 256 px) : on les redessine toutes en 1024 px pour obtenir un cube complet */
 function skyLoad(){const names=["px","nx","py","ny","pz","nz"],cv=[];let n=0;

@@ -96,7 +96,7 @@ body.touch #mini{top:8px}
 
 <script src="lib/three.min.js"></script>
 <script src="models/props.js"></script>
-<script src="lib/class_defaults.js"></script>
+<script src="extras/lib/class_defaults.js"></script>
 <script src="models/chars.js"></script>
 <script src="models/walkcycle.js"></script>
 <script src="models/textures.js"></script>
@@ -116,20 +116,20 @@ body.touch #mini{top:8px}
 <script src="models/override.js"></script>
 <script src="models/sky.js"></script>
 <script src="models/anims.js"></script>
-<script src="models/anims_custom.js"></script>
+<script src="extras/models/anims_custom.js"></script>
 <script src="lib/version.js"></script>
 <script src="physique.js"></script>
-<script src="lib/levels_n.js"></script>
-<script src="lib/mountain_data.js"></script>
-<script src="lib/massif_data.js"></script>
-<script src="lib/sbmassif.js"></script>
-<script src="lib/sbmountain.js"></script>
+<script src="extras/lib/levels_n.js"></script>
+<script src="extras/lib/mountain_data.js"></script>
+<script src="extras/lib/massif_data.js"></script>
+<script src="extras/lib/sbmassif.js"></script>
+<script src="extras/lib/sbmountain.js"></script>
 <script src="lib/cameras.js"></script>
-<script src="lib/sbshapes.js"></script>
-<script src="lib/sbio.js"></script>
-<script src="lib/sbpop.js"></script>
-<script src="lib/sbedit.js"></script>
-<script src="lib/sbhome.js"></script>
+<script src="extras/lib/sbshapes.js"></script>
+<script src="extras/lib/sbio.js"></script>
+<script src="extras/lib/sbpop.js"></script>
+<script src="extras/lib/sbedit.js"></script>
+<script src="extras/lib/sbhome.js"></script>
 <script>(window.SB=window.SB||{levels:{}}).flatProps=/[?&]flat=1/.test(location.search);SB.propAngle=+((location.search.match(/[?&]smooth=(\d+)/)||[])[1]||55);SB.propColorSmooth=/[?&]csmooth=1/.test(location.search);SB.riderAngle=+((location.search.match(/[?&]rsmooth=(\d+)/)||[])[1]||60);</script>
 <script src="rider.js"></script>
 <script>
@@ -1637,7 +1637,7 @@ function loadLevel(id){
   };
   if(SB.levels[id]){go();return;}
   loading=true;$("load").style.display="flex";$("load").textContent="Chargement du niveau...";
-  SB.io.loadFolder(id,/^n_/.test(id)?"levels_n/":undefined).then(L=>{SB.levels[id]=L;setTimeout(go,30);}).catch(e=>{loading=false;fail("Niveau introuvable : levels/"+id+"/ ("+e.message+")");});
+  SB.io.loadFolder(id,/^n_/.test(id)?"extras/levels_n/":undefined).then(L=>{SB.levels[id]=L;setTimeout(go,30);}).catch(e=>{loading=false;fail("Niveau introuvable : levels/"+id+"/ ("+e.message+")");});
 }
 /* ---- edition du relief (editeur) ----
    L.hm : hauteurs de base en metres (Float32, une par cellule) ; hx : surcouche fixe (murs de bord, congeres) ; hv = hm + hx.

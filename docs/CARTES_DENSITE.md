@@ -22,7 +22,7 @@ Un niveau peut déclarer des couches de peuplement dans `level.json`, sous la cl
 `Test 2 (cartes de densité)` : terrain de Test 1 sans décor précuit, avec trois cartes de départ (`densite_sapins.png`, `pop_buissons.png`, `pop_rochers.png`) qui traduisent les règles automatiques du jeu (pente, altitude, distance à la piste). Pour tester : ouvrir une des images, effacer une zone en noir, rouvrir le jeu.
 
 ## Code
-- `web/lib/sbpop.js` : `SB.pop.generate(niveau, env)` (génération), `SB.pop.autoMaps(niveau, env)` (cartes de départ).
-- `web/lib/sbio.js` : lecture et écriture des cartes avec le niveau (zip d'export compris).
+- `web/extras/lib/sbpop.js` : `SB.pop.generate(niveau, env)` (génération), `SB.pop.autoMaps(niveau, env)` (cartes de départ).
+- `web/extras/lib/sbio.js` : lecture et écriture des cartes avec le niveau (zip d'export compris).
 - `web/index.html` : `scatterDecor` utilise `L.pop` quand il existe ; sinon, règles automatiques d'origine.
 - L'éditeur à venir proposera un pinceau de densité qui modifie ces images directement.

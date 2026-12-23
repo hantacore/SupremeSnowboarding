@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Massif fusionne : pose les heightmaps des niveaux (a leur echelle reelle) en etoile autour d'un sommet, orientees dans le sens de la descente,
-puis remplit l'espace entre elles pour obtenir un seul relief continu.  Genere web/lib/massif_data.js (SB.MASSIF) et un apercu /tmp/massif_preview.png.
+puis remplit l'espace entre elles pour obtenir un seul relief continu.  Genere web/extras/lib/massif_data.js (SB.MASSIF) et un apercu /tmp/massif_preview.png.
 Principe ("les niveaux d'abord") :
   1. chaque carte est decalee en hauteur pour que son depart soit a l'altitude du cone ideal a cet endroit ;
   2. une carte pese 1 a l'interieur de son emprise et s'estompe sur ses bords (plume) ;
@@ -155,7 +155,7 @@ meta={'cell':CELL,'n':N,'ext':EXT,'hmin':round(hmin,1),'hmax':round(hmax,1),'rm'
                  's':b['s'].tolist(),'W':b['W'],'H':b['H']} for b in blocks],
       'levels':levels}
 js='/* GENERE par tools/build_massif.py - ne pas modifier a la main. Massif fusionne : relief 16 bits (hauteur = hmin + v*(hmax-hmin)/65535), N x N mailles de CELL m, centre = sommet. */\nwindow.SB=window.SB||{levels:{}};SB.MASSIF=Object.assign(%s,{b64:"%s"});\n'%(json.dumps(meta,separators=(',',':')),base64.b64encode(q.tobytes()).decode())
-open(os.path.join(root,'lib','massif_data.js'),'w').write(js)
+open(os.path.join(root,'extras','lib','massif_data.js'),'w').write(js)
 print('N',N,'hmin %.0f hmax %.0f'%(hmin,hmax),'taille js %.1f Mo'%(len(js)/1e6))
 
 # --- apercu ---

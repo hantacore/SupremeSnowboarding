@@ -29,7 +29,7 @@ button:hover{background:#30363d}button.on{background:#1f6feb;border-color:#1f6fe
 <div id="app">
  <div id="side">
   <h1>Éditeur d'animations</h1>
-  <div class="k">Page indépendante : choisissez un personnage et une animation, regardez-la en boucle, puis « Éditer une copie » pour modifier les os image par image. <a href="index.html" style="color:#58a6ff">← retour au jeu</a></div>
+  <div class="k">Page indépendante : choisissez un personnage et une animation, regardez-la en boucle, puis « Éditer une copie » pour modifier les os image par image. <a href="../index.html" style="color:#58a6ff">← retour au jeu</a></div>
   <h2>Personnage</h2><select id="char"></select>
   <h2>Animation</h2><select id="clip"></select>
   <div class="k" id="info"></div>
@@ -53,7 +53,7 @@ button:hover{background:#30363d}button.on{background:#1f6feb;border-color:#1f6fe
   <h2>Export</h2>
   <div class="row"><button id="bExpGame">Pour le jeu (.js)</button><button id="bExpPrj">Projet (.json)</button></div>
   <div class="row"><button id="bImp">Importer un projet</button><input type="file" id="file" accept=".json" style="display:none"></div>
-  <div class="k">Le fichier « Pour le jeu » remplace <b>models/anims_custom.js</b> : les clips y portent le même format que les clips d'origine (25 i/s, quaternions locaux, positions des os racine). Un clip du même nom qu'un clip d'origine le remplace dans le jeu ; sinon il s'ajoute à la liste. Les animations sont aussi gardées dans ce navigateur.</div>
+  <div class="k">Le fichier « Pour le jeu » remplace <b>extras/models/anims_custom.js</b> : les clips y portent le même format que les clips d'origine (25 i/s, quaternions locaux, positions des os racine). Un clip du même nom qu'un clip d'origine le remplace dans le jeu ; sinon il s'ajoute à la liste. Les animations sont aussi gardées dans ce navigateur.</div>
  </div>
  <div id="main">
   <div id="cvw"><canvas id="cv"></canvas><div id="hint">Glisser : tourner · molette : zoom · Maj+glisser : déplacer · Espace : lecture · ← → : image · K : clé · Suppr : effacer la clé</div></div>
@@ -64,17 +64,17 @@ button:hover{background:#30363d}button.on{background:#1f6feb;border-color:#1f6fe
   </div>
  </div>
 </div>
-<script src="lib/three.min.js"></script>
-<script src="models/props.js"></script>
-<script src="models/chars.js"></script>
-<script src="models/walkcycle.js"></script>
-<script src="models/textures.js"></script>
-<script src="models/skins.js"></script>
-<script src="models/ptex.js"></script>
-<script src="models/override.js"></script>
-<script src="models/anims.js"></script>
+<script src="../lib/three.min.js"></script>
+<script src="../models/props.js"></script>
+<script src="../models/chars.js"></script>
+<script src="../models/walkcycle.js"></script>
+<script src="../models/textures.js"></script>
+<script src="../models/skins.js"></script>
+<script src="../models/ptex.js"></script>
+<script src="../models/override.js"></script>
+<script src="../models/anims.js"></script>
 <script src="models/anims_custom.js"></script>
-<script src="rider.js"></script>
+<script src="../rider.js"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id),TH=THREE,SB=window.SB,FPS=25,LS="sb_anim_custom_v1";
@@ -239,7 +239,7 @@ function bake(c,set){const A=SB.anims[set],vb=A.vb,F=c.frames,Q=new Int16Array(F
 function download(name,txt,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([txt],{type:type||"text/plain"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
 $("bExpGame").onclick=()=>{const names=Object.keys(CUS);if(!names.length){toast("Aucune animation personnalisée à exporter");return;}const out={"1":{},"2":{}};
   for(const n of names)for(const set of ["1","2"])out[set][n]=bake(CUS[n],set);
-  download("anims_custom.js","/* GENERE par anim_editor.html - a placer dans models/anims_custom.js (clips au format des clips d'origine : 25 i/s, quaternions locaux Int16/32767, positions des os racine Int16/32 cm). */\n(window.SB=window.SB||{levels:{}}).animsCustom="+JSON.stringify(out)+";\n","text/javascript");};
+  download("anims_custom.js","/* GENERE par anim_editor.html - a placer dans web/extras/models/anims_custom.js (clips au format des clips d'origine : 25 i/s, quaternions locaux Int16/32767, positions des os racine Int16/32 cm). */\n(window.SB=window.SB||{levels:{}}).animsCustom="+JSON.stringify(out)+";\n","text/javascript");};
 $("bExpPrj").onclick=()=>{const o={};for(const n in CUS){const c=CUS[n];o[n]={name:n,set:c.set,frames:c.frames,loop:c.loop,ease:c.ease,keys:c.keys.map(k=>({f:k.f,q:Array.from(k.q),p:Array.from(k.p)}))};}download("animations_projet.json",JSON.stringify({version:1,clips:o}),"application/json");};
 $("bImp").onclick=()=>$("file").click();
 $("file").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const j=JSON.parse(t);fromObj(j.clips||j);save();cur=null;fillClips();toast("Projet importé");}catch(x){toast("Fichier invalide");}});};

@@ -12,7 +12,7 @@ Transformations :
   reechantillonnee de facon que le pixel j' prenne la valeur de la position XMAX - centre(j') ; plus proche voisin pour les masques.
 - objets : x, yaw -> -yaw, quaternion (qx,-qy,-qz,qw), inclinaison autour de z negee ; clotures, points de controle, depart, trace, rivaux, lumieres ;
 - lumiere directionnelle : dir.x negee ; cameras : x, vecteurs de visee x negee.
-Usage : python3 tools/mirror_levels.py web/levels web/levels_n
+Usage : python3 tools/mirror_levels.py web/levels web/extras/levels_n
 """
 import sys, os, json, glob
 import numpy as np

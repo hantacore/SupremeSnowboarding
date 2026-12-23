@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v146 (23/12/2026)
+- Organisation : separation vanilla / extras. Tout ajout (editeur, ecran d'accueil, 2e montagne `levels_n`, massif, editeur d'animations, clips custom) est deplace sous `web/extras/` ; la racine de `web/` ne contient plus que le jeu d'origine et son moteur. Manifeste : `docs/VANILLA_VS_EXTRAS.md`. Chemins mis a jour (index, outils, docs).
+
 ## v145 (2026-12-23)
 - Écran d'accueil (`lib/sbhome.js`) au lancement : choix du personnage, de la planche et du pied avant par défaut (Regular / Goofy) avec aperçu 3D ; choix gardés (sb_char, sb_board, sb_stance) ; `?nohome=1` pour le sauter. Le pied avant choisi s'applique à chaque départ.
 - Décor moins facetté : les objets déformés (rochers fondus dans le relief) retrouvent des normales lissées par angle au lieu de facettes plates, et les petits objets (Rock, Arch, rampes, bâtiments... jusqu'à 700 faces) sont subdivisés une fois (PN-triangles) pour le rendu seulement ; les collisions gardent le maillage d'origine. `?notess=1` pour désactiver.

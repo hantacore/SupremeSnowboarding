@@ -4,7 +4,7 @@
    (le DLL lit au pixel le plus proche : ni interpolation ni sous-echantillonnage) ;
  - sol_materiaux.png (roche / glace / neige01), sol_poudreuse.png, sol_urbain.png (si le niveau en a un) : memes definitions que
    build_ground.py / build_urban.py, a la resolution deja presente, moyennees puis retournees comme mirror_levels.py.
-usage : python3 tools/fix_matmap.py web/levels web/levels_n   (outil de conversion uniquement)"""
+usage : python3 tools/fix_matmap.py web/levels web/extras/levels_n   (outil de conversion uniquement)"""
 import sys, os, re, json, glob
 import numpy as np
 from PIL import Image

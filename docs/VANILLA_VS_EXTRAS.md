@@ -1,0 +1,30 @@
+# Vanilla (jeu d'origine) vs Extras (ajouts)
+
+Principe : tout ce qui vient **strictement** du jeu Housemarque d'origine (données extraites, physique portée de la DLL)
+reste a la racine de `web/`. Tout ce qui est un ajout est sous `web/extras/`, ou balise dans le code mixte.
+
+## Vanilla (racine de web/)
+- `levels/<id>/` : niveaux d'origine, non modifies par les extras (les ids `alpine_test1/2` sont des essais internes).
+- `models/*.js` : modeles, textures, skins, animations, ciel extraits du jeu (`anims.js`, `chars.js`, `props.js`...).
+- `textures/`, `skyboxes/` : textures extraites.
+- `physique.js` : port de la physique de `Supreme_Game.dll`.
+- `lib/cameras.js` : cameras de suivi d'origine (`ingamecamera*.txt`, `observer_config`).
+- `lib/three.min.js` (bibliotheque tierce), `lib/version.js` (genere).
+- `index.html`, `rider.js` : moteur de jeu. Code **mixte** : voir les regions ci-dessous.
+
+## Extras (web/extras/)
+- `levels_n/` : 2e montagne, copies `n_<id>` des niveaux d'origine, modifiables (checkpoints, clotures ajoutees, correctifs).
+- `lib/levels_n.js`, `lib/class_defaults.js` : liste et valeurs par defaut des niveaux `n_*`.
+- `lib/sbmountain.js`, `mountain_data.js`, `sbmassif.js`, `massif_data.js`, `mountain/` : ecrans de montagne et massif.
+- `lib/sbedit.js`, `sbio.js`, `sbshapes.js`, `sbpop.js` : editeur de niveaux (import/export zip, brouillon localStorage).
+- `lib/sbhome.js` : ecran d'accueil (personnage, board, stance).
+- `anim_editor.html`, `models/anims_custom.js` : editeur d'animations et ses clips exportes.
+
+## Dans le code mixte (index.html / rider.js)
+Les ajouts sont des fonctions identifiables : checkpoints (niveaux non vanilla uniquement, ensemble `VANILLA`), fantomes/replays
+(`GH`), rivaux, traces de neige (`mkTrail`/`npcTrail`), jet de decollage (`takeoffSpray`), tessellation de rendu (`TESSOK`/`rgeo`,
+`SB.tessGeo`/`SB.smoothGeo`), marche/dechaussage (puppet de `rider.js`), cloture reconstruites (`buildFences`).
+
+## Regle
+Un niveau vanilla ne doit pas voir son comportement modifie par un extra : les checkpoints et ajouts sont inactifs
+dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.

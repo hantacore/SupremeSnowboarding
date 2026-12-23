@@ -2,7 +2,7 @@
 
 Objectif : un algorithme unique et simple pour afficher n'importe quel niveau, sans réglage par niveau ni conversion d'échelle ou de hauteur.
 Les niveaux d'origine (dossier `web/levels/`) restent tels quels et servent à comparer notre lecture au jeu d'origine ; les niveaux convertis
-(`web/levels_n/n_<id>/`, seconde montagne du menu) sont produits par `tools/convert_norm.py`.
+(`web/extras/levels_n/n_<id>/`, seconde montagne du menu) sont produits par `tools/convert_norm.py`.
 
 ## Règles
 - **Une grille pour tout** : relief, matériaux, masque de matériaux, friction, ombres, poudreuse, urbain ont exactement la même largeur et hauteur. 1 texel = 1 m (0,5 m pour les deux half-pipes Forest/Village dont les cases natives font 0,5 m). `meta.cell` donne la taille du texel.
@@ -17,7 +17,7 @@ Les niveaux d'origine (dossier `web/levels/`) restent tels quels et servent à c
 Les ids sont préfixés `n_` ; le moteur lit alors `levels_n/` (liste dans `lib/levels_n.js`, générée).
 
 ## Conversion
-`python3 -I tools/convert_norm.py alpine_easy …` lit `web/levels/<id>/` (relief déjà « brut + delta » vérifié, ou formule Forest) et écrit `web/levels_n/n_<id>/`. Outil de conversion seulement : le joueur n'a jamais besoin de Python.
+`python3 -I tools/convert_norm.py alpine_easy …` lit `web/levels/<id>/` (relief déjà « brut + delta » vérifié, ou formule Forest) et écrit `web/extras/levels_n/n_<id>/`. Outil de conversion seulement : le joueur n'a jamais besoin de Python.
 
 ## Contrôle
 Hauteurs du moteur sur les niveaux d'origine et convertis (3000 points intérieurs) : écart moyen < 0,03 m ; p99 < 3 m sauf Village Easy (5,5 m, relief raide : l'ancien moteur approximait la B-spline par un lissage puis Catmull-Rom). Half-pipes : 0,03 m.

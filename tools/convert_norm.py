@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convertisseur vers le format NORMALISE (format 3) : web/levels_n/n_<id>/ depuis web/levels/<id>/ .
+"""Convertisseur vers le format NORMALISE (format 3) : web/extras/levels_n/n_<id>/ depuis web/levels/<id>/ .
 Regles du format (voir docs/FORMAT_NORMALISE.md) :
  - 1 texel = 1 m pour TOUTES les couches (relief, materiaux, mask, friction, ombres, poudreuse, urbain) ; meme largeur/hauteur partout ; seule exception : 0,5 m pour les half-pipes Forest/Village (cases natives de 0,5 m)
  - relief.png = gris 16 bits, hauteur (m, vers le haut) = v/16 - 2048 : constante fixe, plus de hmin/hmax par niveau
@@ -12,7 +12,7 @@ import numpy as np
 from PIL import Image
 from scipy import sparse
 HERE=os.path.dirname(os.path.abspath(__file__));WEB=os.path.join(HERE,"..","web")
-SRC=os.path.join(WEB,"levels");DST=os.path.join(WEB,"levels_n")
+SRC=os.path.join(WEB,"levels");DST=os.path.join(WEB,"extras","levels_n")
 H0,HS=-2048.0,16.0   # hauteur(m) = v/HS + H0
 def bspline_matrix(n_out,n_nodes,c,step=1.0):
     """lignes = metres 0..n_out-1 ; colonnes = noeuds. Echantillonneur du jeu (FUN_100c8e30) : u=x/c-2, 4 appuis i..i+3, B-spline cubique uniforme, indices bornes."""
@@ -57,9 +57,9 @@ def convert(lid):
     tot=sum(len(b) for b in files.values())
     print("%-16s %dx%d texels  relief %.0f..%.0f m  PNG %.1f Mo (level.js %.1f Mo)"%(nid,Wb,Hb,hb.min(),hb.max(),tot/1e6,os.path.getsize(os.path.join(od,"level.js"))/1e6))
 for lid in sys.argv[1:]:convert(lid)
-# liste des niveaux convertis (lue par le menu) : lib/levels_n.js
+# liste des niveaux convertis (lue par le menu) : extras/lib/levels_n.js
 L=[]
 for d in sorted(os.listdir(DST)):
     jp=os.path.join(DST,d,"level.json")
     if os.path.exists(jp):L.append([d,json.load(open(jp))["name"]])
-open(os.path.join(WEB,"lib","levels_n.js"),"w").write("/* GENERE par tools/convert_norm.py */\n(window.SB=window.SB||{levels:{}}).NORM_LEVELS="+json.dumps(L,ensure_ascii=False)+";\n")
+open(os.path.join(WEB,"extras","lib","levels_n.js"),"w").write("/* GENERE par tools/convert_norm.py */\n(window.SB=window.SB||{levels:{}}).NORM_LEVELS="+json.dumps(L,ensure_ascii=False)+";\n")
