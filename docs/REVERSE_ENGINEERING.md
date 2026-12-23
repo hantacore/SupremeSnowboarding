@@ -452,3 +452,11 @@ Port v133 : ressort amorti sur l'accélération verticale de la planche, calé s
 - Reception en marche arriere (v141) : si le surfeur retombe en glissant a reculons, il devient immediatement "switch" (lacet + pi, pivot du torse remis a zero) et garde cette orientation, au lieu de revenir a l'orientation precedente apres un retournement.
 - A pied (v141) : le maillage est tourne pour regarder dans le sens de la marche (+z du repere du surfeur) en regulier comme en switch ; l'ancienne formule le faisait regarder vers l'arriere. Camera libre a pied : le second joystick (axes 2/3 sur une manette standard, 3/4 sinon) fait orbiter la camera autour du personnage ; elle se recentre derriere lui apres 1,5 s de repos pendant la marche.
 - Le lissage des normales (`?smooth=`, `?csmooth=`) et les options de rendu sont purement cote prototype.
+
+### 9.28 Position des pieds et de la planche (relecture v142)
+- Le jeu d'origine ne calcule pas d'ecartement des pieds : les points `point_lfoot`, `point_rfoot` et `point_board_triangle` du squelette (poignees lues a la construction, this+0x1d8/0x1dc/0x1e0) viennent des animations. La fonction qui place la planche (vers 0x1008e2a0, voisine de FUN_1008e4c0) construit son repere avec l'axe pied gauche - pied droit et le point du triangle, puis pose la planche au milieu des pieds + R * `board_offset` (this+0x170, +0x74). C'est donc la planche qui suit les pieds, comme dans le prototype.
+- `foot_offset` (plrgencnf, config generale +0x78 = 0,175 m) a un lecteur : la fonction de suspension des jambes (FUN_1008e5d0, voir 9.22) l'ajoute a la hauteur (y) de chacun des deux points de pied avant d'interroger le sol (FUN_1009dfc0) : c'est un decalage vertical de la sonde de pied, pas un ecartement lateral.
+- Ecartement mesure dans la pose neutre apres `uniform_scale` : 0,32 m (Mike), 0,33 (Akiko), 0,34 (Ulrika), 0,39 (Karl, Vincent), 0,42 (Keith) pour des planches de 1,30 a 1,48 m. Ces valeurs viennent des donnees d'animation, pas d'un reglage.
+
+### 9.29 Ponts et tunnels (v142)
+- Tablier des ponts (`Bridge_*`, `Silta`, `Kivisilta`) : surface de sol (comme les rampes, `RAMPS`), garde-corps en parois ; les rails des tunnels ferroviaires (`Fence_Mesh` 13 a 16) comptent seulement par leurs parois verticales (au-dessus de 0,35 m), pas par le sol ni le toit.

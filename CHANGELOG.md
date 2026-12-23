@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v142 (2026-12-23)
+- Ponts (Bridge_*, Silta, Kivisilta) : le tablier est maintenant un sol sur lequel on glisse (avant, on passait dessous), les garde-corps sont des parois. Forest moyen : le pont de la piste est franchissable.
+- Tunnels ferroviaires (clôtures 13 à 16, Forest moyen) : parois à collisions, sans le sol ni le toit.
+- Recherche dans le code d'origine : pas de calcul d'écartement des pieds (voir 9.28), `foot_offset` est un décalage vertical de la sonde de pied.
+- Changement de personnage (V) vérifié : physique (masse, impulsion de saut) et modèle rechargés.
+
 ## v141 (2026-12-23)
 - Personnages : le fichier de configuration (`uniform_scale`, `board_offset`, `board_scale` de plrcnf.txt) est enfin utilisé : tailles réelles de chaque personnage, planche mise à l'échelle et recalée sous les pieds.
 - Switch : une réception en marche arrière devient directement un switch et garde l'orientation à la réception.
