@@ -190,12 +190,15 @@ function make(THREE,key,boardKey){
           ox+=w*(Rw[o]*x+Rw[o+1]*y+Rw[o+2]*z+Pw[b*3]);oy+=w*(Rw[o+3]*x+Rw[o+4]*y+Rw[o+5]*z+Pw[b*3+1]);oz+=w*(Rw[o+6]*x+Rw[o+7]*y+Rw[o+8]*z+Pw[b*3+2]);}
         out[v*3]=ox*0.01;out[v*3+1]=oz*0.01;out[v*3+2]=oy*0.01;}
     }
-    const pivot=new THREE.Vector3(),pq=new THREE.Vector3(),eu2=new THREE.Euler();
+    const pivot=new THREE.Vector3(),pq=new THREE.Vector3(),eu2=new THREE.Euler(),qTw=new THREE.Quaternion(),yAx=new THREE.Vector3(0,1,0);
     anim=function(layers,opt){solve(layers,opt);skin();for(let v=0;v<nv;v++)out[v*3+1]+=lift;
       if(susp!==0)for(let v=0;v<nv;v++){const y=out[v*3+1],t=Math.min(1,Math.max(0,(y-0.14)/0.66));out[v*3+1]=y+susp*t*t*(3-2*t);}
       if(anim.rag&&anim.rag.fade>0){const k=anim.rag.fade,sn=anim.rag.snap;for(let i=0;i<out.length;i++)out[i]=out[i]*(1-k)+sn[i]*k;anim.rag.fade=Math.max(0,k-((opt&&opt.dt)||0.016)*3);}
+      {const tw=opt&&opt.twist||0;   /* v143 : torsion du bas du corps (jambes + planche) autour de la verticale passant par le milieu des pieds ; le torse (au-dessus des hanches) ne bouge pas : le surfeur realigne sa planche avec les jambes a la reception */
+        if(Math.abs(tw)>1e-3){const px=refMid[0]*0.01*KK,pz=refMid[1]*0.01*KK,h0=0.8*KK,h1=1.1*KK;
+          for(let v=0;v<nv;v++){const y=out[v*3+1];if(y>=h1)continue;let t=(y-h0)/(h1-h0);t=t<=0?0:t*t*(3-2*t);const a=tw*(1-t),c=Math.cos(a),sn=Math.sin(a),dx=out[v*3]-px,dz=out[v*3+2]-pz;out[v*3]=px+c*dx+sn*dz;out[v*3+2]=pz-sn*dx+c*dz;}}}
       finish();
-      if(board){eu2.set(-rho,0,0);board.rotation.copy(eu2);pivot.set(refMid[0]*0.01*KK,topY,refMid[1]*0.01*KK);pq.copy(pivot).applyEuler(eu2);board.position.copy(pivot).sub(pq);}
+      if(board){eu2.set(-rho,0,0);const tw2=opt&&opt.twist||0;board.quaternion.setFromEuler(eu2);if(Math.abs(tw2)>1e-3)board.quaternion.premultiply(qTw.setFromAxisAngle(yAx,tw2));pivot.set(refMid[0]*0.01*KK,topY,refMid[1]*0.01*KK);pq.copy(pivot).applyQuaternion(board.quaternion);board.position.copy(pivot).sub(pq);}
       return rho;};
     // calage vertical : la semelle la plus basse en pose neutre repose sur la planche
     solve([{c:"base",t:0,w:1}]);skin();let mn=1e9;for(let v=0;v<nv;v++)mn=Math.min(mn,out[v*3+1]);lift=-mn;

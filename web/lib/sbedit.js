@@ -32,13 +32,15 @@ function ui(){
   panel.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t)act(t.dataset.a,t,e);});
   panel.addEventListener("input",e=>{const t=e.target;if(t.id==="edsz"){TB.size=+t.value;$("edszv").textContent=Math.round(TB.size)+" m";}else if(t.id==="edde"){DN.val=+t.value;$("eddv").textContent=DN.val+" %";}else if(t.id==="edw"){TR.width=+t.value;$("edwv").textContent=TR.width+" m";}else if(t.id==="edlsp"){$("edlspv").textContent=t.value+" m";}else if(t.id==="edlsd"){$("edlsdv").textContent=t.value+" m/s";}else if(t.id==="edlgp"){$("edlgpv").textContent=t.value+" m";}else if(t.id==="edfo"){TB[mode==="ter"?"force":"mforce"]=+t.value;$("edfov").textContent=(+t.value).toFixed(1);}});
   panel.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.sh){SH[t.dataset.sh]=+t.value;const v=$(t.id+"v");if(v)v.textContent=t.value+" m";}else if(t.id==="edch"){CM.hgt=+t.value;$("edchv").textContent=t.value+" m";}else if(t.id==="edcf"){CM.fov=+t.value;$("edcfv").textContent=t.value+"°";}});
+  panel.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.fn){const v=$(t.id+"v");if(v)v.textContent=(+t.value).toFixed(2);}});
+  panel.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.fn)fnParam(t.dataset.fn,+t.value);else if(t.id==="edfnt"){const f=(A.L.fences||[])[FN.sel];if(f){const ni=f.i&&f.i.length>1?[+t.value].concat(f.i.slice(1)):[+t.value];fnParam("i",ni);}}else if(t.id==="edfnp"){const ni=t.value.split(/[,\s]+/).map(Number).filter(n=>Number.isFinite(n)&&(window.SB.models||{})["FM"+n]);if(ni.length)fnParam("i",ni);else{A.toast("Motif invalide",1400);render();}}});
   panel.addEventListener("change",e=>{if(e.target.id==="edns"&&sel)noSlope(sel,e.target.checked);if(e.target.id==="edpw"){showPw=e.target.checked;A.mat.heatPw(showPw);}if(e.target.id==="eddec"){DN.decor=e.target.checked;A.obj.setGenVisible(DN.decor);}if(e.target.id==="eddmap"){DN.map=e.target.checked;heatShow();}if(e.target.id==="edw"&&TR.auto)genPiste();if(e.target.id==="edauto"){TR.auto=e.target.checked;if(TR.auto)genPiste();}if(e.target.id==="edfile")importFile(e.target.files[0]);if(e.target.id==="edlsp")lfParam("sp",+e.target.value);if(e.target.id==="edlsd")lfParam("speed",+e.target.value);if(e.target.id==="edlgp")lfParam("gap",+e.target.value);});
 }
 function f1(v){return (+v).toFixed(1);}
 function render(){
   if(!panel||!E.on)return;const L=A.L,gen=(L._gen||[]).length,o=sel;
   let h=`<h3>Éditeur</h3><div class="k">${L.name||L.id} — ${L.objects.length} objets${gen?` + ${gen} générés (masqués)`:""}${dirty?" — modifié":""}</div>`;
-  h+=`<div class="row tabs"><button data-a="m_obj" class="${mode==="obj"?"on":""}">Objets</button><button data-a="m_ter" class="${mode==="ter"?"on":""}">Relief</button><button data-a="m_mat" class="${mode==="mat"?"on":""}">Sol</button><button data-a="m_trk" class="${mode==="trk"?"on":""}">Piste</button><button data-a="m_dens" class="${mode==="dens"?"on":""}">Décor</button><button data-a="m_lft" class="${mode==="lft"?"on":""}">Télésiège</button><button data-a="m_shp" class="${mode==="shp"?"on":""}">Formes</button><button data-a="m_cam" class="${mode==="cam"?"on":""}">Caméras</button></div>`;
+  h+=`<div class="row tabs"><button data-a="m_obj" class="${mode==="obj"?"on":""}">Objets</button><button data-a="m_ter" class="${mode==="ter"?"on":""}">Relief</button><button data-a="m_mat" class="${mode==="mat"?"on":""}">Sol</button><button data-a="m_trk" class="${mode==="trk"?"on":""}">Piste</button><button data-a="m_dens" class="${mode==="dens"?"on":""}">Décor</button><button data-a="m_lft" class="${mode==="lft"?"on":""}">Télésiège</button><button data-a="m_shp" class="${mode==="shp"?"on":""}">Formes</button><button data-a="m_cam" class="${mode==="cam"?"on":""}">Caméras</button><button data-a="m_fnc" class="${mode==="fnc"?"on":""}">Clôtures</button></div>`;
   if(mode==="dens"){const P=A.L.pop;
     if(!P)h+=`<h4>Cartes de densité</h4><div class="k">Ce niveau utilise les règles automatiques de peuplement (pente, distance à la piste). Pour peindre le décor, ces règles sont converties en cartes de densité modifiables : une carte par famille (sapins, buissons, rochers). Le placement exact des arbres sera tiré à nouveau, avec une répartition équivalente.</div><div class="row"><button data-a="d_conv">Activer les cartes de densité</button></div>`;
     else{const ly=P.layers;if(DN.layer>=ly.length)DN.layer=0;
@@ -52,6 +54,7 @@ function render(){
       <div class="k">${(A.L._gen||[]).length} objets générés au total. Le décor se met à jour pendant que vous peignez ; l'arrangement exact est fixé par la carte et le niveau (même carte = même décor). Les objets posés à la main sont respectés. Le niveau est reconstruit en quittant l'éditeur.</div>`;}
   } else if(mode==="shp"){h+=shHtml();
   } else if(mode==="cam"){h+=camHtml();
+  } else if(mode==="fnc"){h+=fnHtml();
   } else if(mode==="lft"){const ls=A.L.lifts||[],cur=LF.sel&&ls[LF.sel.i];
     h+=`<h4>Télésièges</h4><div class="k">${ls.length} ligne${ls.length>1?"s":""}. Clic sur le sol : poser le départ, puis un second clic : poser l'arrivée (80 m minimum). Glisser un marqueur (vert = départ, rouge = arrivée) : le déplacer ; Suppr : supprimer la ligne sélectionnée. Le moteur place les poteaux en ligne droite, cale un poteau sur chaque sommet, ajuste leur hauteur au relief et fait circuler les sièges.${LF.pend?" <b>Départ posé : cliquez pour l'arrivée.</b>":""}</div>`;
     if(ls.length)h+=`<div class="mats">${ls.map((d,i)=>{const l=Math.round(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]));return `<button data-a="lf_${i}" class="${LF.sel&&LF.sel.i===i?"on":""}">Ligne ${i+1} — ${l} m</button>`;}).join("")}</div>`;
@@ -142,7 +145,7 @@ function enter(){
 function leave(skip){
   if(stroke)endStroke();if(look)endLook();E.on=false;window.__hold=false;try{A.obj.setGenVisible(true);}catch(_){}document.body.classList.remove("ed");if(panel)panel.style.display="none";$("edx").style.display="none";bar("");
   if(outline)A.scene.remove(outline);const hp=$("help");if(hp&&E._help!==undefined)hp.style.display=E._help;grab=null;if(ov)A.scene.remove(ov.g),A.scene.remove(ov.l);
-  if(mode==="trk")trkHide();if(mode==="lft")lfHide();if(mode==="shp")shHide();if(mode==="cam")camHide();A.mat.heatK(0);mode="obj";if(!skip&&A.ter&&(A.ter.dirty||trkDirty||popDirty)){trkDirty=false;popDirty=false;A.mat.heatK(0);A.ter.finalize();A.ter.dirty=false;A.loadLevel(A.L.id);A.mat.pisteK(1);return true;}   // le relief a change : reconstruction complete (piste, anneaux, decor regenere)
+  if(mode==="trk")trkHide();if(mode==="lft")lfHide();if(mode==="shp")shHide();if(mode==="cam")camHide();if(mode==="fnc"){fnHide();FN.drag=null;FN.adding=false;}A.mat.heatK(0);mode="obj";if(!skip&&A.ter&&(A.ter.dirty||trkDirty||popDirty)){trkDirty=false;popDirty=false;A.mat.heatK(0);A.ter.finalize();A.ter.dirty=false;A.loadLevel(A.L.id);A.mat.pisteK(1);return true;}   // le relief a change : reconstruction complete (piste, anneaux, decor regenere)
   return false;
 }
 function beginLook(){look=true;try{A.canvas.requestPointerLock();}catch(e){}}
@@ -198,6 +201,7 @@ function reseat(x0,z0,x1,z1){const p=2*A.ter.C+2;for(const o of A.L.objects)if(o
 function applyRec(r,dir){ // dir : -1 annuler, +1 refaire
   const L=A.L;
   if(r.type==="dens"){const l=A.L.pop&&A.L.pop.layers[r.layer];if(l){dprep(l);const a=dir<0?r.before:r.after;for(let k=0;k<r.idx.length;k++){const i=r.idx[k];l.data[i]=a[k];l.hd[i*4]=l.hd[i*4+1]=l.hd[i*4+2]=a[k];}popDirty=true;A.mat.heatTouch();if(mode==="dens")genShow();}return;}
+  if(r.type==="fnc"){A.L.fences=JSON.parse(dir<0?r.before:r.after);FN.sel=-1;FN.pt=-1;FN.adding=false;A.fencesRebuild();if(mode==="fnc"){fnRefresh();render();}return;}
   if(r.type==="cam"){A.L.cams=JSON.parse(dir<0?r.before:r.after);CM.sel=-1;if(mode==="cam"){camRefresh();render();}return;}
   if(r.type==="shp"){applyRec({type:"ter",idx:r.idx,before:r.before,after:r.after},dir);A.L.shapes=JSON.parse(dir<0?r.s0:r.s1);SH.sel=-1;A.shapesRebuild();if(mode==="shp")render();return;}
   if(r.type==="lft"){A.L.lifts=JSON.parse(dir<0?r.before:r.after);LF.sel=null;LF.pend=null;A.liftsRebuild();if(mode==="lft"){lfRefresh();render();}return;}
@@ -357,6 +361,54 @@ function lftMove(){const d=LF.drag,s=LF.sel;if(!d||!s)return;const h=terrainHit(
 function lftUp(){const d=LF.drag;LF.drag=null;if(!d||!d.moved)return;lfRec(d.before);lfRebuild();render();}
 function lfDelete(){if(LF.pend){LF.pend=null;lfRefresh();render();return;}const s=LF.sel;if(!s)return;const before=lfSnap();A.L.lifts.splice(s.i,1);LF.sel=null;lfRec(before);lfRebuild();render();}
 function lfParam(key,v){const s=LF.sel,d=s&&(A.L.lifts||[])[s.i];if(!d)return;const before=lfSnap();d[key]=v;lfRec(before);lfRebuild();render();}
+/* ---------- clotures (v143) : polylignes de pieces Fence_Mesh deformees le long d'une B-spline (level.json : fences:[{h,w,d,safe:0,i:[idx...],p:[[x,z]...]}]) ----------
+   i = indices de Fence_Mesh repris en boucle (motif) ; h / w / d = facteurs de hauteur, de longueur et de profondeur. Le moteur reconstruit rendu et collisions a chaud. */
+const FNN={0:"Vieux bois",1:"Vieux bois (poteau)",2:"Grillage de sécurité",3:"Fil de fer",4:"Fil de fer 2",5:"Filet",6:"Filet (poteau)",7:"Fil de fer (poteau)",8:"Grotte",9:"Rails",10:"Forêt (rideau d'arbres)",11:"Forêt 2",12:"Forêt 3",13:"Tunnel ferroviaire",14:"Tunnel (entrée)",15:"Tunnel (sortie)",16:"Tunnel ferroviaire 2",17:"Mur de roche 1",18:"Mur de roche 2",19:"Mur de roche (début)",20:"Mur de roche (fin)",21:"Grotte 2",22:"Poteau de remontée",23:"Câble de remontée",24:"Poteau électrique",25:"Poteau électrique + câble",27:"Banderole",28:"Mur de pierre",29:"Mur de pierre (début)",30:"Mur de pierre (fin)",31:"Route",32:"Escalier",33:"Rail",34:"Béton",35:"Béton (début)",36:"Béton (fin)",37:"Mur 1",38:"Mur 2",39:"Mur 3",40:"Rail de parc",41:"Bord de route",42:"Grillage de sécurité 2",50:"Maison",51:"Bureau",52:"Hôtel",54:"Poteau téléphonique",60:"Banderole Jansport",61:"Banderole Original Sin",62:"Banderole Rossignol",63:"Banderole Salomon",64:"Banderole Arbor",65:"Banderole Nidecker",66:"Banderole Nidecker 2",67:"Banderole Bonfire",68:"Banderole HMG",69:"Banderole Infogrames",70:"Banderole Arnette",71:"Banderole Nokia 1",72:"Banderole Nokia 2",73:"Banderole Nokia 3",74:"Banderole Nokia 4",75:"Banderole A-Snowboards"};
+const FN={sel:-1,pt:-1,drag:null,adding:false,g:null};
+const fnSnap=()=>JSON.stringify(A.L.fences||[]);
+const fnIdx=()=>Object.keys(window.SB.models||{}).filter(k=>/^FM\d+$/.test(k)).map(k=>+k.slice(2)).sort((a,b)=>a-b);
+function fnRec(before){const after=fnSnap();if(before!==after){push({type:"fnc",before,after});markDirty();}}
+function fnHide(){if(FN.g&&FN.g.parent)A.scene.remove(FN.g);}
+function fnRebuild(){A.fencesRebuild();fnRefresh();}
+function fnRefresh(){
+  if(!FN.g)FN.g=new TH.Group();if(!FN.g.parent)A.scene.add(FN.g);
+  while(FN.g.children.length){const o=FN.g.children.pop();o.geometry.dispose();}
+  const hy=(x,z)=>A.height(x,z)+1.2,pts=[],cols=[],lp=[];
+  (A.L.fences||[]).forEach((f,i)=>{if(f.safe||!f.p)return;const s=FN.sel===i;
+    f.p.forEach((q,k)=>{pts.push([q[0],hy(q[0],q[1])+0.4,q[1]]);cols.push(s&&FN.pt===k?[1,1,0.2]:s?[0.3,0.9,1]:[0.6,0.6,0.75]);if(k)lp.push(f.p[k-1][0],hy(f.p[k-1][0],f.p[k-1][1]),f.p[k-1][1],q[0],hy(q[0],q[1]),q[1]);});});
+  if(lp.length){const lg=new TH.BufferGeometry();lg.setAttribute("position",new TH.Float32BufferAttribute(lp,3));const ln=new TH.LineSegments(lg,new TH.LineBasicMaterial({color:0x4ad2ff,depthTest:false,transparent:true,opacity:0.8}));ln.frustumCulled=false;ln.renderOrder=58;FN.g.add(ln);}
+  if(pts.length)FN.g.add(mkPts(pts,cols,10));
+}
+function fnPick(){const cam=A.camera,r=A.canvas.getBoundingClientRect(),mx=locked?r.left+r.width/2:mouse.x,my=locked?r.top+r.height/2:mouse.y;let best=null,bd=16;
+  (A.L.fences||[]).forEach((f,i)=>{if(f.safe||!f.p)return;f.p.forEach((p,k)=>{const v=new TH.Vector3(p[0],A.height(p[0],p[1])+1.6,p[1]).project(cam);if(v.z>1)return;const sx=(v.x+1)/2*r.width+r.left,sy=(1-v.y)/2*r.height+r.top,q=Math.hypot(sx-mx,sy-my);if(q<bd){bd=q;best={i,k};}});});return best;}
+function fnDown(){const h=terrainHit(),hit=fnPick(),before=fnSnap();
+  if(hit){FN.sel=hit.i;FN.pt=hit.k;FN.drag={before,moved:false};fnRefresh();render();return;}
+  if(!h)return;const f=(A.L.fences||[])[FN.sel];
+  if(FN.adding&&f){if(f.p.length<2||!(K.ShiftLeft||K.ShiftRight))f.p.push([h.x,h.z]);else{let bi=0,bd=1e18;for(let k=0;k<f.p.length-1;k++){const a=f.p[k],b=f.p[k+1],dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((h.x-a[0])*dx+(h.z-a[1])*dz)/L2)),d=Math.hypot(h.x-a[0]-dx*t,h.z-a[1]-dz*t);if(d<bd){bd=d;bi=k;}}f.p.splice(bi+1,0,[h.x,h.z]);}
+    FN.pt=f.p.length-1;fnRec(FN.start||before);FN.start=null;fnRebuild();render();return;}
+  FN.sel=-1;FN.pt=-1;fnRefresh();render();}
+function fnMove(){const d=FN.drag,f=(A.L.fences||[])[FN.sel];if(!d||!f||FN.pt<0)return;const h=terrainHit();if(!h)return;const p=f.p[FN.pt];if(p[0]===h.x&&p[1]===h.z)return;p[0]=h.x;p[1]=h.z;d.moved=true;fnRefresh();}
+function fnUp(){const d=FN.drag;FN.drag=null;if(!d||!d.moved)return;fnRec(d.before);fnRebuild();render();}
+function fnNew(){const before=fnSnap(),L=A.L;(L.fences=L.fences||[]).push({h:1,w:1,d:1,safe:0,i:[FN.type||2],p:[]});FN.sel=L.fences.length-1;FN.pt=-1;FN.adding=true;FN.start=before;A.toast("Cliquez sur le sol pour poser les points de la clôture (Maj+clic : insérer sur le tracé)",2600);fnRefresh();render();}
+function fnDelete(whole){const f=(A.L.fences||[])[FN.sel];if(!f)return;const before=fnSnap();
+  if(whole||FN.pt<0||f.p.length<=2){A.L.fences.splice(FN.sel,1);FN.sel=-1;FN.adding=false;}else f.p.splice(FN.pt,1);FN.pt=-1;fnRec(before);fnRebuild();render();}
+function fnParam(key,v){const f=(A.L.fences||[])[FN.sel];if(!f)return;const before=fnSnap();f[key]=v;fnRec(before);fnRebuild();render();}
+function fnHtml(){const L=A.L,fs=(L.fences||[]).map((f,i)=>[f,i]).filter(([f])=>!f.safe),f=(L.fences||[])[FN.sel],idx=fnIdx(),
+  nm=i=>FNN[i]||("Modèle "+i);
+  let h=`<h4>Clôtures</h4><div class="k">${fs.length} clôtures. Une clôture est une ligne de pièces (poteaux, grillages, murs, banderoles, tunnels…) déformées le long de la courbe. Cliquer un point pour le sélectionner, le glisser pour le déplacer, Suppr pour l'enlever.</div>
+  <div class="row"><button data-a="fn_new">+ Nouvelle clôture</button>${FN.adding?`<button data-a="fn_end" class="on">Terminer</button>`:""}${f?`<button data-a="fn_del" class="warn">Supprimer la clôture</button>`:""}</div>
+  <div class="mats" style="max-height:150px;overflow:auto">${fs.map(([q,i])=>`<button data-a="fn_s${i}" class="${FN.sel===i?"on":""}">#${i} ${nm(q.i&&q.i[0])} · ${q.p?q.p.length:0} pts</button>`).join("")}</div>`;
+  if(f){const cur=(f.i||[])[0];
+    h+=`<h4>Clôture #${FN.sel}</h4><div class="k">Type (première pièce du motif)</div><select id="edfnt" data-fnsel="1" style="width:100%">${idx.map(i=>`<option value="${i}" ${i===cur?"selected":""}>${i} — ${nm(i)}</option>`).join("")}</select>
+    <div class="k">Motif complet (indices séparés par des virgules, répété le long de la clôture)</div><input type="text" id="edfnp" value="${(f.i||[]).join(",")}" style="width:100%">
+    <div>Hauteur <span class="v" id="edfhv">${(+f.h).toFixed(2)}</span></div><input type="range" id="edfh" data-fn="h" min="0.2" max="6" step="0.05" value="${f.h}">
+    <div>Longueur des pièces <span class="v" id="edfwv">${(+f.w).toFixed(2)}</span></div><input type="range" id="edfw" data-fn="w" min="0.2" max="6" step="0.05" value="${f.w}">
+    <div>Profondeur <span class="v" id="edfdv">${(+f.d).toFixed(2)}</span></div><input type="range" id="edfd" data-fn="d" min="0.2" max="6" step="0.05" value="${f.d}">`;}
+  return h;}
+function fnAct(a){
+  if(a==="m_fnc"){setMode("fnc");return;}
+  if(a==="fn_new")fnNew();else if(a==="fn_end"){FN.adding=false;FN.start=null;render();}else if(a==="fn_del")fnDelete(true);
+  else if(a.startsWith("fn_s")){FN.sel=+a.slice(4);FN.pt=-1;FN.adding=false;fnRefresh();render();}}
 /* ---------- cameras : poser / deplacer / supprimer (L.cams = [type, x, y(jeu : vers le bas), z, champ, cible, roulis]) ----------
    type 1 = suit le joueur (l'orientation n'a pas de sens) ; type 2 = vue fixe : on tire depuis la camera vers le point vise */
 const CM={sel:-1,drag:null,g:null,type:1,hgt:3,fov:80};
@@ -530,11 +582,12 @@ function paint(dt){
   T.refresh(x0,z0,x1,z1);}
 function endStroke(){const S=stroke;stroke=null;if(S&&S.mat){endStrokeMat(S);return;}if(S&&S.dens){endStrokeDens(S);return;}if(!S||!S.before.size)return;const T=A.ter,n=S.before.size,idx=new Int32Array(n),bf=new Float32Array(n),af=new Float32Array(n);let k=0;
   S.before.forEach((v,i)=>{idx[k]=i;bf[k]=v;af[k]=T.hm[i];k++;});push({type:"ter",idx,before:bf,after:af});reseat(S.x0,S.z0,S.x1,S.z1);render();}
-function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){trkHide();TR.drag=null;if(trkDirty)rebuildNow();A.mat.pisteK(1);}if(mode==="mat")A.mat.heatK(0);if(mode==="lft"){lfHide();LF.drag=null;LF.pend=null;}if(mode==="shp"){shHide();SH.drag=null;}if(mode==="cam"){camHide();CM.drag=null;}if(mode==="dens"){A.mat.heatK(0);A.obj.setGenVisible(false);}mode=m;if(m==="shp"){SH.sel=-1;select(null);A.shapeVis(true);}if(m==="cam"){CM.sel=-1;camRefresh();select(null);}if(m==="lft"){LF.sel=null;LF.pend=null;lfRefresh();select(null);}if(m==="dens"){select(null);if(A.L.pop){genShow(true);heatShow();}}if(m==="trk"){trkRefresh();A.mat.pisteK(1.8);select(null);}if(m==="ter"||m==="mat"){grab=null;bar("");select(null);}if(m!=="ter"&&m!=="mat")hideOverlay();render();
+function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){trkHide();TR.drag=null;if(trkDirty)rebuildNow();A.mat.pisteK(1);}if(mode==="mat")A.mat.heatK(0);if(mode==="lft"){lfHide();LF.drag=null;LF.pend=null;}if(mode==="shp"){shHide();SH.drag=null;}if(mode==="cam"){camHide();CM.drag=null;}if(mode==="fnc"){fnHide();FN.drag=null;FN.adding=false;}if(mode==="dens"){A.mat.heatK(0);A.obj.setGenVisible(false);}mode=m;if(m==="shp"){SH.sel=-1;select(null);A.shapeVis(true);}if(m==="cam"){CM.sel=-1;camRefresh();select(null);}if(m==="fnc"){FN.sel=-1;FN.pt=-1;FN.adding=false;fnRefresh();select(null);}if(m==="lft"){LF.sel=null;LF.pend=null;lfRefresh();select(null);}if(m==="dens"){select(null);if(A.L.pop){genShow(true);heatShow();}}if(m==="trk"){trkRefresh();A.mat.pisteK(1.8);select(null);}if(m==="ter"||m==="mat"){grab=null;bar("");select(null);}if(m!=="ter"&&m!=="mat")hideOverlay();render();
   if(m==="mat")matInit().then(ok=>{if(!ok&&mode==="mat")setMode("obj");else{if(ok&&mode==="mat")A.mat.heatPw(showPw);render();}});}
 
 /* ---------- actions du panneau ---------- */
 function act(a,t,ev){
+  if(a==='m_fnc'||a.startsWith('fn_')){fnAct(a);return;}
   if(a==="cprev"||a==="cnext"){const n=A.obj.models().sort(),i=Math.max(0,n.indexOf(E.cat||"Tree"))+(a==="cnext"?1:-1);E.cat=n[(i+n.length)%n.length];if($("edcat"))$("edcat").value=E.cat;prevCls=null;swapGrab();return;}
   if(a==="m_obj")setMode("obj");else if(a==="m_ter")setMode("ter");else if(a==="m_mat")setMode("mat");else if(a==="m_trk")setMode("trk");else if(a.startsWith("mt_")){TB.mat=a.slice(3);if(a==="mt_piste"||a==="mt_piste0")ensurePiste();render();}
   else if(a==="m_shp")setMode("shp");else if(a==="m_cam")setMode("cam");else if(a==="cm_t1"){CM.type=1;render();}else if(a==="cm_t2"){CM.type=2;render();}else if(a==="cm_del")camDelete();else if(a==="cm_apply")camApply();
@@ -564,6 +617,7 @@ E.key=function(e){
   if(e.altKey||/^F\d+$/.test(e.code))return false;
   K[e.code]=true;
   if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Backspace"].includes(e.code))e.preventDefault();
+  if(mode==="fnc"&&(e.code==="Delete"||e.code==="Backspace")){if(!e.repeat)fnDelete(false);return true;}
   if(mode==="trk"&&(e.code==="Delete"||e.code==="Backspace")){if(!e.repeat)trkDelete();return true;}
   if(mode==="cam"&&(e.code==="Delete"||e.code==="Backspace")){if(!e.repeat)camDelete();return true;}
   if(mode==="shp"&&(e.code==="Delete"||e.code==="Backspace")){if(!e.repeat)shDelete();return true;}
@@ -590,11 +644,12 @@ addEventListener("mousedown",e=>{if(!E.on)return;if(e.target!==A.canvas)return;
   else if(e.button===0&&mode==="trk"){mouse.x=e.clientX;mouse.y=e.clientY;trkDown();}
   else if(e.button===0&&mode==="lft"){mouse.x=e.clientX;mouse.y=e.clientY;lftDown();}
   else if(e.button===0&&mode==="cam"){mouse.x=e.clientX;mouse.y=e.clientY;camDown();}
+  else if(e.button===0&&mode==="fnc"){mouse.x=e.clientX;mouse.y=e.clientY;fnDown();}
   else if(e.button===0&&mode==="shp"){mouse.x=e.clientX;mouse.y=e.clientY;shDown();}
   else if(e.button===0&&(mode==="ter"||mode==="mat"||mode==="dens")){mouse.x=e.clientX;mouse.y=e.clientY;startStroke();}
   else if(e.button===0){mouse.x=e.clientX;mouse.y=e.clientY;if(grab){const s=E.series;endGrab(true);if(!s)E.series=false;}else{const o=pickObj();select(o);}}},true);
 addEventListener("mouseup",e=>{if(E.on&&e.button===2&&look){endLook();if(grab&&rmove<6){endGrab(false);}}   /* clic droit simple (sans glisser) pendant la pose : annule l'ajout */
-  if(E.on&&e.button===0&&stroke)endStroke();if(E.on&&e.button===0&&TR.drag)trkUp();if(E.on&&e.button===0&&LF.drag)lftUp();if(E.on&&e.button===0&&CM.drag)camUp();if(E.on&&e.button===0&&SH.drag)shUp();});
+  if(E.on&&e.button===0&&stroke)endStroke();if(E.on&&e.button===0&&TR.drag)trkUp();if(E.on&&e.button===0&&LF.drag)lftUp();if(E.on&&e.button===0&&CM.drag)camUp();if(E.on&&e.button===0&&FN.drag)fnUp();if(E.on&&e.button===0&&SH.drag)shUp();});
 addEventListener("contextmenu",e=>{if(E.on&&e.target===A.canvas)e.preventDefault();});
 addEventListener("wheel",e=>{if(!E.on||e.target!==A.canvas)return;e.preventDefault();const dir=e.deltaY>0?-1:1;
   if(mode==="ter"||mode==="mat"||mode==="dens"){const fk=mode==="ter"?"force":"mforce";if(e.shiftKey){TB[fk]=Math.max(0.2,Math.min(20,TB[fk]*(dir>0?1.12:1/1.12)));if($("edfo")){$("edfo").value=TB[fk];$("edfov").textContent=TB[fk].toFixed(1);}}else{TB.size=Math.max(2,Math.min(120,TB.size*(dir>0?1.1:1/1.1)));if($("edsz")){$("edsz").value=TB.size;$("edszv").textContent=Math.round(TB.size)+" m";}}}
@@ -616,6 +671,7 @@ E.frame=function(dt){
   else if(mode==="trk"){if(outline)outline.visible=false;if(TR.drag)trkMove();}
   else if(mode==="lft"){if(outline)outline.visible=false;if(LF.drag)lftMove();}
   else if(mode==="cam"){if(outline)outline.visible=false;if(CM.drag)camMove();}
+  else if(mode==="fnc"){if(outline)outline.visible=false;if(FN.drag)fnMove();}
   else if(mode==="shp"){if(outline)outline.visible=false;if(SH.drag)shMove();}
   else updateOutline();
   previewTick(dt);

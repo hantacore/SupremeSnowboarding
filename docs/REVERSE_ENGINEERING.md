@@ -460,3 +460,6 @@ Port v133 : ressort amorti sur l'accélération verticale de la planche, calé s
 
 ### 9.29 Ponts et tunnels (v142)
 - Tablier des ponts (`Bridge_*`, `Silta`, `Kivisilta`) : surface de sol (comme les rampes, `RAMPS`), garde-corps en parois ; les rails des tunnels ferroviaires (`Fence_Mesh` 13 a 16) comptent seulement par leurs parois verticales (au-dessus de 0,35 m), pas par le sol ni le toit.
+
+### 9.30 Prototype v143
+Checkpoints : absents de l'original (2 entrées Check_Point seulement) -> anneaux/compteur désactivés pour les niveaux vanilla. Réception : torsion des jambes (sommets sous la hanche + planche autour de l'axe vertical du milieu des pieds) pour compenser l'écart d'angle, torse relâché via S.cl. Traces IA/replays : même ruban que le joueur, par instance. Décollage : jet de neige. Éditeur : clôtures reconstruites à chaud (buildFences).

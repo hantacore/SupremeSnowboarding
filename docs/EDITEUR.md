@@ -43,3 +43,6 @@ Dans l'onglet Sol, « Voir la poudreuse » affiche la carte de poudreuse en suri
 
 ## Densité maximale (v23)
 Dans l'onglet Décor, 100 % = deux fois la densité standard (50 % = standard). Arbres et buissons : 0,7x à 1,3x. Format : pop.v = 2 dans level.json.
+
+## Clôtures (v143)
+Onglet « Clôtures » : « + Nouvelle clôture » puis clic sur le sol pour poser les points (Maj+clic : insérer un point sur le tracé, « Terminer » pour finir). Glisser un point pour le déplacer, Suppr pour le retirer (ou « Supprimer la clôture »). Le type (liste de toutes les pièces Fence_Mesh) et le motif (indices répétés le long de la clôture) se règlent dans le panneau, ainsi que hauteur, longueur des pièces et profondeur. Le rendu et les collisions sont reconstruits immédiatement ; annuler/refaire pris en charge ; exporté dans level.json (`fences`).

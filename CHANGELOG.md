@@ -2,6 +2,13 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v143 (2026-12-23)
+- Niveaux « vanilla » (extraits du jeu) : plus d'anneaux verts de checkpoint ni de compteur « Checkpoint x/y » (inventés par le prototype, absents de l'original) ; conservés pour les niveaux n_*, alpine_test* et personnalisés.
+- Animation : à la réception d'un saut dont la rotation n'arrive pas dans l'axe, seules les jambes (et la planche) pivotent pour se remettre dans l'axe ; le torse suit juste après.
+- Traces sur la neige pour les rivaux (IA) et les replays/fantômes (même rendu que le joueur).
+- Jet de neige derrière la planche au décollage d'un saut (proportionnel à la vitesse et à la qualité de neige).
+- Éditeur : onglet « Clôtures » : poser / déplacer / insérer / supprimer des points, choisir parmi toutes les pièces Fence_Mesh (bois, grillages, murs, tunnels, banderoles sponsors…), motif multi-pièces, hauteur/longueur/profondeur, annuler/refaire ; rendu et collisions reconstruits à chaud.
+
 ## v142 (2026-12-23)
 - Ponts (Bridge_*, Silta, Kivisilta) : le tablier est maintenant un sol sur lequel on glisse (avant, on passait dessous), les garde-corps sont des parois. Forest moyen : le pont de la piste est franchissable.
 - Tunnels ferroviaires (clôtures 13 à 16, Forest moyen) : parois à collisions, sans le sol ni le toit.
