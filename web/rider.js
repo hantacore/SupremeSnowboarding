@@ -84,13 +84,21 @@ function make(THREE,key,boardKey){
       out[v*3]=ox;out[v*3+1]=oy;out[v*3+2]=oz;}
     finish();
   }
+  const RSM=SB.flatProps?0:(SB.riderAngle||60),RCOS=Math.cos(RSM*Math.PI/180),FN=new Float32Array(nf*3),ADJ=[];
+  if(RSM){for(let v=0;v<nv;v++)ADJ.push([]);for(let f=0;f<nf;f++)for(let k2=0;k2<3;k2++)ADJ[I[f*3+k2]].push(f);}
   function finish(){
     const P=pos,N=g.attributes.normal.array;
     for(let f=0;f<nf;f++){
       for(let k2=0;k2<3;k2++){const i=I[f*3+k2]*3;P[f*9+k2*3]=out[i];P[f*9+k2*3+1]=out[i+1];P[f*9+k2*3+2]=out[i+2];}
       const ux=P[f*9+3]-P[f*9],uy=P[f*9+4]-P[f*9+1],uz=P[f*9+5]-P[f*9+2],vx=P[f*9+6]-P[f*9],vy=P[f*9+7]-P[f*9+1],vz=P[f*9+8]-P[f*9+2];
-      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;FN[f*3]=nx;FN[f*3+1]=ny;FN[f*3+2]=nz;nx/=l;ny/=l;nz/=l;
       for(let k2=0;k2<3;k2++){N[f*9+k2*3]=nx;N[f*9+k2*3+1]=ny;N[f*9+k2*3+2]=nz;}
+    }
+    if(RSM){   /* normales lissees : chaque coin prend la moyenne (ponderee par l'aire) des faces voisines dont l'angle reste sous RSM degres ; ?flat=1 = facettes, ?rsmooth=deg */
+      for(let f=0;f<nf;f++){const fx=FN[f*3],fy=FN[f*3+1],fz=FN[f*3+2],fl=Math.hypot(fx,fy,fz)||1;
+        for(let k2=0;k2<3;k2++){let sx=0,sy=0,sz=0;const ls=ADJ[I[f*3+k2]];
+          for(let q=0;q<ls.length;q++){const h=ls[q],hx=FN[h*3],hy=FN[h*3+1],hz=FN[h*3+2],hl=Math.hypot(hx,hy,hz)||1;if((hx*fx+hy*fy+hz*fz)/(hl*fl)>=RCOS){sx+=hx;sy+=hy;sz+=hz;}}
+          const l2=Math.hypot(sx,sy,sz)||1;N[f*9+k2*3]=sx/l2;N[f*9+k2*3+1]=sy/l2;N[f*9+k2*3+2]=sz/l2;}}
     }
     g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;
   }

@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v139 (2026-12-23)
+- Personnage moins facette : son maillage etait ombre face par face a chaque image. Chaque coin prend maintenant la moyenne des normales des faces voisines (angle < 60 degres), recalculee a chaque pose. Actif par defaut ; `?rsmooth=80` pour lisser davantage, `?flat=1` pour l'ancien aspect facette. La planche garde ses facettes.
+
 ## v138 (2026-12-23)
 - Rendu moins facette des objets : deux options dans l'adresse. `?smooth=80` (angle en degres, 55 par defaut) : les normales des faces voisines sont moyennees jusqu'a cet angle, donc les rochers et sapins s'arrondissent. `?csmooth=1` : les couleurs de faces sont aussi moyennees aux sommets partages (interpolation facon Gouraud). `?flat=1` reste l'ancien aspect facette. Rien ne change par defaut.
 
