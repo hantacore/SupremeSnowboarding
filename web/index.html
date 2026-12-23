@@ -90,7 +90,7 @@ body.touch #mini{top:8px}
 <b>En l'air</b> (grabs, table d'origine) : <kbd>Droite</kbd> Mute | <kbd>Haut+Droite</kbd> Slob | <kbd>Haut</kbd> Nosegrab | <kbd>Haut+Gauche</kbd> Method | <kbd>Gauche</kbd> Melancholie | <kbd>Gauche+Bas</kbd> Stalefish | <kbd>Bas</kbd> Tailgrab | <kbd>Bas+Droite</kbd> Indy ; avec <kbd>Alt</kbd> (ou <kbd>E</kbd>/<kbd>F</kbd>/<kbd>G</kbd>) : Japan, Backside Shifty, Nosebone, Frontside Shifty, Lien, Roastbeef, Stiffy, Candle.<br>
 <b>Manette</b> : stick/croix = virage (haut pousse, bas freine) | <kbd>RT</kbd> changement force du sens de glisse | <kbd>LT</kbd>/<kbd>B</kbd> freiner | <kbd>A</kbd> saut (jauges) | <kbd>X</kbd>/<kbd>B</kbd>/<kbd>Y</kbd> = Alt des grabs | <kbd>Menu</kbd> recommencer | <kbd>Vue</kbd> niveau suivant | <kbd>LB</kbd>/<kbd>RB</kbd> ambiance | <kbd>Y</kbd> camera (au sol) | <kbd>L3</kbd>/<kbd>R3</kbd> personnage/planche<br>
 <u><kbd>R</kbd> recommencer - <kbd>T</kbd> demo auto - <kbd>C</kbd> camera - <kbd>N</kbd> niveau suivant - <kbd>V</kbd> personnage - <kbd>K</kbd> planche - <kbd>1</kbd>-<kbd>4</kbd> ambiance - <kbd>M</kbd> son - <kbd>O</kbd> trace de piste, <kbd>L</kbd> neige - <kbd>P</kbd> ligne IA - <kbd>B</kbd> barrieres - <kbd>H</kbd> aide</u></div>
-<div id="topbar"><button id="btex" title="Textures locales : choisir le dossier textures/ (Alt + clic : revenir aux textures embarquees)" aria-label="Textures" style="font-size:13px">TEX</button><button id="bmap" title="Retour au lobby" aria-label="Lobby" style="font-size:12px">LOBBY</button><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="banim" title="Editeur d'animations (nouvelle page)" aria-label="Animations" style="font-size:13px" onclick="window.open('anim_editor.html','_blank')">ANIM</button><button id="bwalk" title="Dechausser / rechausser (U)" aria-label="Dechausser" style="font-size:18px">&#129406;</button><button id="brg" title="Physique d'origine (beta) : adherence de carre de la DLL" aria-label="Physique d'origine" style="font-size:12px">PHYS</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
+<div id="topbar"><button id="btex" title="Textures locales : choisir le dossier textures/ (Alt + clic : revenir aux textures embarquees)" aria-label="Textures" style="font-size:13px">TEX</button><button id="bmap" title="Retour au lobby" aria-label="Lobby" style="font-size:12px">LOBBY</button><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="banim" title="Editeur d'animations (nouvelle page)" aria-label="Animations" style="font-size:13px" onclick="window.open('extras/anim_editor.html','_blank')">ANIM</button><button id="bwalk" title="Dechausser / rechausser (U)" aria-label="Dechausser" style="font-size:18px">&#129406;</button><button id="brg" title="Physique d'origine (beta) : adherence de carre de la DLL" aria-label="Physique d'origine" style="font-size:12px">PHYS</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button></div>
 <div id="tc"><div id="joy"><i></i></div><div class="tb" id="bj">SAUT</div><div class="tb" id="ba">GRAB<br>(Alt)</div><div class="tb" id="bf">FREIN</div><div class="tb" id="bs">SWITCH</div></div>
 <div class="hud" id="msg"></div>
 <button id="blobby">Retour au lobby</button>
@@ -105,6 +105,7 @@ body.touch #mini{top:8px}
 <script src="models/particle.js"></script>
 <script src="models/fire.js"></script>
 <script src="models/ptex.js"></script>
+<script src="extras/models/skimap.js"></script>
 <script src="models/trees2.js"></script>
 <script src="models/trees3.js"></script>
 <script src="models/birds.js"></script>
@@ -839,7 +840,7 @@ function place(x,z,yaw,speed){try{camReset();}catch(e){}
   normal(x,z,n);f.set(Math.sin(yaw),0,Math.cos(yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();S.v.copy(hd).multiplyScalar(speed);
 }
 function reset(){
-  wkReset();S.walked=false;GH.rec=null;pidx=0;place(Lv.start[0],Lv.start[1],pathYaw(0),0);S.sw=!!(SB.home&&SB.home.stance==='goofy');S.t=0;S.running=false;S.done=false;S.cp=0;S.cpOk=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;
+  wkReset();S.walked=false;GH.rec=null;pidx=0;place(Lv.start[0],Lv.start[1],pathYaw(0),0);S.sw=!!(SB.home&&SB.home.stance==='goofy');S.dg=S.sw;   /* v150 : pied avant par defaut (enregistre) ; "switch" = pied avant different du defaut */S.t=0;S.running=false;S.done=false;S.cp=0;S.cpOk=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;
   rider.rotation.set(0,0,0);if(R)R.mesh.rotation.set(0,0,0);camYaw=S.yaw;camera.position.set(S.p.x-Math.sin(S.yaw)*8,S.p.y+3,S.p.z-Math.cos(S.yaw)*8);
   if(Lv.lobby){WK.st=2;WK.tau=1;WK.mix=1;WK.t=0;S.walked=true;wkUi();toast("Lobby\nSaut devant la carte pour choisir une piste",3200);}   /* lobby : toujours a pied, impossible de chausser */
   else toast(Lv.name+"\nPousse pour partir (haut / RT)",2200);
@@ -1011,8 +1012,8 @@ function stepIn(dt){
     const HW=Lv.hpWalls,hcx=(HW[0][0]+HW[0][2]+HW[1][0]+HW[1][2])/4,hcz=(HW[0][1]+HW[0][3]+HW[1][1]+HW[1][3])/4;
     for(const w of HW){const ex=w[2]-w[0],ez=w[3]-w[1],ln=Math.hypot(ex,ez);if(ln<1e-3)continue;const t=((px-w[0])*ex+(pz-w[1])*ez)/(ln*ln);if(t<-0.005||t>1.005)continue;
       let wx=-ez/ln,wz=ex/ln;if(((w[0]+w[2])/2-hcx)*wx+((w[1]+w[3])/2-hcz)*wz<0){wx=-wx;wz=-wz;}   /* normale tournee vers l'interieur du tube (le centre des deux plans) */
-      const d=(px-w[0])*wx+(pz-w[1])*wz;if(d>PX.guidagePos||d<-PX.guidageNeg)continue;
-      const vn=S.v.x*wx+S.v.z*wz,F=PX.guidageP*d+PX.guidageD*vn;S.v.x+=wx*F;S.v.z+=wz*F;}}
+      const d=(px-w[0])*wx+(pz-w[1])*wz;if(d>0||d<-PX.guidageNeg)continue;   /* v150 : seulement cote exterieur (rappel vers le tube) ; cote interieur la formule aspirait le surfeur sur la levre */
+      const vn=S.v.x*wx+S.v.z*wz,F=(PX.guidageP*d+PX.guidageD*Math.min(0,vn))*Math.min(1,dt*30);S.v.x+=wx*F;S.v.z+=wz*F;}}
   S.p.addScaledVector(S.v,dt);
   const g2=RG?boardGround(S.p.x,S.p.z,S.yaw):height(S.p.x,S.p.z);   // PHYS : la planche est rigide (1,1 m x 0,84 m) : elle enjambe les creux et les petites bosses au lieu de suivre le sol sous le seul centre
   let CONT=false,CPUSH=0;if(RG){normal(S.p.x,S.p.z,n);CPUSH=boardContact(dt,n);CONT=CPUSH>=0;}
@@ -1136,7 +1137,7 @@ let R=null,charIdx=0,boardIdx=0;SB.BOARDS=BOARDS;
 try{charIdx=Math.max(0,SB.RIDERS.indexOf(localStorage.getItem("sb_char")));boardIdx=Math.max(0,BOARDS.indexOf(localStorage.getItem("sb_board")));}catch(e){}
 function setRider(){
   if(R){rider.remove(R.root);R.dispose();}
-  if(PH.choisir)PH.choisir(SB.RIDERS[charIdx]);R=SB.makeRider(THREE,SB.RIDERS[charIdx],BOARDS[boardIdx]);R.root.rotation.y=-Math.PI/2;rider.add(R.root);if(typeof animReset==='function')animReset();WK.st=0;WK.t=0;WK.mix=0;WK.amp=0;WK.v=0;wkUi();
+  if(PH.choisir)PH.choisir(SB.RIDERS[charIdx]);R=SB.makeRider(THREE,SB.RIDERS[charIdx],BOARDS[boardIdx]);R.root.rotation.y=-Math.PI/2;rider.add(R.root);if(typeof animReset==='function')animReset();const lb=!!(Lv&&Lv.lobby);WK.st=lb?2:0;WK.t=0;WK.mix=lb?1:0;WK.amp=0;WK.v=0;WK.tau=lb?1:0;if(lb)S.walked=true;wkUi();   /* v150 : dans le lobby on reste a pied meme si on change de personnage / planche */
   try{localStorage.setItem("sb_char",SB.RIDERS[charIdx]);localStorage.setItem("sb_board",BOARDS[boardIdx]);}catch(e){}
   $("who").textContent=SB.riderName(SB.RIDERS[charIdx])+" - "+SB.boards[BOARDS[boardIdx]].name;
 }
@@ -1466,7 +1467,8 @@ function updateCamera(dt){
     WK.cyaw=Math.atan2(Math.sin(WK.cyaw||0),Math.cos(WK.cyaw||0));
     const cw=S.yaw+(WK.cyaw||0),sy=Math.sin(S.yaw),cy=Math.cos(S.yaw),wx=S.p.x-Math.sin(cw)*3.8,wz=S.p.z-Math.cos(cw)*3.8,wy=Math.max(S.p.y+1.9+(WK.cp||0)*3,height(wx,wz)+(WK.cp<0?0.5:1.4)),b=WK.cb,kk=Math.max(0.2,Math.cos(WK.cyaw||0));
     const lx=S.p.x+sy*3.5*kk,ly=S.p.y+1.3,lz=S.p.z+cy*3.5*kk,d=cnrm([lx-wx,-(ly-wy),lz-wz]);px+=(wx-px)*b;py+=(wy-py)*b;pz+=(wz-pz)*b;const d2=cnrm([fx*(1-b)+d[0]*b,-fy*(1-b)+d[1]*b,fz*(1-b)+d[2]*b]);fx=d2[0];fy=-d2[1];fz=d2[2];}
-  camera.position.set(px,py,pz);camera.up.set(up[0],-up[1],up[2]);look.set(px+fx,py+fy,pz+fz);camera.lookAt(look);camera.up.set(0,1,0);
+  camera.position.set(px,py,pz);{const wb=WK.cb>0.002?Math.min(1,WK.cb):0;camera.up.set(up[0]*(1-wb),-up[1]*(1-wb)+wb,up[2]*(1-wb));}   /* v150 : a pied, plus d'inclinaison laterale (le roulis de la camera de jeu est fondu vers la verticale) */
+  look.set(px+fx,py+fy,pz+fz);camera.lookAt(look);camera.up.set(0,1,0);
   camYaw=Math.atan2(fx,fz);
   if(fps!==CAMX.hid){CAMX.hid=fps;rider.visible=!fps;}
   if(S.cam<nl){const f2=(list[S.cam].fov||66)+Math.min(sp,40)*0.45;if(Math.abs(camera.fov-f2)>0.1){camera.fov+=(f2-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}}
@@ -1630,7 +1632,7 @@ function gauges(){ // jauges de preparation de saut : rotation verticale (anneau
   const w=258*gf;$("gfp").setAttribute("width",w.toFixed(1));$("gfa").setAttribute("d",gf>0.02?"M"+(16+w+8)+",124L"+(16+w-4)+",116L"+(16+w-4)+",132Z":"");
 }
 function hud(){
-  $("blobby").style.display=(S.done&&!Lv.lobby)?"block":"none";gauges();$("sw").style.display=(S.sw&&S.grounded&&S.fall<=0)?"block":"none";
+  $("blobby").style.display=(S.done&&!Lv.lobby)?"block":"none";gauges();$("sw").style.display=((S.sw!==!!S.dg)&&S.grounded&&S.fall<=0)?"block":"none";
   $("kmh").textContent=Math.round(S.v.length()*3.6);$("alt").textContent=Math.round(S.p.y-M.hmin);
   $("dist").textContent=Math.max(0,Math.round(ptotal-cum[pidx]));$("prog").style.width=clamp(cum[pidx]/ptotal*100,0,100)+"%";$("tm").textContent=fmt(S.t);
   $("ts").textContent=WK.st?"A pied - chrono en pause (U : rechausser)":S.done?"Termine":S.fall>0?"Chute...":S.charge>0?"Saut "+Math.round(S.charge/P.jumpLoad*100)+"%":S.auto?"Demo auto (T pour reprendre)":S.running?(cpIdx.length?S.cpOk+"/"+cpIdx.length+" checkpoints":"En course"):"Pret";

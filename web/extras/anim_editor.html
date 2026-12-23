@@ -74,6 +74,8 @@ button:hover{background:#30363d}button.on{background:#1f6feb;border-color:#1f6fe
 <script src="../models/override.js"></script>
 <script src="../models/anims.js"></script>
 <script src="models/anims_custom.js"></script>
+<script src="models/anims_unmapped.js"></script>
+<script>/* clips non repris par le jeu : fusionnes ici seulement (consultation), jamais dans le jeu */(function(){const E=SB.animsExtra||{};SB.unmapped={};for(const st in E){SB.unmapped[st]=[];for(const h in E[st])if(SB.anims[st]&&!SB.anims[st].clips[h]){SB.anims[st].clips[h]=E[st][h];SB.unmapped[st].push(h);}}})();</script>
 <script src="../rider.js"></script>
 <script>
 (function(){
@@ -185,10 +187,12 @@ function pickBone(ev){if(!R)return;const r=cv.getBoundingClientRect(),mx=ev.clie
   for(let b=0;b<nb;b++){v.set(P.getX(b),P.getY(b),P.getZ(b)).applyMatrix4(R.mesh.matrixWorld).project(cam);if(v.z>1)continue;const sx=(v.x+1)/2*r.width,sy=(1-v.y)/2*r.height,d=Math.hypot(sx-mx,sy-my);if(d<bd){bd=d;best=b;}}
   if(best>=0){selBone=best;buildSel();refreshPose();const e=$("bones").children[best];if(e)e.scrollIntoView({block:"nearest"});}}
 /* ---------- animations ---------- */
-function clipList(){const A=SB.anims[sk.set];return Object.keys(A.clips);}
+function unmappedList(){return (SB.unmapped&&SB.unmapped[sk.set])||[];}
+function clipList(){const A=SB.anims[sk.set],u=new Set(unmappedList());return Object.keys(A.clips).filter(n=>!u.has(n));}
 function fillClips(){const s=$("clip"),old=cur?cur.kind+":"+cur.name:"";s.innerHTML="";
   const g1=document.createElement("optgroup");g1.label="Animations personnalisées";Object.keys(CUS).forEach(n=>{const o=document.createElement("option");o.value="cus:"+n;o.textContent=n;g1.appendChild(o);});if(g1.children.length)s.appendChild(g1);
   const g2=document.createElement("optgroup");g2.label="Animations d'origine ("+clipList().length+")";clipList().forEach(n=>{const o=document.createElement("option");o.value="orig:"+n;o.textContent=n;g2.appendChild(o);});s.appendChild(g2);
+  const g3=document.createElement("optgroup");g3.label="Animations d'origine non mappées ("+unmappedList().length+")";unmappedList().slice().sort().forEach(n=>{const o=document.createElement("option");o.value="orig:"+n;o.textContent=n;g3.appendChild(o);});if(g3.children.length)s.appendChild(g3);
   const t=old||("orig:"+(clipList().includes("stance_simple")?"stance_simple":clipList()[0]));s.value=t;if(s.value!==t)s.selectedIndex=0;pick(s.value);}
 function pick(v){const i=v.indexOf(":");cur={kind:v.slice(0,i),name:v.slice(i+1)};frame=0;pause();
   const c=cur.kind==="cus"?CUS[cur.name]:null;$("cust").style.display=c?"":"none";

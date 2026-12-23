@@ -19,7 +19,8 @@ reste a la racine de `web/`. Tout ce qui est un ajout est sous `web/extras/`, ou
 - `lib/sbtexlocal.js` : textures locales sans serveur (bouton TEX).
 - `lib/sbedit.js`, `sbio.js`, `sbshapes.js`, `sbpop.js` : editeur de niveaux (import/export zip, brouillon localStorage).
 - `lib/sbhome.js` : ecran d'accueil (personnage, board, stance).
-- `anim_editor.html`, `models/anims_custom.js` : editeur d'animations et ses clips exportes.
+- `anim_editor.html`, `models/anims_custom.js`, `models/anims_unmapped.js` : editeur d'animations, ses clips exportes et les clips d'origine non mappes (consultation).
+- `models/skimap.js` : classe de decor `Ski_Map` (panneau des pistes du lobby).
 
 ## Dans le code mixte (index.html / rider.js)
 Les ajouts sont des fonctions identifiables : checkpoints (niveaux non vanilla uniquement, ensemble `VANILLA`), fantomes/replays

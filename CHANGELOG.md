@@ -2,6 +2,15 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v150 (23/12/2026)
+- Panneau des pistes : le modele FBX Rosa Khutor (`rk_infopanel`, converti par tools/build_skimap.py en classe de decor `Ski_Map`, web/extras/models/skimap.js, texture integree) remplace le panneau procedural. C'est un objet normal : on le place / deplace / tourne / met a l'echelle dans l'editeur (classe Ski_Map) et le lobby l'utilise ou qu'il soit (a defaut, `L.lobby.map`). La selection des pistes est dessinee sur le panneau du bas a droite ; la camera se cale selon sa taille.
+- Half-pipes : le guidage de la DLL (v148) aspirait le surfeur sur la ligne du plan (la formule P*d + D*v n'est un rappel que cote exterieur) ; il ne s'applique plus que cote exterieur, en rappel vers le tube, et proportionnel au pas de temps.
+- Stance : le pied avant par defaut (regular / goofy, enregistre depuis l'ecran d'accueil) est memorise (`S.dg`) ; « SWITCH » ne s'affiche que si le pied avant differe du defaut (goofy n'est plus « switch »).
+- Lobby : changer de personnage / planche (stick gauche, V, K) ne rechausse plus (la fonction est verrouillee, pas la touche).
+- Camera a pied : plus d'inclinaison laterale en courant (le roulis de la camera de jeu est fondu vers la verticale).
+- Editeur d'animations : lien corrige (`extras/anim_editor.html`) ; les animations d'origine non reprises par le jeu (tools/build_anims_unmapped.py, extras/models/anims_unmapped.js, jamais chargees par le jeu) sont listees dans un groupe « non mappees ».
+- Textures testdata rangees par role (effects/, effects/shadows/, objects/snowcat__envi.png, banner__envi2.png, boards/envi_soft.png, ground/, objects/wood.png) et analyse d'usage : docs/TEXTURES_TESTDATA.md.
+
 ## v149 (23/12/2026)
 - Lobby : le jeu demarre dans un niveau "Lobby" (`n_lobby`, genere par tools/build_lobby.py), toujours a pied : impossible de chausser. Une "ski map" (panneau en bois, modele procedural : aucun modele de ce nom dans les donnees d'origine) permet de choisir la piste : s'en approcher + Saut (ou Entree) -> la camera se colle a sa face avant, le personnage disparait et reste fige ; fleches / stick / souris pour choisir un pictogramme (cercle vert, carre bleu, losange noir, U, tremplin ; records affiches), Saut / Entree / clic pour partir, Echap pour revenir. Fin de course : bouton "Retour au lobby" (le bouton LOBBY de la barre du haut revient aussi). La liste deroulante des niveaux est conservee. `?lv=<id>` ouvre un niveau directement.
 - L'ecran de selection "montagne" (et le massif) est supprime, avec ses donnees (1,6 Mo) et ses outils.
