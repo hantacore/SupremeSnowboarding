@@ -1,0 +1,47 @@
+/* sbhome.js : ecran d'accueil (v144) : personnage, planche et pied avant par defaut (regular / goofy), avec apercu 3D. Valeurs gardees dans localStorage (sb_char, sb_board, sb_stance). */
+(function(){
+const SB=window.SB,TH=window.THREE;let ov=null,ren=null,scene=null,cam=null,grp=null,R=null,ci=0,bi=0,stance="regular",raf=0,onPlay=null,t0=0;
+const CSS=`#home{position:fixed;inset:0;z-index:30;display:none;background:radial-gradient(ellipse at 50% 20%,#27456e 0%,#0c1624 70%);color:#fff;font:15px system-ui,sans-serif;align-items:center;justify-content:center;overflow:auto}
+#home .hb{display:flex;gap:40px;align-items:center;flex-wrap:wrap;justify-content:center;padding:20px;max-width:980px}
+#home h1{margin:0 0 4px;font-size:34px;letter-spacing:.04em}#home .sub{opacity:.7;margin-bottom:18px}
+#home canvas{height:min(420px,52vh);width:auto;aspect-ratio:680/840;max-width:80vw;border-radius:14px;background:rgba(255,255,255,.05)}
+#home .row{display:flex;align-items:center;gap:10px;margin:10px 0}#home .row>b{width:96px;opacity:.75;font-weight:500}
+#home .nm{flex:1;min-width:150px;text-align:center;font-size:17px}
+#home button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:15px}
+#home button:hover{background:rgba(255,255,255,.22)}#home button.on{background:#2f7be5;border-color:#2f7be5}
+#home .go{margin-top:18px;width:100%;padding:14px;font-size:19px;background:#2fae5f;border-color:#2fae5f}#home .go:hover{background:#38c46d}
+#home .hint{font-size:12px;opacity:.6;margin-top:10px}`;
+function build(){
+  const st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
+  ov=document.createElement("div");ov.id="home";
+  ov.innerHTML='<div class="hb"><canvas width="680" height="840"></canvas><div style="min-width:320px"><h1>Supreme Snowboarding</h1><div class="sub">Choisissez votre rider</div>'+
+   '<div class="row"><b>Personnage</b><button data-a="cp">&#9664;</button><div class="nm" id="hc"></div><button data-a="cn">&#9654;</button></div>'+
+   '<div class="row"><b>Planche</b><button data-a="bp">&#9664;</button><div class="nm" id="hbd"></div><button data-a="bn">&#9654;</button></div>'+
+   '<div class="row"><b>Pied avant</b><button data-a="sr">Regular (gauche)</button><button data-a="sg">Goofy (droit)</button></div>'+
+   '<button class="go" data-a="go">Jouer</button><div class="hint">Les choix sont gardés pour la prochaine fois. En jeu : V change de personnage, K de planche, X change de pied.</div></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.a,nr=SB.RIDERS.length,nb=SB.BOARDS.length;
+    if(a==="cp"){ci=(ci+nr-1)%nr;load();}else if(a==="cn"){ci=(ci+1)%nr;load();}else if(a==="bp"){bi=(bi+nb-1)%nb;load();}else if(a==="bn"){bi=(bi+1)%nb;load();}
+    else if(a==="sr"){stance="regular";ui();mirror();}else if(a==="sg"){stance="goofy";ui();mirror();}else if(a==="go")play();});
+  addEventListener("keydown",e=>{if(!ov||ov.style.display==="none")return;if(e.code==="Enter"||e.code==="Space"){e.preventDefault();play();}else if(e.code==="ArrowLeft"){ci=(ci+SB.RIDERS.length-1)%SB.RIDERS.length;load();}else if(e.code==="ArrowRight"){ci=(ci+1)%SB.RIDERS.length;load();}});
+  const cv=ov.querySelector("canvas");ren=new TH.WebGLRenderer({canvas:cv,antialias:true,alpha:true});ren.setPixelRatio(1);ren.setSize(680,840,false);
+  scene=new TH.Scene();cam=new TH.PerspectiveCamera(32,680/840,0.1,50);cam.position.set(0,1.15,4.3);cam.lookAt(0,0.9,0);
+  scene.add(new TH.HemisphereLight(0xffffff,0x6677aa,1.0));const d=new TH.DirectionalLight(0xffffff,1.0);d.position.set(2,4,3);scene.add(d);
+  grp=new TH.Group();scene.add(grp);
+}
+function ui(){ov.querySelector("#hc").textContent=SB.riderName(SB.RIDERS[ci]);const B=SB.boards[SB.BOARDS[bi]];ov.querySelector("#hbd").textContent=(B&&B.name)||SB.BOARDS[bi];
+  ov.querySelector('[data-a="sr"]').classList.toggle("on",stance==="regular");ov.querySelector('[data-a="sg"]').classList.toggle("on",stance==="goofy");}
+function mirror(){if(R)R.root.scale.z=stance==="goofy"?1:-1;}
+function load(){if(R){grp.remove(R.root);R.dispose&&R.dispose();R=null;}
+  try{R=SB.makeRider(TH,SB.RIDERS[ci],SB.BOARDS[bi]);}catch(e){console.error(e);return;}
+  if(R.hasAnim&&R.has&&R.has("stance_simple"))R.anim([{c:"stance_simple",t:0,w:1}]);else if(R.hasAnim&&R.has&&R.has("canting_down0"))R.anim([{c:"canting_down0",t:0.52,w:1}]);
+  R.root.rotation.y=-Math.PI/2;grp.add(R.root);mirror();ui();}
+function tick(now){raf=requestAnimationFrame(tick);if(!ov||ov.style.display==="none")return;grp.rotation.y=0.55+0.5*Math.sin((now-t0)/1800);ren.render(scene,cam);}
+function play(){try{localStorage.setItem("sb_char",SB.RIDERS[ci]);localStorage.setItem("sb_board",SB.BOARDS[bi]);localStorage.setItem("sb_stance",stance);}catch(e){}
+  close();if(onPlay)onPlay(SB.RIDERS[ci],SB.BOARDS[bi],stance);}
+function close(){if(ov)ov.style.display="none";cancelAnimationFrame(raf);if(R){grp.remove(R.root);R.dispose&&R.dispose();R=null;}}
+function open(cb){onPlay=cb;if(!ov)build();
+  try{const c=localStorage.getItem("sb_char"),b=localStorage.getItem("sb_board"),s=localStorage.getItem("sb_stance");ci=Math.max(0,SB.RIDERS.indexOf(c));bi=Math.max(0,SB.BOARDS.indexOf(b));stance=s==="goofy"?"goofy":"regular";}catch(e){}
+  ov.style.display="flex";t0=performance.now();load();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);}
+SB.home={open,close,get stance(){try{return localStorage.getItem("sb_stance")==="goofy"?"goofy":"regular";}catch(e){return "regular";}}};
+})();

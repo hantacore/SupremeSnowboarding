@@ -129,6 +129,7 @@ body.touch #mini{top:8px}
 <script src="lib/sbio.js"></script>
 <script src="lib/sbpop.js"></script>
 <script src="lib/sbedit.js"></script>
+<script src="lib/sbhome.js"></script>
 <script>(window.SB=window.SB||{levels:{}}).flatProps=/[?&]flat=1/.test(location.search);SB.propAngle=+((location.search.match(/[?&]smooth=(\d+)/)||[])[1]||55);SB.propColorSmooth=/[?&]csmooth=1/.test(location.search);SB.riderAngle=+((location.search.match(/[?&]rsmooth=(\d+)/)||[])[1]||60);</script>
 <script src="rider.js"></script>
 <script>
@@ -577,7 +578,7 @@ function buildWorld(L){
   /* v127 : "melt" d'origine (FUN_10132480) : le bas du maillage est ecrase sur le relief. Pour chaque sommet, h = hauteur locale au-dessus de l'origine ; si h < melt : poids w = 1 - h/melt (1 si h <= 0), le sommet est mis a h = melt, passe en monde (echelle, rotation), puis monte/descend vers le relief T(x,z) avec le poids w, sans passer sous T ; les sommets sous l'origine gardent leur profondeur. ?deform=1 : melt en metres monde ; ?deform=2 : melt en unites du modele (avant echelle) */
   function deformObj(C,o,x,y0,z,s,mu){
     if(o._dm){world.remove(o._dm);o._dm.geometry.dispose();o._dm=null;}
-    const g0=C.geo,P0=g0.attributes.position.array,n=P0.length/3,P=new Float32Array(P0.length),ml=DEFORM===2?mu:mu/s;
+    const g0=C.rgeo||C.geo,P0=g0.attributes.position.array,n=P0.length/3,P=new Float32Array(P0.length),ml=DEFORM===2?mu:mu/s;
     for(let i=0;i<n;i++){let px=P0[i*3],py=P0[i*3+1],pz=P0[i*3+2],w=0,st=0;
       if(py<ml){w=py>=0?1-py/ml:1;st=py<0?-py:0;py=ml;}
       tv.set(px*s,py*s,pz*s).applyQuaternion(qq);let wx=x+tv.x,wy=y0+tv.y,wz=z+tv.z;
@@ -586,7 +587,7 @@ function buildWorld(L){
     const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));
     for(const k of Object.keys(g0.attributes))if(k!=="position"&&k!=="normal")g.setAttribute(k,g0.attributes[k]);
     for(const gr of g0.groups)g.addGroup(gr.start,gr.count,gr.materialIndex);
-    g.computeVertexNormals();const me=new THREE.Mesh(g,C.mat);me.frustumCulled=false;world.add(me);o._dm=me;}
+    g.computeVertexNormals();if(!SB.flatProps)SB.smoothGeo(g,SB.propAngle);const me=new THREE.Mesh(g,C.mat);me.frustumCulled=false;world.add(me);o._dm=me;}
   function instSet(C,o,i,noCol){
     if(RAMPS.size)RAMPS.delete(o);
     const cls=C.cls,m=C.m,x=o[1],z=o[3],s=o[4]||1,r=o[5],Q=o[7],y=instY(o,cls,m,x,z,s,r,Q);
@@ -598,12 +599,13 @@ function buildWorld(L){
     else if(BRIDGE.test(cls))sliceColliders(C.geo,x,y,z,s,qq,cls,0.8,0.55,true);
     else if(!/^(Bush|Ramp_)/.test(cls))for(const c of m.cc){tv.set(c[0],1,c[1]).multiplyScalar(s).applyQuaternion(qq);addCircle(x+tv.x,z+tv.z,c[2]*s*(/^Tree/.test(cls)?0.85:1),cls);}
     curOwn=null;}
+  const TESSOK=(cls,m)=>!QP.has("notess")&&!SB.flatProps&&!MOBQ&&m&&m.n<=700&&!/^(Banner|Fence|Sign|Light|Camera|Tree|Bush|Slab|Lift|Zeppelin|Airplane|Helicopter|Rider|Varoitus|Valo)/.test(cls);   /* v144 : subdivision PN du decor (rendu seulement) */
   function makeClass(cls,cap){
     const m=MODELS[cls],geo=cls.startsWith("Banner_")?SB.twoSided(THREE,SB.propGeo(THREE,m)):SB.propGeo(THREE,m);
-    const mat=SB.propMat(THREE,m);
-    const im=new THREE.InstancedMesh(geo,mat,cap);im.count=0;im.frustumCulled=false;world.add(im);
-    const C={cls,m,geo,mat,im,items:[],cap};im.userData.C=C;OBJC.set(cls,C);return C;}
-  function growClass(C){const cap=C.cap*2,im=new THREE.InstancedMesh(C.geo,C.mat,cap);im.frustumCulled=false;im.instanceMatrix.array.set(C.im.instanceMatrix.array);im.count=C.items.length;im.instanceMatrix.needsUpdate=true;
+    const mat=SB.propMat(THREE,m),rgeo=TESSOK(cls,m)?SB.tessGeo(THREE,geo):geo;
+    const im=new THREE.InstancedMesh(rgeo,mat,cap);im.count=0;im.frustumCulled=false;world.add(im);
+    const C={cls,m,geo,rgeo,mat,im,items:[],cap};im.userData.C=C;OBJC.set(cls,C);return C;}
+  function growClass(C){const cap=C.cap*2,im=new THREE.InstancedMesh(C.rgeo||C.geo,C.mat,cap);im.frustumCulled=false;im.instanceMatrix.array.set(C.im.instanceMatrix.array);im.count=C.items.length;im.instanceMatrix.needsUpdate=true;
     world.remove(C.im);C.im.dispose&&0;world.add(im);C.im=im;C.cap=cap;im.userData.C=C;}
   groups.forEach((list,cls)=>{
     const C=makeClass(cls,list.length+256);
@@ -837,7 +839,7 @@ function place(x,z,yaw,speed){try{camReset();}catch(e){}
   normal(x,z,n);f.set(Math.sin(yaw),0,Math.cos(yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();S.v.copy(hd).multiplyScalar(speed);
 }
 function reset(){
-  wkReset();S.walked=false;GH.rec=null;pidx=0;place(Lv.start[0],Lv.start[1],pathYaw(0),0);S.t=0;S.running=false;S.done=false;S.cp=0;S.cpOk=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;
+  wkReset();S.walked=false;GH.rec=null;pidx=0;place(Lv.start[0],Lv.start[1],pathYaw(0),0);S.sw=!!(SB.home&&SB.home.stance==='goofy');S.t=0;S.running=false;S.done=false;S.cp=0;S.cpOk=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;
   rider.rotation.set(0,0,0);if(R)R.mesh.rotation.set(0,0,0);camYaw=S.yaw;camera.position.set(S.p.x-Math.sin(S.yaw)*8,S.p.y+3,S.p.z-Math.cos(S.yaw)*8);
   toast(Lv.name+"\nPousse pour partir (haut / RT)",2200);
 }
@@ -1116,7 +1118,7 @@ function setBest(t){try{localStorage.setItem("sb_best_"+Lv.id,String(t));}catch(
 /* ================= rider, ombre, particules ================= */
 const rider=new THREE.Group();scene.add(rider);
 const BOARDS=Object.keys(SB.boards||{}).sort((a,b)=>parseInt(a.replace(/\D/g,""))-parseInt(b.replace(/\D/g,"")));
-let R=null,charIdx=0,boardIdx=0;
+let R=null,charIdx=0,boardIdx=0;SB.BOARDS=BOARDS;
 try{charIdx=Math.max(0,SB.RIDERS.indexOf(localStorage.getItem("sb_char")));boardIdx=Math.max(0,BOARDS.indexOf(localStorage.getItem("sb_board")));}catch(e){}
 function setRider(){
   if(R){rider.remove(R.root);R.dispose();}
@@ -1865,7 +1867,7 @@ loadLevel(start);
 try{SB.mountain.init({renderer,fmt,onPick:id=>{audioInit();loadLevel(id);},best:id=>{try{return +localStorage.getItem("sb_best_"+id)||0;}catch(e){return 0;}},current:()=>Lv&&Lv.id,canClose:()=>!!Lv});
   $("bmap").onclick=()=>{SB.mountain.on?SB.mountain.close():SB.mountain.open();$("bmap").blur();};
   addEventListener("keydown",e=>{if(e.code==="KeyJ"&&!e.repeat&&!SB.mountain.on&&!(window.__edit&&window.__edit.on)&&!/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||"")){SB.mountain.open();e.preventDefault();}});
-  SB.mountain.open();}catch(e){console.error("massif",e);}
+  const go=()=>SB.mountain.open();if(SB.home&&!/[?&]nohome=1/.test(location.search)&&!window.__noHome)SB.home.open((c,b,s)=>{charIdx=Math.max(0,SB.RIDERS.indexOf(c));boardIdx=Math.max(0,BOARDS.indexOf(b));setRider();reset();go();});else go();}catch(e){console.error("massif",e);}
 requestAnimationFrame(frame);
 })();
 </script>

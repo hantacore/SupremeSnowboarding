@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v145 (2026-12-23)
+- Écran d'accueil (`lib/sbhome.js`) au lancement : choix du personnage, de la planche et du pied avant par défaut (Regular / Goofy) avec aperçu 3D ; choix gardés (sb_char, sb_board, sb_stance) ; `?nohome=1` pour le sauter. Le pied avant choisi s'applique à chaque départ.
+- Décor moins facetté : les objets déformés (rochers fondus dans le relief) retrouvent des normales lissées par angle au lieu de facettes plates, et les petits objets (Rock, Arch, rampes, bâtiments... jusqu'à 700 faces) sont subdivisés une fois (PN-triangles) pour le rendu seulement ; les collisions gardent le maillage d'origine. `?notess=1` pour désactiver.
+
 ## v144 (2026-12-23)
 - Pistes : départ, tracé et arrivée recalés depuis les fichiers d'origine (`tools/fix_start_finish.py`) : départ = première Player_Start_Location, tracé IA prolongé du départ du joueur jusqu'au Finish_Point ; la couleur de piste en surimpression suit ce nouveau tracé. Cause du décalage de la bannière d'arrivée : l'arrivée se déclenchait dès l'indice de trace `length-3` (4 à 15 m avant la bannière) ; elle se déclenche maintenant au franchissement du plan de la ligne (Finish_Point).
 - Village facile : le tablier d'un pont n'est plus un sol pour un surfeur plus d'1,2 m en dessous (on passe dessous au lieu d'être catapulté) ; on peut toujours rouler dessus.

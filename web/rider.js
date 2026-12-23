@@ -456,6 +456,41 @@ function smoothNormals(g,idx,n,nvert){
   if(C0)g.attributes.color.needsUpdate=true;
   g.attributes.normal.needsUpdate=true;
 }
+/* v144 : decor moins facette. (1) smoothGeo : normales lissees par angle sur une geometrie non indexee (soudure des sommets par position) ; (2) tessGeo : une subdivision 1 -> 4 par face, aretes courbees
+   par le critere PN-triangles (point milieu de la cubique de Bezier definie par les normales des deux extremites) ; les aretes dont les deux faces voisines donnent des milieux differents (plis
+   vifs) restent droites, donc pas de fissure. Reserve au rendu : les collisions gardent le maillage d'origine. */
+function smoothGeo(g,angle){
+  const P=g.attributes.position.array,n=P.length/9,N=g.attributes.normal.array,ids=new Int32Array(n*3),mp=new Map();let nv=0;
+  for(let i=0;i<n*3;i++){const k=Math.round(P[i*3]*500)+","+Math.round(P[i*3+1]*500)+","+Math.round(P[i*3+2]*500);let v=mp.get(k);if(v===undefined){v=nv++;mp.set(k,v);}ids[i]=v;}
+  const fn=new Float32Array(n*3),lists=new Array(nv);
+  for(let f=0;f<n;f++){const a=f*9,ux=P[a+3]-P[a],uy=P[a+4]-P[a+1],uz=P[a+5]-P[a+2],vx=P[a+6]-P[a],vy=P[a+7]-P[a+1],vz=P[a+8]-P[a+2];
+    fn[f*3]=uy*vz-uz*vy;fn[f*3+1]=uz*vx-ux*vz;fn[f*3+2]=ux*vy-uy*vx;for(let k=0;k<3;k++){const v=ids[f*3+k];(lists[v]||(lists[v]=[])).push(f);}}
+  const cosT=Math.cos((angle||SB.propAngle||55)*Math.PI/180);
+  for(let f=0;f<n;f++){let lx=fn[f*3],ly=fn[f*3+1],lz=fn[f*3+2];const ll=Math.hypot(lx,ly,lz)||1;lx/=ll;ly/=ll;lz/=ll;
+    for(let k=0;k<3;k++){let sx=0,sy=0,sz=0;for(const h of lists[ids[f*3+k]]){const hx=fn[h*3],hy=fn[h*3+1],hz=fn[h*3+2],hl=Math.hypot(hx,hy,hz)||1;if((hx*lx+hy*ly+hz*lz)/hl>=cosT){sx+=hx;sy+=hy;sz+=hz;}}
+      const l=Math.hypot(sx,sy,sz)||1;N[f*9+k*3]=sx/l;N[f*9+k*3+1]=sy/l;N[f*9+k*3+2]=sz/l;}}
+  g.attributes.normal.needsUpdate=true;return g;}
+function tessGeo(THREE,g0){
+  const A=g0.attributes,P=A.position.array,N=A.normal.array,n=P.length/9,mids=new Map(),q=(x,y,z)=>Math.round(x*500)+","+Math.round(y*500)+","+Math.round(z*500);
+  const mid=(f,i,j,o)=>{const a=f*9+i*3,b=f*9+j*3,ex=P[b]-P[a],ey=P[b+1]-P[a+1],ez=P[b+2]-P[a+2],da=ex*N[a]+ey*N[a+1]+ez*N[a+2],db=ex*N[b]+ey*N[b+1]+ez*N[b+2];
+    o[0]=(P[a]+P[b])/2-(da*N[a]-db*N[b])/8;o[1]=(P[a+1]+P[b+1])/2-(da*N[a+1]-db*N[b+1])/8;o[2]=(P[a+2]+P[b+2])/2-(da*N[a+2]-db*N[b+2])/8;};
+  const ka=(f,i,j)=>{const a=f*9+i*3,b=f*9+j*3,s1=q(P[a],P[a+1],P[a+2]),s2=q(P[b],P[b+1],P[b+2]);return s1<s2?s1+"|"+s2:s2+"|"+s1;},o=[0,0,0];
+  for(let f=0;f<n;f++)for(const [i,j] of [[0,1],[1,2],[2,0]]){mid(f,i,j,o);const k=ka(f,i,j),e=mids.get(k);if(!e)mids.set(k,{m:[o[0],o[1],o[2]],bad:false});else if(Math.abs(e.m[0]-o[0])+Math.abs(e.m[1]-o[1])+Math.abs(e.m[2]-o[2])>2e-3)e.bad=true;}
+  const keys=Object.keys(A),out={};for(const k of keys)out[k]=new Float32Array(A[k].array.length*4);
+  const sz={};for(const k of keys)sz[k]=A[k].itemSize;
+  const put=(k,f,slot,src)=>{for(let c=0;c<sz[k];c++)out[k][(f*12+slot)*sz[k]+c]=src[c];};
+  const cv=(k,f,i)=>{const s=sz[k],a=A[k].array,r=new Array(s);for(let c=0;c<s;c++)r[c]=a[(f*3+i)*s+c];return r;};
+  const avg=(a,b)=>a.map((v,c)=>(v+b[c])/2);
+  for(let f=0;f<n;f++){
+    const M=[];for(const [i,j] of [[0,1],[1,2],[2,0]]){const e=mids.get(ka(f,i,j));if(e.bad){const a=f*9+i*3,b=f*9+j*3;M.push([(P[a]+P[b])/2,(P[a+1]+P[b+1])/2,(P[a+2]+P[b+2])/2]);}else M.push(e.m);}
+    for(const k of keys){
+      let c=[cv(k,f,0),cv(k,f,1),cv(k,f,2)],m=[avg(c[0],c[1]),avg(c[1],c[2]),avg(c[2],c[0])];
+      if(k==="position")m=M;else if(k==="normal")m=m.map(v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return [v[0]/l,v[1]/l,v[2]/l];});
+      const tri=[[c[0],m[0],m[2]],[m[0],c[1],m[1]],[m[2],m[1],c[2]],[m[0],m[1],m[2]]];
+      tri.forEach((t,ti)=>t.forEach((v,vi)=>put(k,f,ti*3+vi,v)));}}
+  const g=new THREE.BufferGeometry();for(const k of keys)g.setAttribute(k,new THREE.BufferAttribute(out[k],sz[k]));
+  for(const gr of g0.groups)g.addGroup(gr.start*4,gr.count*4,gr.materialIndex);return g;}
+SB.smoothGeo=smoothGeo;SB.tessGeo=tessGeo;
 /* decor : classe -> geometrie (non indexee, couleurs par face) */
 function propGeo(THREE,m){
   if(m._g)return m._g;
