@@ -40,6 +40,8 @@ for i in range(9):
     a=rng.uniform(0,2*math.pi);rr=rng.uniform(40,RP);put(["Rock_3","Boulder_1","Rock_1"][i%3],c+rr*math.cos(a),c+rr*math.sin(a),rng.uniform(0.8,1.4),rng.uniform(0,6.28))
 put("Ski_Map",c,c-26,2.2,0.0)   # panneau des pistes (modele Rosa Khutor), deplacable dans l'editeur
 put("Billboard",c+24,c-4,1.0,3.14+0.5)   # panneau 3 ecrans (test) : visible depuis le depart, meme replay que la carte des pistes
+put("Billboard_Curved",c-40,c-24,1.0,0.4)   # panneau triangle a ecrans incurves (meme replay)
+put("Billboard_Wide",c-30,c+12,1.0,1.2)   # panneau simple 8 x 4,5 m sur 2 poteaux
 L["objects"]=objs;L["fences"]=[];L["checkpoints"]=[];L["rivals"]=[];L["aiTimes"]=[];L["lights"]=[]
 L["start"]=[c,c+22];L["path"]=[[c,c+22],[c,c-30]]
 L["lobby"]={"map":[c,c-26,0.0]}      # ski map : x, z, direction vers laquelle elle regarde (lacet, 0 = vers +z)

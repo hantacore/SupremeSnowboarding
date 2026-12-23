@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v155 (24/12/2026)
+- Deux nouveaux panneaux d'affichage, meme fonctionnement que le Billboard (replay partage de la vitrine) : **Billboard_Curved** (triangle a 3 ecrans incurves, maillage d'ecran dedie) et **Billboard_Wide** (panneau simple 8 x 4,5 m sur 2 poteaux). Disponibles dans l'editeur (liste des objets) et places dans le lobby. Outil : tools/build_billboards2.py ; extras/models/billboard_curved.js, billboard_wide.js.
+
 ## v154 (23/12/2026)
 - Lobby : le Billboard de test est deplace pres du depart (visible depuis le point de depart, devant l'atelier).
 

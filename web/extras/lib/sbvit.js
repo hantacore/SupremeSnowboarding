@@ -25,13 +25,19 @@ addEventListener("message",e=>{const d=e.data;if(!d||!on||!frame||e.source!==fra
     if(tex)tex.needsUpdate=true;}});
 /* ---- objets Billboard : 3 ecrans par panneau (decrits dans SB.models.Billboard.screens), recrees quand la liste des objets change (editeur) ---- */
 function clear(){for(const g of groups){if(g.parent)g.parent.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}groups=[];}
+const bbs=()=>(L.objects||[]).filter(o=>SB.models&&SB.models[o[0]]&&SB.models[o[0]].screens);
 function build(){
-  clear();const M=SB.models&&SB.models.Billboard;if(!M||!L||!THREE||!world)return;
-  const objs=(L.objects||[]).filter(o=>o[0]==="Billboard");sig=JSON.stringify(objs);
+  clear();if(!SB.models||!L||!THREE||!world)return;
+  const objs=bbs();sig=JSON.stringify(objs);
   if(SHOW||!objs.length){O.use("billboard",false);return;}
   ensure(THREE);
   for(const o of objs){const s=o[4]||1,g=new THREE.Group();g.position.set(o[1],height(o[1],o[3])+(o[6]||0),o[3]);g.rotation.y=o[5]||0;g.scale.setScalar(s);
-    for(const sc of M.screens){const geo=new THREE.PlaneGeometry(sc.w,sc.h),f=(VW/VH)/(sc.w/sc.h),uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,(1-f)/2+uv.getY(i)*f);   // recadrage au centre (ecran plus large que l'image)
+    const M=SB.models[o[0]];for(const sc of M.screens){if(sc.p){   // ecran en maillage (panneaux incurves) : positions en cm, UV deja recadrees
+        const n=sc.n,pp=new Int16Array(Uint8Array.from(atob(sc.p),c=>c.charCodeAt(0)).buffer),uu=new Int16Array(Uint8Array.from(atob(sc.uv),c=>c.charCodeAt(0)).buffer),P=new Float32Array(n*9),UV=new Float32Array(n*6);
+        for(let i=0;i<n*9;i++)P[i]=pp[i]/100;for(let i=0;i<n*6;i++)UV[i]=uu[i]/(sc.us||4096);
+        const g2=new THREE.BufferGeometry();g2.setAttribute("position",new THREE.BufferAttribute(P,3));g2.setAttribute("uv",new THREE.BufferAttribute(UV,2));
+        g.add(new THREE.Mesh(g2,new THREE.MeshBasicMaterial({map:tex,toneMapped:false})));continue;}
+      const geo=new THREE.PlaneGeometry(sc.w,sc.h),f=(VW/VH)/(sc.w/sc.h),uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,(1-f)/2+uv.getY(i)*f);   // recadrage au centre (ecran plus large que l'image)
       const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));const n=new THREE.Vector3(sc.n[0],sc.n[1],sc.n[2]);m.position.set(sc.c[0],sc.c[1],sc.c[2]).addScaledVector(n,0.015);m.lookAt(m.position.clone().add(n));g.add(m);}
     world.add(g);groups.push(g);}
   /* ids de pistes : dans le lobby, toutes les pistes ; sinon le niveau en cours */
@@ -39,6 +45,6 @@ function build(){
 }
 O.onLevel=function(Lv,w,h,T){THREE=T||THREE;L=Lv;world=w;height=h;sig="";build();};
 O.init=function(T,h){THREE=T;ensure(T);height=h||height;};
-setInterval(()=>{if(!L||SHOW)return;const s=JSON.stringify((L.objects||[]).filter(o=>o[0]==="Billboard"));if(s!==sig){build();}},700);
+setInterval(()=>{if(!L||SHOW)return;const s=JSON.stringify(bbs());if(s!==sig){build();}},700);
 O.stopAll=function(){users={};stop();levels=[];};
 })();

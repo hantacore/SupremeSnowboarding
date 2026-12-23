@@ -35,3 +35,5 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - v152 : extras/models/billboard.js, gondola.js, heli.js, extras/lib/sbvit.js ; tools/build_new_props.py, tools/props_export/export.html (extras, aucun niveau vanilla modifie hors ajout du Billboard dans n_lobby).
 
 - v153 : extras/lib/sbi18n.js, extras/lib/i18n_en.js (traduction ; aucun comportement de jeu modifie).
+
+- v155 : extras/models/billboard_curved.js, billboard_wide.js ; tools/build_billboards2.py (extras ; seul n_lobby gagne 2 objets).
