@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v140 (2026-12-23)
+- Cartes de materiaux : un defaut de decodage de `Material_Map.bin` est corrige. Dans le DLL (FUN_1009bd30 et les classes de cases), une case uniforme renvoie `[poids1 = 255, poids2 = 0, materiau1, materiau2]` ; le convertisseur la lisait `[poids, A, B]`, donc toutes les cases pleines de roche (et de glace, d'asphalte, etc.) etaient lues comme le materiau 0 (neige). Les cases a 256 poids avaient aussi les deux quartets de materiau inverses (le poids va au quartet BAS). Il n'y a aucun seuil ni formule de correction dans le DLL : le melange est `poids1 x player_fall(m1) + poids2 x player_fall(m2)`, au pixel le plus proche, compare a 0,8. La chute sur la roche etait donc trop rare dans le proto (le coeur des rochers comptait pour de la neige).
+- Les 4 calques de sol (`sol_friction.png`, `sol_materiaux.png`, `sol_poudreuse.png`, `sol_urbain.png`) de tous les niveaux (cote `levels/` et `levels_n/`) sont regeneres par `tools/fix_matmap.py`. La carte de frottement est maintenant en pleine resolution (1 pixel = 1 m d'origine, avant : 1 pixel sur 2) et retournee au plus proche voisin (avant : interpolation bilineaire des indices de materiau, ce qui fabriquait de faux indices aux bords). Avec `meta.gsh = [-0,5, 0,5]` la lecture est exactement celle du DLL.
+- `?gsh=` reste disponible mais ne devrait plus etre necessaire.
+
 ## v139 (2026-12-23)
 - Personnage moins facette : son maillage etait ombre face par face a chaque image. Chaque coin prend maintenant la moyenne des normales des faces voisines (angle < 60 degres), recalculee a chaque pose. Actif par defaut ; `?rsmooth=80` pour lisser davantage, `?flat=1` pour l'ancien aspect facette. La planche garde ses facettes.
 

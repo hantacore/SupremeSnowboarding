@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# NB v140 : les cartes de sol (friction, splat, poudreuse, urbain) sont regenerees par tools/fix_matmap.py (decodage fidele au DLL) ; ce script reste valable pour le reste.
 """Ajoute a un niveau (web/levels/<id>/) la carte exacte des frottements du sol, lue dans les fichiers d'origine :
  - 'sol_friction.png' (RGB) : indice du materiau A, indice du materiau B, poids de A (255 = 100 % A), au format de Material_Map.bin (2 materiaux + 1 poids par pixel, sous-echantillonne x2)
  - level.json -> ground.mats : [[friction_factor, fluid_friction_factor, direction_friction_factor, player_fall], ...] lus dans Levels/MATERIAL_CONFIGS/<materiau>_Material.txt, dans l'ordre de Land_Materials.txt

@@ -19,7 +19,7 @@ import numpy as np
 import cv2
 from PIL import Image
 
-NEAREST = {"sol_zone_materiaux.png"}
+NEAREST = {"sol_zone_materiaux.png", "sol_friction.png"}   # cartes d'indices : jamais d'interpolation
 
 
 def mirror_img(path, span, A):
