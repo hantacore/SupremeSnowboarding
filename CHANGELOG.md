@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v147 (23/12/2026)
+- Barriere d'avertissement (Varoitus_Aita) : les textures etaient inversees (les pieds en A portaient la texture a lattes, les panneaux celle du pied). Ordre corrige : on retrouve le chevalet noir et jaune.
+- Snowcat_2 (ratrac) : le 2e materiau (vitres) est un additif a envmap dont la texture (testdata/ENVI.TGA) n'existe pas dans les fichiers. Remplace par un verre teinte semi-transparent.
+- Dirigeable : coque, ailerons, helices et nacelle sont bien rendus (rien de manquant identifie, voir docs/BACKLOG_FIDELITE.md). alpine_pipe : relief coherent avec les objets (mediane 0,13 m) mais les hauteurs d'objets du fichier sont trop perimees pour trancher plus.
+- docs/BACKLOG_FIDELITE.md : liste des ecarts restants avec le jeu d'origine.
+
 ## v146 (23/12/2026)
 - Organisation : separation vanilla / extras. Tout ajout (editeur, ecran d'accueil, 2e montagne `levels_n`, massif, editeur d'animations, clips custom) est deplace sous `web/extras/` ; la racine de `web/` ne contient plus que le jeu d'origine et son moteur. Manifeste : `docs/VANILLA_VS_EXTRAS.md`. Chemins mis a jour (index, outils, docs).
 
