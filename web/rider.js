@@ -46,7 +46,8 @@ function make(THREE,key,boardKey){
     const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.BufferAttribute(P,3));bg.setAttribute("color",new THREE.BufferAttribute(Cc,3));bg.computeVertexNormals();
     let bmat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:30,specular:0x333333});
     if(B.uv&&B.tex){const u=dec(B.uv,Int16Array),UVb=new Float32Array(u.length);for(let k=0;k<u.length;k++)UVb[k]=u[k]/B.us;bg.setAttribute("uv",new THREE.BufferAttribute(UVb,2));bg.deleteAttribute("color");
-      SB._bt=SB._bt||{};const t=SB._bt[boardKey]||(SB._bt[boardKey]=new THREE.TextureLoader().load(B.tex));t.anisotropy=4;bmat=new THREE.MeshPhongMaterial({map:t,flatShading:true,shininess:40,specular:0x333333});}
+      SB._bt=SB._bt||{};const t=SB._bt[boardKey]||(SB._bt[boardKey]=new THREE.TextureLoader().load(B.tex));t.anisotropy=4;bmat=new THREE.MeshPhongMaterial({map:t,flatShading:true,shininess:40,specular:0x333333});
+      const ev=SB.fxEnv&&SB.fxEnv(THREE,"enviSoft");if(ev){bmat.envMap=ev;bmat.combine=THREE.AddOperation;bmat.reflectivity=0.5;}   /* v151 : reflet additif d'origine (envmap_texture = ENVI_soft) */}
     board=new THREE.Mesh(bg,bmat);board.frustumCulled=false;inner.add(board);topY=B.b[4]*BS[1];
   }
   mesh.position.y=topY-0.01;mesh.scale.setScalar(KK);   /* uniform_scale / 0,01 : taille du personnage */
@@ -506,6 +507,7 @@ function propGeo(THREE,m){
   return m._g=g;
 }
 /* materiaux d'un decor : tableau indexe par numero de materiau si textures, sinon un seul materiau a couleurs de sommets */
+SB.fxEnv=function(THREE,k){SB._fxe=SB._fxe||{};if(!SB._fxe[k]&&SB.fx&&SB.fx[k]){const t=new THREE.TextureLoader().load(SB.fx[k]);t.mapping=THREE.SphericalReflectionMapping;SB._fxe[k]=t;}return SB._fxe[k]||null;};
 function propMat(THREE,m,opt){
   if(m.rider)return riderStatic(THREE,m).mats;
   const flat=()=>new THREE.MeshPhongMaterial({vertexColors:true,flatShading:!!SB.flatProps,shininess:0,specular:0x000000});
@@ -518,7 +520,9 @@ function propMat(THREE,m,opt){
     if(!u){out.push(flat());continue;}
     let t=SB._pt[k];if(!t){t=SB._pt[k]=new THREE.TextureLoader().load(u);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;}
     const al=u.startsWith("data:image/png")||/\.png(\?|$)/i.test(u);
-    out.push(new THREE.MeshPhongMaterial({map:t,shininess:0,specular:0x000000,alphaTest:al?0.5:0,side:al?THREE.DoubleSide:THREE.FrontSide}));}
+    const pm=new THREE.MeshPhongMaterial({map:t,shininess:0,specular:0x000000,alphaTest:al?0.5:0,side:al?THREE.DoubleSide:THREE.FrontSide});
+    if(/^banner_texture__/.test(k)||/^banners?__/.test(k)){const ev=SB.fxEnv(THREE,"envi2");if(ev){pm.envMap=ev;pm.combine=THREE.AddOperation;pm.reflectivity=0.25;}}   /* v151 : bannieres : envmap_texture = envi2 (morph.txt) */
+    out.push(pm);}
   return out;
 }
 /* personnages comme objets de decor : pose figee (canting_down0) du personnage, fusionnee en une geometrie a groupes (corps par materiau + planche) */

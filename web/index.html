@@ -106,6 +106,7 @@ body.touch #mini{top:8px}
 <script src="models/fire.js"></script>
 <script src="models/ptex.js"></script>
 <script src="extras/models/skimap.js"></script>
+<script src="extras/models/fxtex.js"></script>
 <script src="models/trees2.js"></script>
 <script src="models/trees3.js"></script>
 <script src="models/birds.js"></script>
@@ -156,7 +157,7 @@ C_.fog_vertex="#ifdef USE_FOG\n fogDepth=-mvPosition.z;\n #ifdef FOG_EXP2\n vFW=
 C_.fog_pars_fragment="#ifdef USE_FOG\n uniform vec3 fogColor;\n varying float fogDepth;\n #ifdef FOG_EXP2\n uniform float fogDensity;\n varying vec3 vFW;\n float fgh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\n float fgn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(fgh(i),fgh(i+vec3(1,0,0)),f.x),mix(fgh(i+vec3(0,1,0)),fgh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fgh(i+vec3(0,0,1)),fgh(i+vec3(1,0,1)),f.x),mix(fgh(i+vec3(0,1,1)),fgh(i+vec3(1,1,1)),f.x),f.y),f.z);}\n #else\n uniform float fogNear;\n uniform float fogFar;\n #endif\n#endif";
 C_.fog_fragment="#ifdef USE_FOG\n #ifdef FOG_EXP2\n vec3 fro=cameraPosition;vec3 frd=vFW-fro;float fL=length(frd);float ftau=0.0;for(int fi=0;fi<10;fi++){float fu=(float(fi)+0.5)/10.0;vec3 fp=fro+frd*(fu*fu);float fn=fgn(fp*vec3(0.0055,0.011,0.0055)+vec3(3.1,0.0,7.7))*0.65+fgn(fp*vec3(0.016,0.03,0.016)+5.3)*0.35;float fd=smoothstep(0.47,0.66,fn);ftau+=fd*0.09*fL*2.0*fu/10.0;}float fogFactor=1.0-(1.0-(1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth)))*exp(-ftau);\n #else\n float fogFactor=smoothstep(fogNear,fogFar,fogDepth);\n #endif\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif";}
 const MOBQ=!/[?&]hq=1/.test(location.search)&&(matchMedia("(pointer:coarse)").matches||"ontouchstart" in window||/[?&]touch=1/.test(location.search));try{renderer=new THREE.WebGLRenderer({canvas:$("c"),antialias:!MOBQ,powerPreference:"high-performance"});}catch(e){fail("WebGL indisponible dans ce navigateur.");return;}
-renderer.setPixelRatio(MOBQ?1:Math.min(devicePixelRatio||1,1.5));
+renderer.setPixelRatio((MOBQ||/[?&]showcase=1/.test(location.search))?1:Math.min(devicePixelRatio||1,1.5));
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(70,1,0.3,4600);
 const amb=new THREE.AmbientLight(0xffffff,1),sun=new THREE.DirectionalLight(0xffffff,1);
@@ -169,7 +170,11 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(3800,24,12),new THREE.ShaderMa
   vertexShader:"varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}",
   fragmentShader:"uniform vec3 top;uniform vec3 bot;varying vec3 vP;void main(){float t=clamp(vP.y*1.5,0.0,1.0);gl_FragColor=vec4(mix(bot,top,pow(t,0.65)),1.0);}"}));
 sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
+const SHOW=/[?&]showcase=1/.test(location.search);   /* v151 : mode vitrine : page chargee dans le lobby (iframe invisible) qui rejoue des pistes en demo auto et renvoie son image a l'ecran du panneau des pistes */
+if(SHOW){document.body.classList.add('showcase');const st=document.createElement('style');st.textContent='body.showcase>*:not(#c):not(script){display:none!important}';document.head.appendChild(st);}
+const FXT=(()=>{const c={};return k=>{if(c[k])return c[k];if(!(SB.fx&&SB.fx[k]))return null;const t=new THREE.TextureLoader().load(SB.fx[k]);t.anisotropy=4;return c[k]=t;};})();   /* textures d'effets d'origine (ex testdata) */
 const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(1,24),new THREE.MeshBasicMaterial({color:0xffffff,fog:false,depthWrite:false}));sunDisc.renderOrder=-9;sunDisc.frustumCulled=false;scene.add(sunDisc);
+const sunFx=["halo","streak"].map((k,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:FXT(k),blending:THREE.AdditiveBlending,transparent:true,fog:false,depthWrite:false,depthTest:false}));m.renderOrder=-8;m.frustumCulled=false;m.userData.k=i?7:4;scene.add(m);return m;});   /* v151 : dazzle du soleil (halo.tga + streak_flare.tga) */
 const stars=(()=>{const p=[];for(let i=0;i<500;i++){const u=Math.random()*Math.PI*2,v=Math.random()*0.95+0.05,r=Math.sqrt(1-v*v);p.push(Math.cos(u)*r*3600,v*3600,Math.sin(u)*r*3600);}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));
   const s=new THREE.Points(g,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,fog:false,transparent:true,opacity:.9,depthWrite:false}));s.frustumCulled=false;s.renderOrder=-9;scene.add(s);return s;})();
@@ -1138,24 +1143,29 @@ try{charIdx=Math.max(0,SB.RIDERS.indexOf(localStorage.getItem("sb_char")));board
 function setRider(){
   if(R){rider.remove(R.root);R.dispose();}
   if(PH.choisir)PH.choisir(SB.RIDERS[charIdx]);R=SB.makeRider(THREE,SB.RIDERS[charIdx],BOARDS[boardIdx]);R.root.rotation.y=-Math.PI/2;rider.add(R.root);if(typeof animReset==='function')animReset();const lb=!!(Lv&&Lv.lobby);WK.st=lb?2:0;WK.t=0;WK.mix=lb?1:0;WK.amp=0;WK.v=0;WK.tau=lb?1:0;if(lb)S.walked=true;wkUi();   /* v150 : dans le lobby on reste a pied meme si on change de personnage / planche */
-  try{localStorage.setItem("sb_char",SB.RIDERS[charIdx]);localStorage.setItem("sb_board",BOARDS[boardIdx]);}catch(e){}
+  if(!SHOW)try{localStorage.setItem("sb_char",SB.RIDERS[charIdx]);localStorage.setItem("sb_board",BOARDS[boardIdx]);}catch(e){}
   $("who").textContent=SB.riderName(SB.RIDERS[charIdx])+" - "+SB.boards[BOARDS[boardIdx]].name;
 }
-const shadow=new THREE.Mesh(new THREE.CircleGeometry(0.9,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.3,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));scene.add(shadow);
+const shMat=(k,o)=>new THREE.MeshBasicMaterial({color:0x000000,map:FXT(k),transparent:true,opacity:o,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const shadow=new THREE.Mesh(new THREE.PlaneGeometry(2.2,2.2).rotateX(-Math.PI/2),shMat("genshadow",.3));scene.add(shadow);   /* v151 : ombres d'origine : genshadow (diffuse), boasha (planche), ridsha (surfeur a pied) */
+const shBoard=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.4).rotateX(-Math.PI/2),shMat("boasha",.4));scene.add(shBoard);
+const shBody=new THREE.Mesh(new THREE.PlaneGeometry(0.55,2.2).rotateX(-Math.PI/2).translate(0,0,-1.1),shMat("ridsha",.4));scene.add(shBody);shBody.visible=false;
+const _qy=new THREE.Quaternion(),_ax=new THREE.Vector3(0,1,0);
 const NP=7000,pPos=new Float32Array(NP*3),pVel=new Float32Array(NP*3),pLife=new Float32Array(NP),pMax=new Float32Array(NP).fill(1),pAge=new Float32Array(NP),pSeed=new Float32Array(NP);for(let i=0;i<NP;i++)pSeed[i]=Math.random();let pI=0;
 for(let i=0;i<NP;i++)pPos[i*3+1]=-9999;
 const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(pPos,3));pg.setAttribute("aAge",new THREE.BufferAttribute(pAge,1));pg.setAttribute("aSeed",new THREE.BufferAttribute(pSeed,1));pg.setAttribute("aVel",new THREE.BufferAttribute(pVel,3));
 // grains de neige projetee : la taille grandit et l'opacite diminue avec l'age (aAge 0 -> 1)
-const PU={uSize:{value:0.1},uScale:{value:600},uCol:{value:new THREE.Color(1,1,1)}};
+const PU={uSize:{value:0.1},uScale:{value:600},uCol:{value:new THREE.Color(1,1,1)},tP:{value:FXT("particle")},tM:{value:(()=>{const t=FXT("matto");if(t)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})()}};
 const pmat=new THREE.ShaderMaterial({uniforms:PU,transparent:true,depthWrite:false,
  vertexShader:`uniform float uSize,uScale;attribute float aAge,aSeed;attribute vec3 aVel;varying float vA;varying vec2 vDir;varying float vSt;varying float vSeed;void main(){vec4 mv=modelViewMatrix*vec4(position,1.0);float dist=max(-mv.z,0.1);
   vec4 p1=projectionMatrix*mv,p2=projectionMatrix*(modelViewMatrix*vec4(position+aVel*0.06,1.0));vec2 sd=(p2.xy/max(p2.w,0.01)-p1.xy/max(p1.w,0.01));float sl=length(sd);vDir=sl>1e-5?sd/sl:vec2(1.0,0.0);
   float spd=length(aVel);vSt=clamp(spd*0.12,0.0,3.0)*(1.0-0.5*aAge);vSeed=aSeed;
   vA=pow(clamp(1.0-aAge,0.0,1.0),1.15);float sz=uSize*(0.55+0.9*aSeed)*(0.7+1.9*aAge);gl_PointSize=clamp(sz*(1.0+vSt*0.8)*uScale/dist,2.0,90.0);gl_Position=p1;}`,
- fragmentShader:`uniform vec3 uCol;varying float vA;varying vec2 vDir;varying float vSt;varying float vSeed;void main(){vec2 q=(gl_PointCoord-0.5)*2.0;q.y=-q.y;
+ fragmentShader:`uniform vec3 uCol;uniform sampler2D tP,tM;varying float vA;varying vec2 vDir;varying float vSt;varying float vSeed;void main(){vec2 q=(gl_PointCoord-0.5)*2.0;q.y=-q.y;
   float s=1.0+vSt*0.8;vec2 pd=vec2(dot(q,vDir),dot(q,vec2(-vDir.y,vDir.x)));pd.x/=s;
   float th=atan(pd.y,pd.x)+vSeed*6.2832;float rr=1.0+0.35*sin(3.0*th+vSeed*11.0)+0.2*sin(5.0*th+vSeed*23.0);
-  float d=length(pd)/rr;float a=min(1.0,1.35*pow(clamp(1.0-d,0.0,1.0),1.25))*vA;if(a<0.01)discard;gl_FragColor=vec4(uCol,a);}`});
+  float d=length(pd)/rr;float a=min(1.0,1.35*pow(clamp(1.0-d,0.0,1.0),1.25))*vA;   /* v151 : grain de neige d'origine (matto.tga module la forme ; particle.tga ajoute le sprite) */
+  float g=texture2D(tM,gl_PointCoord*0.5+vec2(vSeed*3.7,vSeed*5.3)).r;float sp=texture2D(tP,gl_PointCoord).a;a*=(0.55+0.9*g)*(0.6+0.7*sp);a=min(a,1.0);if(a<0.01)discard;gl_FragColor=vec4(uCol,a);}`});
 const pts=new THREE.Points(pg,pmat);pts.frustumCulled=false;scene.add(pts);
 /* v143 : jet de neige derriere la planche au decollage (saut voulu ou bosse) : gerbe projetee vers l'arriere et le haut, proportionnelle a la vitesse et a la qualite de la neige */
 function takeoffSpray(pw){const sp=S.v.length();if(sp<4)return;const mf=clamp(0.6+0.4*S.pwd-0.57*S.icd,0.08,1)*(1-0.85*S.urd),vs=clamp(sp/18,0.35,1.5),cnt=Math.round((24+110*pw)*vs*(0.4+0.6*mf)*(1+0.8*S.pwd));
@@ -1165,7 +1175,7 @@ function emit(x,y,z,vx,vy,vz,life){const i=pI++%NP;pPos[i*3]=x;pPos[i*3+1]=Math.
 
 /* ---- neige qui tombe : flocons en volume, recycles dans une boite qui suit la camera (touche L : off / legere / normale / forte) ---- */
 const SNOWN=[0,1400,3200,6000],SNCLOUD=4,SNOWSZ=[0,0.9,1.0,1.15];let snowLvl=2;try{const v=parseInt(localStorage.getItem("sb_snow"));if(v>=0&&v<=3)snowLvl=v;}catch(e){}
-const SNOWU={uT:{value:0},uC:{value:new THREE.Vector3()},uBox:{value:new THREE.Vector3(56,34,56)},uSize:{value:0.085},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uA:{value:0.9},uWind:{value:new THREE.Vector2(1.2,0.5)}};
+const SNOWU={uT:{value:0},uC:{value:new THREE.Vector3()},uBox:{value:new THREE.Vector3(56,34,56)},uSize:{value:0.085},uScale:{value:500},uCol:{value:new THREE.Color(1,1,1)},uA:{value:0.9},uWind:{value:new THREE.Vector2(1.2,0.5)},tF:{value:FXT("flake")}};
 const snowG=new THREE.BufferGeometry(),SNMAX=Math.round(SNOWN[3]*SNCLOUD),snR=new Float32Array(SNMAX*4);for(let i=0;i<snR.length;i++)snR[i]=Math.random();
 snowG.setAttribute("position",new THREE.BufferAttribute(new Float32Array(SNMAX*3),3));snowG.setAttribute("aR",new THREE.BufferAttribute(snR,4));
 const snowM=new THREE.ShaderMaterial({uniforms:SNOWU,transparent:true,depthWrite:false,
@@ -1174,7 +1184,7 @@ const snowM=new THREE.ShaderMaterial({uniforms:SNOWU,transparent:true,depthWrite
   vec3 rel=mod(p-uC+uBox*0.5,uBox)-uBox*0.5;vec4 mv=viewMatrix*vec4(uC+rel,1.0);float dist=-mv.z;
   vec3 q=abs(rel)/(uBox*0.5);float edge=1.0-smoothstep(0.7,1.0,max(max(q.x,q.y),q.z));
   vA=edge*smoothstep(0.6,3.0,dist)*(0.55+0.45*aR.w);gl_PointSize=clamp(uSize*(0.55+aR.w)*uScale/max(dist,0.1),1.6,26.0);gl_Position=projectionMatrix*mv;}`,
- fragmentShader:`uniform vec3 uCol;uniform float uA;varying float vA;void main(){float d=length(gl_PointCoord-0.5)*2.0;float a=smoothstep(1.0,0.25,d)*vA*uA;if(a<0.01)discard;gl_FragColor=vec4(uCol,a);}`});
+ fragmentShader:`uniform vec3 uCol;uniform float uA;uniform sampler2D tF;varying float vA;void main(){float d=length(gl_PointCoord-0.5)*2.0;vec3 f=texture2D(tF,gl_PointCoord).rgb;float a=min(1.0,dot(f,vec3(0.333))*2.2)*smoothstep(1.0,0.8,d)*vA*uA;if(a<0.01)discard;gl_FragColor=vec4(uCol,a);}`});   /* v151 : sprite de flocon d'origine (flake.tga) */
 const snowPts=new THREE.Points(snowG,snowM);snowPts.frustumCulled=false;snowPts.renderOrder=5;scene.add(snowPts);
 function snowSet(l){snowLvl=((l%4)+4)%4;snowPts.visible=snowLvl>0;snowG.setDrawRange(0,Math.round(SNOWN[snowLvl]*(mood==="cloudy"?SNCLOUD:1)));SNOWU.uSize.value=0.085*SNOWSZ[snowLvl];try{localStorage.setItem("sb_snow",snowLvl);}catch(e){}}
 snowSet(snowLvl);
@@ -1325,6 +1335,9 @@ function updateRider(dt){
   }
   const gy=height(S.p.x,S.p.z),h=Math.max(0,S.p.y-gy);normal(S.p.x,S.p.z,tmp);
   shadow.position.set(S.p.x,gy+0.05,S.p.z);shadow.quaternion.setFromUnitVectors(Y,tmp);shadow.scale.setScalar(1+h*0.12);shadow.material.opacity=Math.max(0.05,0.32-h*0.03);
+  {const op=Math.max(0.05,0.4-h*0.04),onFoot=WK.st===2;shBoard.visible=!onFoot;shBody.visible=onFoot;shadow.visible=true;
+    shBoard.position.set(S.p.x,gy+0.06,S.p.z);_qy.setFromAxisAngle(_ax,S.yaw-Math.PI/2);shBoard.quaternion.setFromUnitVectors(Y,tmp).multiply(_qy);shBoard.scale.setScalar(1+h*0.1);shBoard.material.opacity=op;
+    if(onFoot){const sl=sun.position;let dx=-sl.x,dz=-sl.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;shBody.position.set(S.p.x,gy+0.07,S.p.z);_qy.setFromAxisAngle(_ax,Math.atan2(dx,dz)+Math.PI);shBody.quaternion.setFromUnitVectors(Y,tmp).multiply(_qy);shBody.material.opacity=0.35;}}
 }
 /* ================= ghosts : trajectoires rejouables (enregistrement a 20 Hz de la pose du surfeur + calques d'animation, sauvegarde locale a l'arrivee, lecture en boucle non synchronisee) =================
    localStorage "sb_ghosts_<niveau>" = {v:1,list:[{id,T,date,char,board,hz,cn:[clips],on,f:[[x,y,z cm, qx,qy,qz,qw *1000, miroir, torse*1000, chute, nCalques, (clip,t ms,w %,boucle)*n],...]}]}
@@ -1475,7 +1488,7 @@ function updateCamera(dt){
   followSky();
 }
 function followSky(){sky.position.copy(camera.position);stars.position.copy(camera.position);if(skyBox.mesh)skyBox.mesh.position.copy(camera.position);
-  tmp.copy(sun.position).normalize().multiplyScalar(3500).add(camera.position);sunDisc.position.copy(tmp);sunDisc.lookAt(camera.position);sunDisc.scale.setScalar(mood==="night"?90:mood==="sunset"?200:150);}
+  tmp.copy(sun.position).normalize().multiplyScalar(3500).add(camera.position);sunDisc.position.copy(tmp);sunDisc.lookAt(camera.position);sunDisc.scale.setScalar(mood==="night"?90:mood==="sunset"?200:150);;sunFx.forEach(m=>{m.visible=sunDisc.visible;m.position.copy(sunDisc.position);m.lookAt(camera.position);m.scale.setScalar(sunDisc.scale.x*m.userData.k);m.material.color.copy(sunDisc.material.color);m.material.opacity=mood==="night"?0.55:1;});}
 
 /* ================= son (WebAudio, synthese : aucun fichier) ================= */
 const AU={ctx:null,on:true};
@@ -1649,7 +1662,7 @@ let loading=false;
 function loadLevel(id){
   if(loading)return;const go=()=>{
     Lv=SB.levels[id];buildWorld(Lv);if(SB.lobby)SB.lobby.onLevel(Lv,world);$("lvl").value=id;buildModeButtons();let m="day";try{m=localStorage.getItem("sb_mood")||"day";}catch(e){}
-    setMood(Lv.light[m]?m:"day");reset();$("load").style.display="none";loading=false;try{localStorage.setItem("sb_level",id);}catch(e){}
+    setMood(Lv.light[m]?m:"day");reset();$("load").style.display="none";loading=false;if(!SHOW)try{localStorage.setItem("sb_level",id);}catch(e){}
   };
   if(SB.levels[id]){go();return;}
   loading=true;$("load").style.display="flex";$("load").textContent="Chargement du niveau...";
@@ -1874,19 +1887,36 @@ function frame(now){
   raceLogic();updateRivals(dt);if(Lv.lobby&&SB.lobby)SB.lobby.update(dt);
   for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pAge[i]=Math.min(1,1-pLife[i]/pMax[i]);pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;pVel[i*3+1]-=24*dt;if(pLife[i]<=0||(pVel[i*3+1]<0&&pPos[i*3+1]<height(pPos[i*3],pPos[i*3+2])+0.02))pPos[i*3+1]=-9999,pLife[i]=0;}}
   pg.attributes.position.needsUpdate=true;pg.attributes.aAge.needsUpdate=true;pg.attributes.aVel.needsUpdate=true;PU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];
-  if(!window.__hold){updateRider(dt);ghostRecord(dt);updateCamera(dt);if(Lv.lobby&&SB.lobby)SB.lobby.post(dt);}ghostsTick(dt);audioUpdate();hud();
-  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);renderer.render(scene,camera);requestAnimationFrame(frame);
+  if(!window.__hold){updateRider(dt);ghostRecord(dt);updateCamera(dt);if(Lv.lobby&&SB.lobby)SB.lobby.post(dt);}ghostsTick(dt);audioUpdate();hud();if(SHOW)vitTick(now,dt);
+  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);renderer.render(scene,camera);if(SHOW)vitShot(now);requestAnimationFrame(frame);
 }
 setRider();
 $("btex").onclick=e=>{if(e.altKey){SB.texClear().then(()=>{toast("Textures embarquees restaurees - rechargement...",1500);setTimeout(()=>location.reload(),600);});}else SB.texPick((m,ok)=>{toast(m,4000);if(ok)setTimeout(()=>location.reload(),1200);});$("btex").blur();};
+/* ---- mode vitrine ---- */
+const VIT={want:null,ok:false,t:0,camT:0,fr:0,sent:0,done:false};
+function vitSetup(){   /* demo auto d'un autre coureur, camera de piste au hasard */
+  charIdx=Math.floor(Math.random()*SB.RIDERS.length);boardIdx=Math.floor(Math.random()*BOARDS.length);setRider();reset();S.auto=true;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;
+  const n=camCount();S.cam=Math.floor(Math.random()*Math.max(1,n));}
+function vitTick(now,dt){
+  if(!VIT.want){if(now-(VIT.rt||0)>500){VIT.rt=now;parent.postMessage({sb:"vit-ready"},"*");}return;}if(!Lv)return;
+  if(Lv.id!==VIT.want){if(!loading&&VIT.ok!==null){VIT.ok=false;loadLevel(VIT.want);}return;}
+  if(!VIT.ok){vitSetup();return;}
+  VIT.t+=dt;VIT.camT+=dt;S.auto=true;
+  if(VIT.camT>7+Math.random()*3){VIT.camT=0;S.cam=(S.cam+1+Math.floor(Math.random()*3))%Math.max(1,camCount());}   /* change de camera de piste de temps en temps */
+  if(!VIT.done&&(S.done||VIT.t>150||(S.running&&S.t>1&&S.v.length()<0.3&&VIT.t>40))){VIT.done=true;setTimeout(()=>parent.postMessage({sb:"vit-done"},"*"),1200);}
+}
+function vitShot(now){if(!VIT.ok||!VIT.want||now-VIT.sent<60||!window.createImageBitmap)return;VIT.sent=now;   /* capture juste apres le rendu (sinon le tampon est vide) */
+  createImageBitmap(renderer.domElement).then(bm=>parent.postMessage({sb:"vit-frame",bm},"*",[bm])).catch(()=>{});}
+if(SHOW){AU.on=false;addEventListener("message",e=>{const d=e.data;if(d&&d.sb==="vit-load"){VIT.ok=false;VIT.want=d.id;}});}
 const boot=()=>{if(SB.texApply)SB.texApply();
-let start="n_lobby";{const q=(location.search.match(/[?&]lv=([\w]+)/)||[])[1];if(q&&LIST.some(l=>l[0]===q))start=q;}   /* le jeu demarre dans le lobby ; ?lv=<id> pour ouvrir directement un niveau (developpement) */
+let start=SHOW?"alpine_easy":"n_lobby";{const q=(location.search.match(/[?&]lv=([\w]+)/)||[])[1];if(q&&LIST.some(l=>l[0]===q))start=q;}   /* le jeu demarre dans le lobby ; ?lv=<id> pour ouvrir directement un niveau (developpement) */
 loadLevel(start);
 try{SB.lobby.init({THREE,renderer,camera,S,INP,rider,height,toast,load:id=>{audioInit();loadLevel(id);}});}catch(e){console.error("lobby",e);}
   $("bmap").onclick=()=>{loadLevel("n_lobby");$("bmap").blur();};
   $("blobby").onclick=()=>{loadLevel("n_lobby");};
-  const go=()=>{if(!Lv||Lv.id!==start)loadLevel(start);else reset();};if(SB.home&&!/[?&]nohome=1/.test(location.search)&&!window.__noHome)SB.home.open((c,b,s)=>{charIdx=Math.max(0,SB.RIDERS.indexOf(c));boardIdx=Math.max(0,BOARDS.indexOf(b));setRider();go();});else go();
+  const go=()=>{if(!Lv||Lv.id!==start)loadLevel(start);else reset();};if(SB.home&&!SHOW&&!/[?&]nohome=1/.test(location.search)&&!window.__noHome)SB.home.open((c,b,s)=>{charIdx=Math.max(0,SB.RIDERS.indexOf(c));boardIdx=Math.max(0,BOARDS.indexOf(b));setRider();go();});else go();
 requestAnimationFrame(frame);};
+if(SHOW){const _b=boot;window.__vitReady=true;}
 (SB.texReady||Promise.resolve()).then(boot,boot);
 })();
 </script>

@@ -33,10 +33,16 @@ pn=N[sel].mean((0,1));pn/=np.linalg.norm(pn);print("faces du panneau",len(sel),"
 if pn[2]<0:   # face avant vers +z : demi-tour autour de Y
     P=P*np.array([-1,1,-1]);N=N*np.array([-1,1,-1]);P=P[:,[0,2,1]];U=U[:,[0,2,1]];N=N[:,[0,2,1]]
 allp=P.reshape(-1,3);cx=(allp[:,0].min()+allp[:,0].max())/2;P[...,0]-=cx;P[...,1]-=allp[:,1].min();P[...,2]-=0
-pp=P[sel].reshape(-1,3);lo=pp.min(0);hi=pp.max(0);ctr=(lo+hi)/2
-panel=dict(c=[round(float(v),3) for v in ctr],w=round(float(hi[0]-lo[0]),3),h=round(float(hi[1]-lo[1]),3),z=round(float(pp[:,2].mean()),3),
-           uv=[round(float(U[sel][...,0].min()),4),round(float(U[sel][...,1].min()),4),round(float(U[sel][...,0].max()),4),round(float(U[sel][...,1].max()),4)])
+def rect(sl):
+    pp=P[sl].reshape(-1,3);lo=pp.min(0);hi=pp.max(0);c=(lo+hi)/2
+    return dict(c=[round(float(v),3) for v in c],w=round(float(hi[0]-lo[0]),3),h=round(float(hi[1]-lo[1]),3),z=round(float(pp[:,2].mean()),3))
+panel=rect(sel)
+sel2=[k for k in range(len(tris)) if True]
+# panneau du haut (ecran du replay) : meme x, au-dessus du panneau des pistes
+top=[k for k in range(len(tris)) if abs(N[k].mean(0)[2])>0.9 and P[k][:,0].min()>-0.4 and P[k][:,0].max()<1.7 and P[k][:,1].min()>panel["c"][1]+panel["h"]/2+0.05 and P[k][:,1].max()<panel["c"][1]+panel["h"]/2+3.0]
+if top:panel["top"]=rect(top)
 print("panneau",panel)
+ctr=np.array(panel["c"])
 # vertices uniques
 key={};verts=[];idx=[]
 for t in range(len(P)):

@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v151 (23/12/2026)
+- Textures d'effets d'origine branchees (extras/models/fxtex.js, genere par tools/build_fxtex.py, integrees pour le mode file://) : soleil = halo.tga + streak_flare.tga (dazzle additif), flocons = flake.tga, gerbes de neige = particle.tga + grain matto.tga, ombres = genshadow (diffuse), boasha (planche), ridsha (surfeur a pied), reflets additifs envi_soft sur les planches et envi2 sur les bannieres. Non branchees : ground_*00 (les originaux des sols existent deja en JPG), wood, rock00bump, colorshadow, volumetric_alpha (ombres deja precalculees).
+- Ecran du haut du panneau des pistes : replays de pistes tirees au hasard (mode vitrine : une page `index.html?showcase=1` dans une iframe invisible rejoue une piste en demo auto, personnage / planche / camera de piste au hasard, et renvoie son image par postMessage ; a la fin, autre piste, autre replay). Desactivable : `localStorage.sb_vit="0"`. Arret des que l'on quitte le lobby.
+
 ## v150 (23/12/2026)
 - Panneau des pistes : le modele FBX Rosa Khutor (`rk_infopanel`, converti par tools/build_skimap.py en classe de decor `Ski_Map`, web/extras/models/skimap.js, texture integree) remplace le panneau procedural. C'est un objet normal : on le place / deplace / tourne / met a l'echelle dans l'editeur (classe Ski_Map) et le lobby l'utilise ou qu'il soit (a defaut, `L.lobby.map`). La selection des pistes est dessinee sur le panneau du bas a droite ; la camera se cale selon sa taille.
 - Half-pipes : le guidage de la DLL (v148) aspirait le surfeur sur la ligne du plan (la formule P*d + D*v n'est un rappel que cote exterieur) ; il ne s'applique plus que cote exterieur, en rappel vers le tube, et proportionnel au pas de temps.

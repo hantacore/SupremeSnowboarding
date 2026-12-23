@@ -20,6 +20,7 @@ reste a la racine de `web/`. Tout ce qui est un ajout est sous `web/extras/`, ou
 - `lib/sbedit.js`, `sbio.js`, `sbshapes.js`, `sbpop.js` : editeur de niveaux (import/export zip, brouillon localStorage).
 - `lib/sbhome.js` : ecran d'accueil (personnage, board, stance).
 - `anim_editor.html`, `models/anims_custom.js`, `models/anims_unmapped.js` : editeur d'animations, ses clips exportes et les clips d'origine non mappes (consultation).
+- `models/fxtex.js` : textures d'effets (soleil, flocons, ombres, reflets).
 - `models/skimap.js` : classe de decor `Ski_Map` (panneau des pistes du lobby).
 
 ## Dans le code mixte (index.html / rider.js)

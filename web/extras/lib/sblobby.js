@@ -6,7 +6,7 @@
 const SB=window.SB=window.SB||{levels:{}};
 const BIOMES=[["alpine","ALPINE","#3d7fc4"],["forest","FOREST","#3f9a52"],["village","VILLAGE","#c98a3a"]];
 const KINDS=[["easy","Facile"],["medium","Moyen"],["hard","Difficile"],["pipe","Half-pipe"],["ramp","Tremplin"]];
-const CW=1280,CH=864;
+const CW=1280,CH=864,VW=592,VH=400;let cv2=null,cx2=null,tex2=null,screen=null,vit=null,vitId="",vitOn=false;
 let C=null,grp=null,face=null,cv=null,cx=null,tex=null,hint=null,pos=null,yaw=0;
 const O={active:false,t:0,sel:[0,0],near:false,pj:false,rep:0,lastFy:0,lastSt:0,going:0};
 O.get=()=>O;
@@ -59,10 +59,27 @@ function build(world,m,mo,s0){
   /* le panneau est l'objet de decor "Ski_Map" (modele FBX, deplacable dans l'editeur) ; on y pose le canvas par-dessus la face du bas a droite */
   face=new THREE.Mesh(new THREE.PlaneGeometry(fw,fh),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));
   face.position.set(PN.c[0]*k,PN.c[1]*k,PN.z*k+0.03);grp.add(face);
+  if(PN.top){   /* ecran du haut : replays de pistes tirees au hasard (iframe "vitrine" invisible dont l'image est copiee ici) */
+    cv2=document.createElement("canvas");cv2.width=VW;cv2.height=VH;cx2=cv2.getContext("2d");cx2.fillStyle="#0c1622";cx2.fillRect(0,0,VW,VH);cx2.fillStyle="#9fb4c8";cx2.font="600 26px system-ui,sans-serif";cx2.textAlign="center";cx2.fillText("Replay en chargement...",VW/2,VH/2);
+    tex2=new THREE.CanvasTexture(cv2);tex2.anisotropy=4;
+    screen=new THREE.Mesh(new THREE.PlaneGeometry(PN.top.w*k,PN.top.h*k),new THREE.MeshBasicMaterial({map:tex2,toneMapped:false}));screen.position.set(PN.top.c[0]*k,PN.top.c[1]*k,PN.top.z*k+0.03);grp.add(screen);vitStart();}
   grp.position.set(m[0],C.height(m[0],m[1])+(m[3]||0),m[1]);grp.rotation.y=m[2];
   world.add(grp);grp.updateMatrixWorld(true);pos=face.getWorldPosition(new THREE.Vector3());yaw=m[2];O.dist=Math.max(3,fh*0.5/Math.tan(20*Math.PI/180)*1.35);
   draw();
 }
+const VLV=["alpine","forest","village"].flatMap(w=>["easy","medium","hard"].map(k=>w+"_"+k));
+function vitNext(){let id;do{id=VLV[Math.floor(Math.random()*VLV.length)];}while(id===vitId&&VLV.length>1);vitId=id;if(vit&&vit.contentWindow)vit.contentWindow.postMessage({sb:"vit-load",id},"*");}
+function vitStart(){
+  vitStop();try{if(localStorage.getItem("sb_vit")==="0")return;}catch(e){}
+  vit=document.createElement("iframe");vitId=VLV[Math.floor(Math.random()*VLV.length)];vit.src="index.html?showcase=1&nohome=1&lv="+vitId;vit.style.cssText="position:fixed;left:0;bottom:0;width:"+VW+"px;height:"+VH+"px;border:0;opacity:0.01;pointer-events:none;z-index:-1";vit.setAttribute("aria-hidden","true");document.body.appendChild(vit);vitOn=true;
+}
+function vitStop(){vitOn=false;if(vit&&vit.parentNode)vit.parentNode.removeChild(vit);vit=null;}
+addEventListener("message",e=>{const d=e.data;if(!d||!vitOn||!vit||e.source!==vit.contentWindow)return;
+  if(d.sb==="vit-ready")vit.contentWindow.postMessage({sb:"vit-load",id:vitId},"*");
+  else if(d.sb==="vit-done")vitNext();
+  else if(d.sb==="vit-frame"&&cx2&&d.bm){cx2.drawImage(d.bm,0,0,VW,VH);try{d.bm.close();}catch(_){}
+    const b=BIOMES.find(q=>vitId.indexOf(q[0])===0),kd=KINDS.find(q=>vitId.endsWith("_"+q[0]));cx2.fillStyle="rgba(0,0,0,.5)";cx2.fillRect(0,VH-34,250,34);cx2.fillStyle="#fff";cx2.font="600 17px system-ui,sans-serif";cx2.textAlign="left";cx2.fillText("REPLAY  "+(b?b[1]:"")+" - "+(kd?kd[1]:""),10,VH-11);
+    if(tex2&&O.t<0.05||tex2&&Math.random()<0.5)tex2.needsUpdate=true;}});
 O.init=function(ctx){
   C=ctx;
   hint=document.createElement("div");hint.className="hud";hint.style.cssText="left:50%;bottom:11%;transform:translateX(-50%);padding:8px 16px;border-radius:10px;background:rgba(10,20,34,.72);color:#fff;font:600 17px system-ui,sans-serif;display:none;text-align:center;white-space:pre-line";document.body.appendChild(hint);
@@ -74,7 +91,7 @@ O.init=function(ctx){
   addEventListener("keydown",e=>{if(!O.active)return;if(e.code==="Escape"){O.close();e.preventDefault();}else if(e.code==="Enter"||e.code==="NumpadEnter"){O.go();e.preventDefault();}});
 };
 O.onLevel=function(L,world){
-  if(grp&&grp.parent)grp.parent.remove(grp);grp=face=null;O.active=false;document.body.classList.remove("lobmap");O.t=0;O.near=false;O.going=0;
+  vitStop();screen=null;if(grp&&grp.parent)grp.parent.remove(grp);grp=face=null;O.active=false;document.body.classList.remove("lobmap");O.t=0;O.near=false;O.going=0;
   document.body.classList.toggle("lobby",!!(L&&L.lobby));if(hint)hint.style.display="none";
   if(!(L&&L.lobby))return;
   const o=(L.objects||[]).find(v=>v[0]==="Ski_Map"),mo=SB.models&&SB.models.Ski_Map;
