@@ -15,6 +15,7 @@ const PARENT=[-1,0,0,2,0,4,-1,6,7,-1,9,10]; // thighs : fils du bassin (pseudo-n
 function make(THREE,key,boardKey){
   const skin=SB.skins&&SB.skins[key],bk0=skin?skin.base:key;   // habillage (Bulk_N, guide) : maillage, squelette et animations du personnage de base, textures veste/pantalon propres
   const C=SB.chars&&SB.chars[bk0];if(!C)return null;
+  const CF=C.cfg||{us:0.01,bo:[0,0,0],bs:[1,1,1]},KK=(CF.us||0.01)/0.01,BO=CF.bo||[0,0,0],BS=CF.bs||[1,1,1];   /* plrcnf.txt du personnage : uniform_scale (echelle de tout le personnage), board_offset / board_scale (planche, repere du modele : x = longueur) */
   const V=dec(C.p,Int16Array),BI=dec(C.bi,Uint8Array),BW=dec(C.bw,Uint8Array);
   const nv=C.nv,nf=C.nf,pal=PAL[bk0]||PAL.mike,J=C.rig.map(n=>C.joints[n]);
   for(const [a,b] of [[2,4],[3,5],[6,9],[7,10],[8,11]]){ // os absent : symetrique de l'os oppose
@@ -39,16 +40,16 @@ function make(THREE,key,boardKey){
   const B=SB.boards&&(SB.boards[boardKey]||SB.boards[Object.keys(SB.boards)[0]]);let board=null,topY=0.05;
   if(B){
     const bp=dec(B.p,Int16Array),bi=dec(B.i,Uint16Array),n=bi.length,P=new Float32Array(n*3),Cc=new Float32Array(n*3),top=new THREE.Color(B.col),bot=new THREE.Color(0x202428);
-    for(let f=0;f<n/3;f++){const a=[0,1,2].map(k=>bi[f*3+k]);for(let k=0;k<3;k++)for(let c=0;c<3;c++)P[f*9+k*3+c]=bp[a[k]*3+c]/100;
+    for(let f=0;f<n/3;f++){const a=[0,1,2].map(k=>bi[f*3+k]);for(let k=0;k<3;k++)for(let c=0;c<3;c++)P[f*9+k*3+c]=bp[a[k]*3+c]/100*BS[c]+(c===0?BO[0]:c===2?BO[2]:0);   /* board_scale puis board_offset (x, z ; la hauteur suit les pieds) */
       const u=[P[f*9+3]-P[f*9],P[f*9+4]-P[f*9+1],P[f*9+5]-P[f*9+2]],v=[P[f*9+6]-P[f*9],P[f*9+7]-P[f*9+1],P[f*9+8]-P[f*9+2]],ny=u[2]*v[0]-u[0]*v[2];
       const cc=ny>0?top:bot;for(let k=0;k<3;k++){Cc[f*9+k*3]=cc.r;Cc[f*9+k*3+1]=cc.g;Cc[f*9+k*3+2]=cc.b;}}
     const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.BufferAttribute(P,3));bg.setAttribute("color",new THREE.BufferAttribute(Cc,3));bg.computeVertexNormals();
     let bmat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:30,specular:0x333333});
     if(B.uv&&B.tex){const u=dec(B.uv,Int16Array),UVb=new Float32Array(u.length);for(let k=0;k<u.length;k++)UVb[k]=u[k]/B.us;bg.setAttribute("uv",new THREE.BufferAttribute(UVb,2));bg.deleteAttribute("color");
       SB._bt=SB._bt||{};const t=SB._bt[boardKey]||(SB._bt[boardKey]=new THREE.TextureLoader().load(B.tex));t.anisotropy=4;bmat=new THREE.MeshPhongMaterial({map:t,flatShading:true,shininess:40,specular:0x333333});}
-    board=new THREE.Mesh(bg,bmat);board.frustumCulled=false;inner.add(board);topY=B.b[4];
+    board=new THREE.Mesh(bg,bmat);board.frustumCulled=false;inner.add(board);topY=B.b[4]*BS[1];
   }
-  mesh.position.y=topY-0.01;
+  mesh.position.y=topY-0.01;mesh.scale.setScalar(KK);   /* uniform_scale / 0,01 : taille du personnage */
   const M=[];for(let i=0;i<13;i++)M.push(new THREE.Matrix4());
   const a1=new THREE.Matrix4(),a2=new THREE.Matrix4(),a3=new THREE.Matrix4(),q=new THREE.Quaternion(),eu=new THREE.Euler(),v3=new THREE.Vector3();
   const piv=(P,rx,ry,rz,out)=>{ // T(p) * R * T(-p)
@@ -194,7 +195,7 @@ function make(THREE,key,boardKey){
       if(susp!==0)for(let v=0;v<nv;v++){const y=out[v*3+1],t=Math.min(1,Math.max(0,(y-0.14)/0.66));out[v*3+1]=y+susp*t*t*(3-2*t);}
       if(anim.rag&&anim.rag.fade>0){const k=anim.rag.fade,sn=anim.rag.snap;for(let i=0;i<out.length;i++)out[i]=out[i]*(1-k)+sn[i]*k;anim.rag.fade=Math.max(0,k-((opt&&opt.dt)||0.016)*3);}
       finish();
-      if(board){eu2.set(-rho,0,0);board.rotation.copy(eu2);pivot.set(refMid[0]*0.01,topY,refMid[1]*0.01);pq.copy(pivot).applyEuler(eu2);board.position.copy(pivot).sub(pq);}
+      if(board){eu2.set(-rho,0,0);board.rotation.copy(eu2);pivot.set(refMid[0]*0.01*KK,topY,refMid[1]*0.01*KK);pq.copy(pivot).applyEuler(eu2);board.position.copy(pivot).sub(pq);}
       return rho;};
     // calage vertical : la semelle la plus basse en pose neutre repose sur la planche
     solve([{c:"base",t:0,w:1}]);skin();let mn=1e9;for(let v=0;v<nv;v++)mn=Math.min(mn,out[v*3+1]);lift=-mn;
@@ -267,8 +268,8 @@ function make(THREE,key,boardKey){
         const Cx=[M1[0],M1[2],M1[1],M1[6],M1[8],M1[7],M1[3],M1[5],M1[4]];
         const m4=new THREE.Matrix4().set(Cx[0],Cx[1],Cx[2],0,Cx[3],Cx[4],Cx[5],0,Cx[6],Cx[7],Cx[8],0,0,0,0,1);
         board.quaternion.setFromRotationMatrix(m4);board.rotation.setFromQuaternion(board.quaternion);
-        const mid=[(XM[13*3]+XM[14*3])/2,(XM[13*3+1]+XM[14*3+1])/2,(XM[13*3+2]+XM[14*3+2])/2],dl=new THREE.Vector3((mid[0]-rg.mid0[0])*0.01,(mid[2]-rg.mid0[2])*0.01,(mid[1]-rg.mid0[1])*0.01);
-        const pv=new THREE.Vector3(refMid[0]*0.01,topY,refMid[1]*0.01);board.position.copy(pv).add(dl).sub(pv.clone().applyQuaternion(board.quaternion));}
+        const mid=[(XM[13*3]+XM[14*3])/2,(XM[13*3+1]+XM[14*3+1])/2,(XM[13*3+2]+XM[14*3+2])/2],dl=new THREE.Vector3((mid[0]-rg.mid0[0])*0.01*KK,(mid[2]-rg.mid0[2])*0.01*KK,(mid[1]-rg.mid0[1])*0.01*KK);
+        const pv=new THREE.Vector3(refMid[0]*0.01*KK,topY,refMid[1]*0.01*KK);board.position.copy(pv).add(dl).sub(pv.clone().applyQuaternion(board.quaternion));}
     };
     rg.stop=function(){rg.on=false;rg.snap.set(out);rg.fade=1;if(board){board.rotation.set(0,0,0);board.position.set(0,0,0);}};
     // ---------- marche / dechaussage procedurales (aucun clip d'origine) : une pose cible (bassin, torse, chevilles, poignets) est convertie en rotations d'os par rg.apply (balayage minimal) ----------
@@ -369,7 +370,7 @@ function make(THREE,key,boardKey){
     // pose de la planche portee : tenue par le milieu de la tranche, le long de la jambe, quasi verticale, pointe en haut (repere du maillage : metres, -Z = avant)
     let runK=0;
     function carryBoard(J,outP,outQ){
-      const O=CARRY_K?24:21,sg=CARRY_K?-1:1,wx=J[O]*0.01,wy=J[O+2]*0.01+lift,wz=J[O+1]*0.01,t=Math.PI/4*(1-runK);   /* en course : planche a l'horizontale, calee sous le bras, main au centre */   // poignet porteur (os 8 droit / os 7 gauche) en repere maillage
+      const O=CARRY_K?24:21,sg=CARRY_K?-1:1,wx=J[O]*0.01*KK,wy=(J[O+2]*0.01+lift)*KK,wz=J[O+1]*0.01*KK,t=Math.PI/4*(1-runK);   /* en course : planche a l'horizontale, calee sous le bras, main au centre */   // poignet porteur (os 8 droit / os 7 gauche) en repere maillage
       /* planche portee le long du corps, sur la tranche, main gauche : extremite haute (a 35 % de la prise) vers l'ARRIERE, extremite basse vers l'avant, -45 deg par rapport a l'horizontale du sol */
       v3.set(0,Math.sin(t),-Math.cos(t));
       /* l'inclinaison est mesuree par rapport a l'horizontale du MONDE (le personnage penche avec la pente) */
@@ -394,7 +395,7 @@ function make(THREE,key,boardKey){
       const mixing=o.from&&o.mix!=null&&o.mix<0.999,mx=mixing?Math.max(0,o.mix):1;
       if(mixing){ // pose de clips (instantane) : sommets et planche, pour le fondu
         solve(o.from,{roll:1,dt:o.dt});skin();for(let v=0;v<nv;v++)out[v*3+1]+=lift;SN.set(out);
-        const rr=rho;eu2.set(-rr,0,0);bq1.setFromEuler(eu2);pivot.set(refMid[0]*0.01,topY,refMid[1]*0.01);pq.copy(pivot).applyEuler(eu2);bp1.copy(pivot).sub(pq);}
+        const rr=rho;eu2.set(-rr,0,0);bq1.setFromEuler(eu2);pivot.set(refMid[0]*0.01*KK,topY,refMid[1]*0.01*KK);pq.copy(pivot).applyEuler(eu2);bp1.copy(pivot).sub(pq);}
       if(!mixing){bp1.set(0,0,0);bq1.identity();}
       const J=puppetApply(P);
       if(mixing){for(let i=0;i<out.length;i++)out[i]=SN[i]*(1-mx)+out[i]*mx;finish();}
@@ -407,8 +408,8 @@ function make(THREE,key,boardKey){
         q4.copy(bq1).slerp(bq0,b);board.quaternion.copy(q4);
         if(mixing){const sy2=topY-0.01;mesh.position.y=sy2+(mesh.position.y-sy2)*mx;board.position.lerpVectors(bp1,board.position,mx);q5.copy(bq1).slerp(board.quaternion,mx);board.quaternion.copy(q5);}}
       else mesh.position.y=topY-0.01;
-      // orientation du personnage : de face a la glisse (cote) vers le sens de la marche
-      const mir=anim.root?anim.root.scale.z:-1,tw=mir<0?-Math.PI:0;
+      // orientation du personnage : de face a la glisse (cote) vers le sens de la marche (v140 : il regardait vers l arriere, soit -z du maillage ; avant = +z du repere du surfeur, en regulier comme en switch)
+      const mir=anim.root?anim.root.scale.z:-1,tw=mir<0?0:-Math.PI;
       if(anim.root)anim.root.rotation.y=-Math.PI/2+(tw+Math.PI/2)*turn;
       return {turn,b};
     };

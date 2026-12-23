@@ -2,6 +2,13 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v141 (2026-12-23)
+- Personnages : le fichier de configuration (`uniform_scale`, `board_offset`, `board_scale` de plrcnf.txt) est enfin utilisé : tailles réelles de chaque personnage, planche mise à l'échelle et recalée sous les pieds.
+- Switch : une réception en marche arrière devient directement un switch et garde l'orientation à la réception.
+- Déchaussé : le personnage regardait vers l'arrière (régulier et switch) ; il marche maintenant face au sens de la marche, la caméra TPS derrière lui.
+- Déchaussé : caméra libre sur le second joystick de la manette (se recentre derrière le personnage après 1,5 s de repos).
+- Documentation : sections 9.26 et 9.27 de REVERSE_ENGINEERING.md.
+
 ## v140 (2026-12-23)
 - Cartes de materiaux : un defaut de decodage de `Material_Map.bin` est corrige. Dans le DLL (FUN_1009bd30 et les classes de cases), une case uniforme renvoie `[poids1 = 255, poids2 = 0, materiau1, materiau2]` ; le convertisseur la lisait `[poids, A, B]`, donc toutes les cases pleines de roche (et de glace, d'asphalte, etc.) etaient lues comme le materiau 0 (neige). Les cases a 256 poids avaient aussi les deux quartets de materiau inverses (le poids va au quartet BAS). Il n'y a aucun seuil ni formule de correction dans le DLL : le melange est `poids1 x player_fall(m1) + poids2 x player_fall(m2)`, au pixel le plus proche, compare a 0,8. La chute sur la roche etait donc trop rare dans le proto (le coeur des rochers comptait pour de la neige).
 - Les 4 calques de sol (`sol_friction.png`, `sol_materiaux.png`, `sol_poudreuse.png`, `sol_urbain.png`) de tous les niveaux (cote `levels/` et `levels_n/`) sont regeneres par `tools/fix_matmap.py`. La carte de frottement est maintenant en pleine resolution (1 pixel = 1 m d'origine, avant : 1 pixel sur 2) et retournee au plus proche voisin (avant : interpolation bilineaire des indices de materiau, ce qui fabriquait de faux indices aux bords). Avec `meta.gsh = [-0,5, 0,5]` la lecture est exactement celle du DLL.

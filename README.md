@@ -16,7 +16,7 @@ Options à ajouter à l'adresse : `?touch=1` (interface tactile, activée d'offi
 - Clavier : flèches ou Q/D pour tourner, haut/Z pour pousser (à l'arrêt : impulsion de départ à 30 km/h), bas/S pour se tasser, Maj pour freiner (bas + direction = dérapage freinant progressif), Espace pour sauter (maintenir puis relâcher).
 - En l'air : gauche/droite = vrille, haut/bas = salto, grabs et figures selon la table d'origine (8 directions, 16 avec Alt).
 - R recommencer, T démo auto, C caméra, N niveau suivant, V personnage, K planche, 1-4 ambiance (jour, nuageux, coucher de soleil, nuit), L neige qui tombe, M son, P ligne IA, B barrières invisibles, H aide, J réglage de la manette.
-- Manette standard Xbox/PlayStation (cartographie réglable pour les autres, Firefox compris). Mobile : joystick virtuel et boutons SAUT / GRAB / FREIN / SWITCH.
+- Manette standard Xbox/PlayStation (second joystick = caméra libre quand on est déchaussé ; cartographie réglable pour les autres, Firefox compris). Mobile : joystick virtuel et boutons SAUT / GRAB / FREIN / SWITCH.
 
 ## Ce qui est fait
 

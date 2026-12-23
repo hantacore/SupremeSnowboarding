@@ -1000,6 +1000,7 @@ function step(dt){
       if(-vn>5){sfx("land");rumble(.3,.5,120);}
     }
     if(RG){S.air=0;S.p.addScaledVector(n,CPUSH*0.8);S.v.addScaledVector(n,CPUSH*0.8/dt);}else{S.p.y=g2;if(vn<0)S.v.addScaledVector(n,-vn);}S.grounded=true;S.gl=[];S.curG=null;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.grab=0;S.trk=null;S.lastTrk=null;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;
+    if(wasAir&&Math.hypot(S.v.x,S.v.z)>1.5&&S.v.x*Math.sin(S.yaw)+S.v.z*Math.cos(S.yaw)<0){S.yaw+=Math.PI;S.sw=!S.sw;S.cl=0;S.pivT=5;S.bk=0;S.fkLock=false;}   /* reception a l'envers (rotation ou mouvement qui a change le sens) : on garde cette orientation, le surfeur repart en switch tout de suite (le repere de jeu suit le sens de glisse ; le modele en miroir est visuellement la meme pose), sans se retourner ensuite */
   }else if(S.grounded&&(RG?(S.air=(S.air||0)+1)>PR.airPas:((S.p.y>g2+0.3&&S.v.dot(n)>0.3)||(S.p.y>g2+0.02&&S.v.lengthSq()>16&&(()=>{const la=0.12,qx=S.p.x+S.v.x*la,qz=S.p.z+S.v.z*la;return S.p.y+S.v.y*la-0.5*P.g*la*la-height(qx,qz)>TKM;})())))){TKO.push([+S.t.toFixed(2),S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),+(S.p.y-g2).toFixed(2),+S.v.dot(n).toFixed(2)]);S.grounded=false;S.gl=[];S.curG=null;S.trk=null;S.lastTrk=null;S.grab=0;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;}   // decollage involontaire : pas d'impulsion, donc pas de grab ; jauges de preparation conservees
   else if(S.grounded){if(RG){S.leg=S.p.y-g2;}else S.p.y=g2;}
   S.g2p=g2;
@@ -1405,8 +1406,15 @@ function updateCamera(dt){
   if(CAMX.fade>0){CAMX.fade=Math.max(0,CAMX.fade-dt);const k=1-CAMX.fade/0.3,e=k*k*(3-2*k);px=S.p.x+CAMX.rel[0]*(1-e)+(px-S.p.x)*e;py=S.p.y+CAMX.rel[1]*(1-e)+(py-S.p.y)*e;pz=S.p.z+CAMX.rel[2]*(1-e)+(pz-S.p.z)*e;
     const d1=cnrm([CAMX.d0[0]*(1-e)+fx*e,CAMX.d0[1]*(1-e)+fy*e,CAMX.d0[2]*(1-e)+fz*e]);fx=d1[0];fy=d1[1];fz=d1[2];}
   /* a pied : camera de marche (comme avant), fondue par-dessus */
-  if(WK.cb>0.002){const sy=Math.sin(S.yaw),cy=Math.cos(S.yaw),wx=S.p.x-sy*3.8,wz=S.p.z-cy*3.8,wy=Math.max(S.p.y+1.9,height(wx,wz)+1.4),b=WK.cb;
-    const lx=S.p.x+sy*3.5,ly=S.p.y+1.3,lz=S.p.z+cy*3.5,d=cnrm([lx-wx,-(ly-wy),lz-wz]);px+=(wx-px)*b;py+=(wy-py)*b;pz+=(wz-pz)*b;const d2=cnrm([fx*(1-b)+d[0]*b,-fy*(1-b)+d[1]*b,fz*(1-b)+d[2]*b]);fx=d2[0];fy=-d2[1];fz=d2[2];}
+  if(WK.cb>0.002){
+    /* camera libre a pied : second joystick = orbite autour du personnage (lacet WK.cyaw, hauteur WK.cp) ; elle se recentre doucement derriere lui quand il marche et que le stick est au repos */
+    const cxs=INP.cx||0,cys=INP.cy||0;
+    if(WK.st===2){WK.cyaw=(WK.cyaw||0)+cxs*2.4*dt;WK.cp=Math.max(-0.5,Math.min(1.3,(WK.cp||0)-cys*1.6*dt));
+      if(Math.abs(cxs)<0.05&&Math.abs(cys)<0.05){WK.idle=(WK.idle||0)+dt;if(WK.idle>1.5&&Math.abs(WK.v)>0.3){const k=Math.min(1,dt*1.5);WK.cyaw*=1-k;WK.cp*=1-k;}}else WK.idle=0;}
+    else if(!WK.st){WK.cyaw=0;WK.cp=0;}
+    WK.cyaw=Math.atan2(Math.sin(WK.cyaw||0),Math.cos(WK.cyaw||0));
+    const cw=S.yaw+(WK.cyaw||0),sy=Math.sin(S.yaw),cy=Math.cos(S.yaw),wx=S.p.x-Math.sin(cw)*3.8,wz=S.p.z-Math.cos(cw)*3.8,wy=Math.max(S.p.y+1.9+(WK.cp||0)*3,height(wx,wz)+(WK.cp<0?0.5:1.4)),b=WK.cb,kk=Math.max(0.2,Math.cos(WK.cyaw||0));
+    const lx=S.p.x+sy*3.5*kk,ly=S.p.y+1.3,lz=S.p.z+cy*3.5*kk,d=cnrm([lx-wx,-(ly-wy),lz-wz]);px+=(wx-px)*b;py+=(wy-py)*b;pz+=(wz-pz)*b;const d2=cnrm([fx*(1-b)+d[0]*b,-fy*(1-b)+d[1]*b,fz*(1-b)+d[2]*b]);fx=d2[0];fy=-d2[1];fz=d2[2];}
   camera.position.set(px,py,pz);camera.up.set(up[0],-up[1],up[2]);look.set(px+fx,py+fy,pz+fz);camera.lookAt(look);camera.up.set(0,1,0);
   camYaw=Math.atan2(fx,fz);
   if(fps!==CAMX.hid){CAMX.hid=fps;rider.visible=!fps;}
@@ -1484,14 +1492,15 @@ function padCfgStep(g){
 }
 function pollPad(){
   let g=null;try{const l=navigator.getGamepads?navigator.getGamepads():[];for(const x of l)if(x&&x.connected){g=x;break;}}catch(e){}
-  if(!g){if(pad.on){pad.on=false;$("pad").textContent="Manette : appuyez sur un bouton";}pad.steer=0;pad.fy=0;pad.down=0;pad.push=pad.tuck=pad.brake=pad.jump=pad.g1=pad.g2=pad.g3=false;return;}
+  if(!g){if(pad.on){pad.on=false;$("pad").textContent="Manette : appuyez sur un bouton";}pad.steer=0;pad.fy=0;pad.down=0;pad.cx=pad.cy=0;pad.push=pad.tuck=pad.brake=pad.jump=pad.g1=pad.g2=pad.g3=false;return;}
   if(!pad.on||pad.id!==g.id){pad.on=true;pad.id=g.id;padBase={id:g.id,axes:[...g.axes]};$("pad").textContent="Manette : "+g.id.replace(/\(.*?\)/g,"").trim().slice(0,32)+" (J = configurer)";}
-  if(padCfg){padCfgStep(g);pad.steer=0;pad.fy=0;pad.down=0;pad.push=pad.tuck=pad.brake=pad.jump=pad.g1=pad.g2=pad.g3=false;return;}
+  if(padCfg){padCfgStep(g);pad.steer=0;pad.fy=0;pad.down=0;pad.cx=pad.cy=0;pad.push=pad.tuck=pad.brake=pad.jump=pad.g1=pad.g2=pad.g3=false;return;}
   const std=g.mapping==="standard",hat=!std&&g.axes.length>=8,hx=hat?(g.axes[6]||0):0,hy=hat?(g.axes[7]||0):0;
   const M=Object.assign({},PADMAP);
   if(!std&&!localStorage.getItem("sb_padmap")&&g.axes.length>=6){M.brake="a2+";M.pivot="a5+";}   // heuristique Firefox/Linux : gachettes sur les axes 2 et 5
   const b=i=>g.buttons[i]?g.buttons[i].value||(g.buttons[i].pressed?1:0):0,dz=v=>Math.abs(v)<0.15?0:(v-Math.sign(v)*0.15)/0.85;
   let st=dz(g.axes[0]||0);if(b(14)||hx<-0.5)st=-1;if(b(15)||hx>0.5)st=1;
+  pad.cx=dz(std?(g.axes[2]||0):(g.axes.length>=5?(g.axes[3]||0):0));pad.cy=dz(std?(g.axes[3]||0):(g.axes.length>=5?(g.axes[4]||0):0));   /* second joystick : camera libre a pied */
   pad.steer=clamp(st,-1,1);const sy=dz(g.axes[1]||0)||((b(12)||hy<-0.5)?-1:0)||((b(13)||hy>0.5)?1:0);pad.down=Math.max(0,sy);pad.fy=-sy;
   const c=k=>ctl(g,M[k]),ground=padGround();
   pad.push=false;pad.brake=c("brake")>0.3||(c("alt3")>0.5&&ground);pad.tuck=c("alt1")>0.5&&ground;pad.jump=c("jump")>0.5;
@@ -1527,7 +1536,7 @@ const tch={steer:0,fy:0,down:0,jump:false,alt:false,brake:false};
 })();
 function readInput(){
   const K=keys;
-  INP.steer=clamp((K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0)+pad.steer+tch.steer,-1,1);
+  INP.steer=clamp((K.ArrowRight||K.KeyD?1:0)-(K.ArrowLeft||K.KeyA?1:0)+pad.steer+tch.steer,-1,1);INP.cx=clamp(pad.cx||0,-1,1);INP.cy=clamp(pad.cy||0,-1,1);
   INP.kb=(pad.steer||0)===0&&(tch.steer||0)===0;   /* entree purement clavier : la DLL (Input::Update, Supreme.exe 0x40e1f0) fait monter la direction de 0,03 par pas de 10 ms */
   const ku=!!(K.ArrowUp||K.KeyW),kd=!!(K.ArrowDown||K.KeyS);
   const fyT=pad.fy+tch.fy;INP.push=ku||pad.push||fyT>0.5;INP.tuck=ku||pad.tuck||fyT>0.5;INP.down=clamp((kd?1:0)+pad.down+tch.down,0,1);INP.fy=clamp((ku?1:0)-(kd?1:0)+pad.fy+tch.fy,-1,1);
