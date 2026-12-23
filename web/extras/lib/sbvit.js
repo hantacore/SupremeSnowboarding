@@ -6,7 +6,7 @@
 const SB=window.SB=window.SB||{levels:{}},O=SB.vit={},VW=592,VH=400,SHOW=/[?&]showcase=1/.test(location.search);
 let cv=null,cx=null,tex=null,frame=null,id="",on=false,levels=[],users={},THREE=null,world=null,L=null,height=null,groups=[],sig="";
 const NAMES={alpine:"Alpine",forest:"Forest",village:"Village"},KIND={easy:"Facile",medium:"Moyen",hard:"Difficile",pipe:"Half-pipe",ramp:"Tremplin"};
-function ensure(T){THREE=T;if(cv)return;cv=document.createElement("canvas");cv.width=VW;cv.height=VH;cx=cv.getContext("2d");cx.fillStyle="#0c1622";cx.fillRect(0,0,VW,VH);cx.fillStyle="#9fb4c8";cx.font="600 26px system-ui,sans-serif";cx.textAlign="center";cx.fillText("Replay en chargement...",VW/2,VH/2);tex=new T.CanvasTexture(cv);tex.anisotropy=4;}
+function ensure(T){THREE=T;if(cv)return;cv=document.createElement("canvas");cv.width=VW;cv.height=VH;cx=cv.getContext("2d");cx.fillStyle="#0c1622";cx.fillRect(0,0,VW,VH);cx.fillStyle="#9fb4c8";cx.font="600 26px system-ui,sans-serif";cx.textAlign="center";cx.fillText(SB.t("Replay en chargement..."),VW/2,VH/2);tex=new T.CanvasTexture(cv);tex.anisotropy=4;}
 O.tex=function(T){ensure(T);return tex;};
 O.VW=VW;O.VH=VH;
 const pick=()=>{if(!levels.length)return "";let q;do{q=levels[Math.floor(Math.random()*levels.length)];}while(q===id&&levels.length>1);return q;};
@@ -21,7 +21,7 @@ addEventListener("message",e=>{const d=e.data;if(!d||!on||!frame||e.source!==fra
   if(d.sb==="vit-ready")frame.contentWindow.postMessage({sb:"vit-load",id},"*");
   else if(d.sb==="vit-done")next();
   else if(d.sb==="vit-frame"&&cx&&d.bm){cx.drawImage(d.bm,0,0,VW,VH);try{d.bm.close();}catch(_){}
-    const p=id.split("_"),lab="REPLAY  "+(NAMES[p[0]]||id)+(KIND[p[1]]?" - "+KIND[p[1]]:"");cx.fillStyle="rgba(0,0,0,.5)";cx.fillRect(0,VH-34,Math.max(250,lab.length*11+20),34);cx.fillStyle="#fff";cx.font="600 17px system-ui,sans-serif";cx.textAlign="left";cx.fillText(lab,10,VH-11);
+    const p=id.split("_"),lab="REPLAY  "+(NAMES[p[0]]||id)+(KIND[p[1]]?" - "+SB.t(KIND[p[1]]):"");cx.fillStyle="rgba(0,0,0,.5)";cx.fillRect(0,VH-34,Math.max(250,lab.length*11+20),34);cx.fillStyle="#fff";cx.font="600 17px system-ui,sans-serif";cx.textAlign="left";cx.fillText(lab,10,VH-11);
     if(tex)tex.needsUpdate=true;}});
 /* ---- objets Billboard : 3 ecrans par panneau (decrits dans SB.models.Billboard.screens), recrees quand la liste des objets change (editeur) ---- */
 function clear(){for(const g of groups){if(g.parent)g.parent.remove(g);g.traverse(o=>{if(o.geometry)o.geometry.dispose();});}groups=[];}

@@ -33,3 +33,5 @@ Un niveau vanilla ne doit pas voir son comportement modifie par un extra : les c
 dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 
 - v152 : extras/models/billboard.js, gondola.js, heli.js, extras/lib/sbvit.js ; tools/build_new_props.py, tools/props_export/export.html (extras, aucun niveau vanilla modifie hors ajout du Billboard dans n_lobby).
+
+- v153 : extras/lib/sbi18n.js, extras/lib/i18n_en.js (traduction ; aucun comportement de jeu modifie).

@@ -28,7 +28,7 @@ function draw(){
   const g=cx,W=CW,H=CH;
   const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#16314f");bg.addColorStop(1,"#0b1727");g.fillStyle=bg;g.fillRect(0,0,W,H);
   g.fillStyle="rgba(255,255,255,.07)";g.beginPath();g.moveTo(0,200);for(let i=0;i<=16;i++)g.lineTo(i*W/16,120+((i*37)%5)*26+(i%2?22:0));g.lineTo(W,200);g.lineTo(W,0);g.lineTo(0,0);g.fill();   /* silhouette de montagne */
-  g.fillStyle="#fff";g.font="700 46px system-ui,sans-serif";g.textAlign="center";g.fillText("CARTE DES PISTES",W/2,60);
+  g.fillStyle="#fff";g.font="700 46px system-ui,sans-serif";g.textAlign="center";g.fillText(SB.t("CARTE DES PISTES"),W/2,60);
   const cw=W/3,top=92,rh=(H-top-20)/KINDS.length;
   BIOMES.forEach((b,i)=>{
     const x0=i*cw+14;g.fillStyle=b[2];rr(g,x0,top-30,cw-28,34,8);g.fill();g.fillStyle="#fff";g.font="700 22px system-ui,sans-serif";g.fillText(b[1],x0+(cw-28)/2,top-6);
@@ -37,8 +37,8 @@ function draw(){
       g.fillStyle=sel?"rgba(255,225,120,.28)":"rgba(255,255,255,.08)";rr(g,x0,y,cw-28,rh-10,12);g.fill();
       if(sel){g.strokeStyle="#ffd84a";g.lineWidth=5;rr(g,x0,y,cw-28,rh-10,12);g.stroke();}
       icon(g,k[0],x0+56,y+(rh-10)/2,60);
-      g.textAlign="left";g.fillStyle="#fff";g.font="600 28px system-ui,sans-serif";g.fillText(k[1],x0+110,y+(rh-10)/2-2);
-      const bt=bestOf(id);g.fillStyle=bt?"#ffe27a":"rgba(255,255,255,.45)";g.font="20px system-ui,sans-serif";g.fillText(bt?"Record "+fmt(bt):"Pas encore couru",x0+110,y+(rh-10)/2+28);g.textAlign="center";
+      g.textAlign="left";g.fillStyle="#fff";g.font="600 28px system-ui,sans-serif";g.fillText(SB.t(k[1]),x0+110,y+(rh-10)/2-2);
+      const bt=bestOf(id);g.fillStyle=bt?"#ffe27a":"rgba(255,255,255,.45)";g.font="20px system-ui,sans-serif";g.fillText(bt?SB.t("Record")+" "+fmt(bt):SB.t("Pas encore couru"),x0+110,y+(rh-10)/2+28);g.textAlign="center";
     });
   });
   if(tex)tex.needsUpdate=true;

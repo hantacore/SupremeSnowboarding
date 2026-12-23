@@ -19,7 +19,7 @@ function build(){
    '<div class="row"><b>Planche</b><button data-a="bp">&#9664;</button><div class="nm" id="hbd"></div><button data-a="bn">&#9654;</button></div>'+
    '<div class="row"><b>Pied avant</b><button data-a="sr">Regular (gauche)</button><button data-a="sg">Goofy (droit)</button></div>'+
    '<button class="go" data-a="go">Jouer</button><div class="hint">Les choix sont gardés pour la prochaine fois. En jeu : V change de personnage, K de planche, X change de pied.</div></div></div>';
-  document.body.appendChild(ov);
+  document.body.appendChild(ov);if(SB.i18n)SB.i18n.mountBtn(ov,"position:absolute;right:16px;top:14px;width:44px;height:36px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(12,22,36,.6);color:#fff;font:600 13px system-ui;cursor:pointer");
   ov.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.a,nr=SB.RIDERS.length,nb=SB.BOARDS.length;
     if(a==="cp"){ci=(ci+nr-1)%nr;load();}else if(a==="cn"){ci=(ci+1)%nr;load();}else if(a==="bp"){bi=(bi+nb-1)%nb;load();}else if(a==="bn"){bi=(bi+1)%nb;load();}
     else if(a==="sr"){stance="regular";ui();mirror();}else if(a==="sg"){stance="goofy";ui();mirror();}else if(a==="go")play();});

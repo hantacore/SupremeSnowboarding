@@ -28,7 +28,7 @@ button:hover{background:#30363d}button.on{background:#1f6feb;border-color:#1f6fe
 </style></head><body>
 <div id="app">
  <div id="side">
-  <h1>Éditeur d'animations</h1>
+  <h1>Éditeur d'animations <span id="lg" style="float:right"></span></h1>
   <div class="k">Page indépendante : choisissez un personnage et une animation, regardez-la en boucle, puis « Éditer une copie » pour modifier les os image par image. <a href="../index.html" style="color:#58a6ff">← retour au jeu</a></div>
   <h2>Personnage</h2><select id="char"></select>
   <h2>Animation</h2><select id="clip"></select>
@@ -64,6 +64,7 @@ button:hover{background:#30363d}button.on{background:#1f6feb;border-color:#1f6fe
   </div>
  </div>
 </div>
+<script src="lib/sbi18n.js"></script><script src="lib/i18n_en.js"></script>
 <script src="../lib/three.min.js"></script>
 <script src="../models/props.js"></script>
 <script src="../models/chars.js"></script>
@@ -259,4 +260,4 @@ try{loadRider(cs.value||SB.RIDERS[0]);fillClips();}catch(e){console.error(e);doc
 requestAnimationFrame(loop);
 window.__ae={CUS,get R(){return R;},pick,setFrame,evalCus};
 })();
-</script></body></html>
+</script><script>if(window.SB&&SB.i18n)SB.i18n.mountBtn(document.getElementById('lg'),'width:44px;height:28px;border-radius:6px;border:1px solid #556;background:#223;color:#fff;font:600 12px system-ui;cursor:pointer');</script></body></html>
