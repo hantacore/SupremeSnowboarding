@@ -214,7 +214,7 @@ window.SB_PHYS = {
     collisionPart: 0.62,        // [reglage] part de la vitesse dirigee contre l'obstacle au-dela de laquelle c'est un choc de face
     rocheVitesse: 8,            // [config] rock_fall_speed_limit : au-dela de cette vitesse (m/s), rouler sur un materiau player_fall (roche) fait tomber
     chocChuteVn: 10.1, chocTitubeVn: 2.5, titubeDuree: 1.3,   // [DLL] vitesse normale de choc : chute (impulsion 1,1 x (v+0,5) x 60 > 700) / titube (> 200)
-    guidage: true,               // [DLL] guidage de demi-tube (plans Fixplane_Point des niveaux pipe)
+    guidage: false,              // [DLL] guidage de demi-tube (plans Fixplane_Point des niveaux pipe) : DESACTIVE par defaut (v166) : il freinait le surfeur a zero au bord du plan (forest_pipe, z=85) et empechait de sauter ; les murs du prototype (buildPipe) font ce role. window.SB_PHYS.chute.guidage=true le reactive
     guidageP: -1, guidageD: -1, guidagePos: 0.7, guidageNeg: 2,   // [config] hjf_p_factor, hjf_d_factor, hjf_plane_pos_width, hjf_plane_neg_width
     boite: true,                // [DLL] collision de la planche = boite orientee (sinon : point + marge de 0,2 m)
     boiteDemiLong: 0.55, boiteDemiLarg: 0.16,   // [DLL] demi-dimensions de la boite de la planche (m)

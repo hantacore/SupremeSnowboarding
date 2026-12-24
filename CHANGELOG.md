@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v166 (2026-12-24)
+- Half-pipes : le guidage de la DLL (plans Fixplane_Point, ajoute en v148) est desactive par defaut. Mesure sur forest_pipe : le surfeur lance a 10 m/s tombait a 0,7 m/s en arrivant au debut du plan (z=85) et restait bloque ; avec le guidage coupe il avance normalement et le saut part. Les murs du prototype (buildPipe : on retombe dans la courbe au lieu de s'ejecter) restent la regle. Reactivable : SB_PHYS.chute.guidage=true.
+
 ## v165 (2026-12-24)
 - Helicoptere : vraie texture peinte a la place de la palette (extras/textures/heli__Livery.jpg, 2048x2048, planches orthographiques droite/gauche/dessus/dessous/avant/arriere) : livree rouge et blanche, vitres teintees avec reflets, panneaux, rivets, salissures, inscriptions SUPREME / H-27, pales a bouts jaunes. Les UV du corps, du rotor et du rotor de queue sont refaits. Repeindre : editer le jpg. Outil : tools/build_heli_texture.py (source : tools/data/).
 - Perception de vitesse : la physique est inchangee (pas fixe de 10 ms, vitesses moyennes proches de l'original). L'elargissement du champ de vision avec la vitesse (+0,45 deg par m/s, jusqu'a +18 deg) etait une invention du port : ramene a +0,12 deg par m/s ; ?fovsp=0.45 restaure l'ancien comportement.
