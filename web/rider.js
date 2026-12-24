@@ -431,11 +431,28 @@ function make(THREE,key,boardKey){
     anim.sample=(name,t,loop)=>{local([{c:name,t:t,w:1,loop:!!loop}]);return {q:Float64Array.from(lq),p:Float64Array.from(lp)};};
     anim.restPose=()=>{local([{c:"base",t:0,w:1}]);return {q:Float64Array.from(lq),p:Float64Array.from(lp)};};
     anim.joints=()=>Float64Array.from(Pw);anim.getLift=()=>lift;
+    /* v157 : marche et course procedurales converties en clips squelettiques (editeur d'animations) : on joue le puppet sur un cycle, puis on relit les rotations monde (Rw) / positions (Pw) laissees par rg.apply et on les convertit en rotations locales (inverse exact de fk) */
+    anim.bakePuppet=function(kind,N){
+      const ry=anim.root?anim.root.rotation.y:0,my=mesh.position.y,Q=[],P=[],tr=new Float64Array(9);
+      for(let f=0;f<N;f++){
+        anim.puppet({tau:1,ph:f/N,amp:1,run:kind==="run"?1:0});
+        const q=new Float64Array(nb*4),pp=new Float64Array(nb*3);
+        for(let b=0;b<nb;b++){const pa=par[b],o=b*9;
+          if(pa<0){const r=m2q(Rw,o);q.set(r,b*4);pp[b*3]=Pw[b*3];pp[b*3+1]=Pw[b*3+1];pp[b*3+2]=Pw[b*3+2];continue;}
+          const u=pa*9;   // Rl = Rp^T * Rw
+          for(let i=0;i<3;i++)for(let j=0;j<3;j++)tr[i*3+j]=Rw[u+i]*Rw[o+j]+Rw[u+3+i]*Rw[o+3+j]+Rw[u+6+i]*Rw[o+6+j];
+          q.set(m2q(tr,0),b*4);
+          const dx=Pw[b*3]-Pw[pa*3],dy=Pw[b*3+1]-Pw[pa*3+1],dz=Pw[b*3+2]-Pw[pa*3+2];
+          pp[b*3]=Rw[u]*dx+Rw[u+3]*dy+Rw[u+6]*dz;pp[b*3+1]=Rw[u+1]*dx+Rw[u+4]*dy+Rw[u+7]*dz;pp[b*3+2]=Rw[u+2]*dx+Rw[u+5]*dy+Rw[u+8]*dz;}
+        if(f>0)for(let b=0;b<nb;b++){const a=b*4,c=Q[f-1];if(q[a]*c[a]+q[a+1]*c[a+1]+q[a+2]*c[a+2]+q[a+3]*c[a+3]<0){q[a]=-q[a];q[a+1]=-q[a+1];q[a+2]=-q[a+2];q[a+3]=-q[a+3];}}
+        Q.push(q);P.push(pp);}
+      if(anim.root)anim.root.rotation.y=ry;mesh.position.y=my;rg.on=false;
+      return {q:Q,p:P,frames:N};};
     anim.clipInfo=n=>{const c=clip(n);return c?{f:c.f,bp:c.bp,dur:c.dur}:null;};
   }
   mesh.position.y=topY-0.01;
   pose({});
-  return {setSusp:v=>{susp=v;},root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,puppet:anim?anim.puppet:null,stand:anim?anim.stand:null,wkCycle:anim?anim.wkCycle:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,skel:anim?anim.skel:null,sample:anim?anim.sample:null,restPose:anim?anim.restPose:null,joints:anim?anim.joints:null,clipInfo:anim?anim.clipInfo:null,getLift:anim?anim.getLift:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
+  return {setSusp:v=>{susp=v;},root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,puppet:anim?anim.puppet:null,bakePuppet:anim?anim.bakePuppet:null,stand:anim?anim.stand:null,wkCycle:anim?anim.wkCycle:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,skel:anim?anim.skel:null,sample:anim?anim.sample:null,restPose:anim?anim.restPose:null,joints:anim?anim.joints:null,clipInfo:anim?anim.clipInfo:null,getLift:anim?anim.getLift:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
 }
 /* Normales lissees : l'eclairage du jeu d'origine est interpole entre sommets (Gouraud) alors que la geometrie non indexee donnait une
    normale par face (aspect facette). On moyenne les normales des faces qui partagent un meme sommet d'origine, sauf si l'angle entre

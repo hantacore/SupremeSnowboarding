@@ -6,15 +6,24 @@ import numpy as np
 from PIL import Image
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 T=f"{ROOT}/web/extras/levels_n/n_practice";D=f"{ROOT}/web/extras/levels_n/n_lobby";os.makedirs(D,exist_ok=True)
-N=224;H0=1800.0;RP=58.0           # grille 224 x 224 m, rayon de la place plate
+N=512;H0=1400.0;RP=58.0           # grille 512 x 512 m (v157 : agrandie pour un vrai relief de montagne), rayon de la place plate
 c=N/2;yy,xx=np.mgrid[0:N,0:N];r=np.hypot(xx-c,yy-c)
 rng=np.random.RandomState(7)
 def smooth(a,k):
     for _ in range(k):a=(a+np.roll(a,1,0)+np.roll(a,-1,0)+np.roll(a,1,1)+np.roll(a,-1,1))/5
     return a
 bump=smooth(rng.randn(N,N),40);bump=bump/np.abs(bump).max()
+def fbm(n0,octs,seed):
+    rr=np.random.RandomState(seed);a=np.zeros((N,N));amp=1.0;tot=0
+    for o in range(octs):
+        g=max(3,n0*2**o);z=rr.randn(g,g).astype(np.float32);z=np.asarray(Image.fromarray(z,"F").resize((N,N),Image.BICUBIC))
+        a+=amp*z;tot+=amp;amp*=0.5
+    return a/tot
+rid=1-np.abs(fbm(4,6,11)/2.2);rid=np.clip(rid,0,1)**1.6          # crêtes : chaînes de montagnes
+mas=np.clip(fbm(3,3,5)*0.8+0.5,0.25,1.0)                          # variation de hauteur d'ensemble
 t=np.clip((r-RP)/34,0,1);t=t*t*(3-2*t)
-h=H0+t*(34+14*bump)+(1-t)*0.25*bump
+u=np.clip((r-92)/150,0,1);u=u*u*(3-2*u)                          # montagnes : a partir de ~90 m, hautes pres des bords
+h=H0+t*(34+14*bump)+(1-t)*0.25*bump+u*(70+260*rid)*mas+u*np.clip((r-200)/120,0,1)*90
 h=np.maximum(h,H0)
 Image.fromarray(np.round((h+2048)*16).astype(np.uint16)).save(f"{D}/relief.png")
 z8=np.zeros((N,N),np.uint8)
@@ -36,6 +45,8 @@ put("Bench",c-14,c+6,1.0,0.0);put("Bench",c+16,c+6,1.0,0.0)
 for i in range(64):
     a=rng.uniform(0,2*math.pi);rr=rng.uniform(RP-2,RP+28)
     put(["Tree_Fir_1","Tree_Fir_2","Tree_Fir_Cross"][i%3],c+rr*math.cos(a),c+rr*math.sin(a),rng.uniform(0.9,1.5),rng.uniform(0,6.28))
+for i in range(220):
+    a=rng.uniform(0,2*math.pi);rr=rng.uniform(RP+28,175);put(["Tree_Fir_1","Tree_Fir_2","Tree_Fir_Cross"][i%3],c+rr*math.cos(a),c+rr*math.sin(a),rng.uniform(1.0,1.9),rng.uniform(0,6.28))
 for i in range(9):
     a=rng.uniform(0,2*math.pi);rr=rng.uniform(40,RP);put(["Rock_3","Boulder_1","Rock_1"][i%3],c+rr*math.cos(a),c+rr*math.sin(a),rng.uniform(0.8,1.4),rng.uniform(0,6.28))
 put("Ski_Map",c,c-26,2.2,0.0)   # panneau des pistes (modele Rosa Khutor), deplacable dans l'editeur

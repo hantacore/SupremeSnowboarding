@@ -1,0 +1,32 @@
+{
+ "ptex": {
+  "billboard_wide/direk": {
+   "f": "billboard_wide__direk.jpg",
+   "sha1": "5f35854fb949e723fad5d3e782bfdb53c8118ee5"
+  },
+  "billboard_wide/boru": {
+   "f": "billboard_wide__boru.jpg",
+   "sha1": "92d077a3399c5162b1718f65ff6c66191406a6d0"
+  },
+  "billboard_wide/baglanti": {
+   "f": "billboard_wide__baglanti.jpg",
+   "sha1": "ca6b0f575b5a9d52cec2305deb6f45f1c43edcb6"
+  },
+  "billboard_wide/kasa": {
+   "f": "billboard_wide__kasa.jpg",
+   "sha1": "61f95209143bed1e671b64640597c170949e31f4"
+  },
+  "skimap/rk_infopanel_d": {
+   "f": "skimap__rk_infopanel_d.png",
+   "sha1": "2ba90442aa7e65a31b7ce401ee43f0e6d00ee232"
+  },
+  "billboard_curved/atlas": {
+   "f": "billboard_curved__atlas.jpg",
+   "sha1": "db106b4f6f4dc7c0d8dfc2a299a85d388ed8808e"
+  },
+  "heli/Palette": {
+   "f": "heli__Palette.png",
+   "sha1": "09654000aa6f0887548b98327ad9d7ae9aa42348"
+  }
+ }
+}

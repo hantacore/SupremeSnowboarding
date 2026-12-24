@@ -1,6 +1,6 @@
 # Textures « testdata » : où elles sont utilisées dans les données d'origine
 
-Le dossier `testdata/` du jeu n'était pas dans les archives : 23 textures ont été fournies à part (v149), converties en PNG et rangées (v150) selon leur rôle. Les références ci‑dessous viennent d'un `grep` sur `Data_cleared` (93 fichiers texte citent `testdata/`) et des chaînes de `Supreme_Game.dll`.
+Le dossier `testdata/` du jeu (source uniquement, il n'existe plus dans le depot) n'était pas dans les archives : 23 textures ont été fournies à part (v149), converties en PNG et rangées (v150) selon leur rôle. Les références ci‑dessous viennent d'un `grep` sur `Data_cleared` (93 fichiers texte citent `testdata/`) et des chaînes de `Supreme_Game.dll`.
 
 | Fichier (rangé dans) | Référencé par | Rôle dans le jeu | Réutilisable dans le port |
 |---|---|---|---|

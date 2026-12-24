@@ -122,7 +122,8 @@ body.touch #mini{top:8px}
 (function(){if(!/^https?:/.test(location.protocol))return;try{const x=new XMLHttpRequest();x.open("GET","textures/manifest.json?"+Date.now(),false);x.send();if(x.status!==200)return;
   const M=JSON.parse(x.responseText),r="?r="+Date.now(),SB=window.SB;SB.tex=SB.tex||{};SB.ptex=SB.ptex||{};
   for(const k in M.tex)SB.tex[k]="textures/"+M.tex[k].f+r;for(const k in M.ptex)SB.ptex[k]="textures/"+M.ptex[k].f+r;
-  for(const k in M.boards)if(SB.boards&&SB.boards[k])SB.boards[k].tex="textures/"+M.boards[k].f+r;SB.skyExt={};for(const w in (M.sky||{}))SB.skyExt[w]=["pz","px","nx","nz","py","ny"].map(n=>M.sky[w][n].f?M.sky[w][n].f+r:null);SB.extTex=true;}catch(e){}})();</script>
+  for(const k in M.boards)if(SB.boards&&SB.boards[k])SB.boards[k].tex="textures/"+M.boards[k].f+r;SB.skyExt={};for(const w in (M.sky||{}))SB.skyExt[w]=["pz","px","nx","nz","py","ny"].map(n=>M.sky[w][n].f?M.sky[w][n].f+r:null);SB.extTex=true;}catch(e){}})();
+(function(){if(!/^https?:/.test(location.protocol))return;try{const y=new XMLHttpRequest();y.open("GET","extras/textures/manifest.json?"+Date.now(),false);y.send();if(y.status===200){window.SB.ptex=window.SB.ptex||{};const E=JSON.parse(y.responseText),r="?r="+Date.now();for(const k in E.ptex)window.SB.ptex[k]="extras/textures/"+E.ptex[k].f+r;}}catch(e){}   /* textures des modeles ajoutes (extras/models : cabine, helicoptere, panneaux, plan des pistes) */})();</script>
 <script src="models/override.js"></script>
 <script src="models/sky.js"></script>
 <script src="models/anims.js"></script>
@@ -132,6 +133,7 @@ body.touch #mini{top:8px}
 <script src="extras/lib/levels_n.js"></script>
 <script src="extras/lib/sbvit.js"></script>
 <script src="extras/lib/sblobby.js"></script>
+<script src="extras/lib/sbsnd.js"></script>
 <script src="lib/cameras.js"></script>
 <script src="extras/lib/sbshapes.js"></script>
 <script src="extras/lib/sbio.js"></script>
@@ -190,7 +192,7 @@ let mood="day",groundU=null,groundMat=null;
 /* skybox d'origine (Alpine) : cube.HX + textures par ambiance, chargees a la demande (models/sky_<ambiance>.js) */
 const skyBox={mesh:null,mats:{}};
 const baseId=id=>String(id).replace(/^n_/,"");   /* niveaux convertis : n_<id> -> <id> */
-const skyWorld=()=>Lv&&(/^alpine/.test(baseId(Lv.id))?"alpine":/^village/.test(baseId(Lv.id))?"village":/^forest/.test(baseId(Lv.id))?"forest":null);
+const skyWorld=()=>Lv&&(/^(alpine|lobby)/.test(baseId(Lv.id))?"alpine":/^village/.test(baseId(Lv.id))?"village":/^forest/.test(baseId(Lv.id))?"forest":null);
 function skyAvail(){return !!(SB.skyGeo&&skyWorld());}
 function applySky(k){
   const on=skyAvail();sky.visible=!on;if(skyBox.mesh)skyBox.mesh.visible=false;if(!on)return;
@@ -863,7 +865,7 @@ function respawn(){const i=Math.min(pidx+1,path.length-2);place(path[i][0],path[
 let toastT=0;
 function toast(m,ms=1600){const e=$("msg");e.textContent=m;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),ms);}
 const fmt=t=>Math.floor(t/60)+":"+(t%60).toFixed(1).padStart(4,"0");
-function crash(why,stop){if(S.fall>0)return;S.tumb=0;LOG.push([+S.t.toFixed(1),why,S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),HIT]);HIT=null;S.fall=P.fallWait;S.grounded=true;S.jumped=false;S.rb=false;S.charge=0;S.gH=S.gV=0;if(stop)S.v.set(0,0,0);else S.v.multiplyScalar(0.55);toast(why);sfx("crash");rumble(.9,.6,350);}
+function crash(why,stop){if(S.fall>0)return;if(SB.snd&&SB.snd.ready)SB.snd.crash(why,HIT,S.v.length());S.tumb=0;LOG.push([+S.t.toFixed(1),why,S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),HIT]);HIT=null;S.fall=P.fallWait;S.grounded=true;S.jumped=false;S.rb=false;S.charge=0;S.gH=S.gV=0;if(stop)S.v.set(0,0,0);else S.v.multiplyScalar(0.55);toast(why);sfx("crash");rumble(.9,.6,350);}
 
 /* ================= a pied : on dechausse (planche sous le bras), on marche en vue TPS, on rechausse. Le chrono est en pause. Aucun clip d'origine : poses generees par le rider (R.puppet) ================= */
 const WK={rb:0,req:false,reqT:0,st:0,t:0,tau:0,mix:0,ph:0,amp:0,v:0,cb:0,key:null};   /* st : 0 chausse, 1 dechausse (sequence), 2 a pied, 3 rechausse (sequence) */
@@ -945,7 +947,7 @@ function stepIn(dt){
     let vn=S.v.dot(n);if(vn<0&&!RG)S.v.addScaledVector(n,-vn);   /* PHYS : la vitesse normale est retiree par le contact a 4 points, plus ici */
     {const mt=matAt(S.p.x,S.p.z);S.pwd+=(mt.pw-S.pwd)*Math.min(1,dt*4);S.pdp=clamp((S.pwd-0.35)/0.45,0,1);S.icd+=(mt.ice-S.icd)*Math.min(1,dt*4);S.urd+=(mt.ur-S.urd)*Math.min(1,dt*4);S.frm+=(mt.fr-S.frm)*Math.min(1,dt*4);
     if(RG){const wr=clamp(mt.rk,0,1),wi=clamp(mt.ice,0,1-wr),wp=clamp(mt.pw,0,1-wr-wi),wa=clamp(mt.ua,0,1-wr-wi-wp),wc=clamp(mt.uc,0,1-wr-wi-wp-wa),ws=1-wr-wi-wp-wa-wc;   /* facteurs d'origine (MATERIAL_CONFIGS) melanges par poids, sans lissage : friction / fluide */
-      S.mF=ws*PM.neige[0]+wp*PM.poudreuse[0]+wi*PM.glace[0]+wr*PM.roche[0]+wa*PM.asphalte[0]+wc*PM.beton[0];S.mFl=ws*PM.neige[1]+wp*PM.poudreuse[1]+wi*PM.glace[1]+wr*PM.roche[1]+wa*PM.asphalte[1]+wc*PM.beton[1];S.mD=ws*PM.neige[2]+wp*PM.poudreuse[2]+wi*PM.glace[2]+wr*PM.roche[2]+wa*PM.asphalte[2]+wc*PM.beton[2];const q=frAt(S.p.x,S.p.z);S.mPf=wr;if(q){S.mF=q[0];S.mFl=q[1];S.mD=q[2];S.mPf=q[3];}
+      S.mw=[ws,wp,wi,wr,wa,wc];S.mF=ws*PM.neige[0]+wp*PM.poudreuse[0]+wi*PM.glace[0]+wr*PM.roche[0]+wa*PM.asphalte[0]+wc*PM.beton[0];S.mFl=ws*PM.neige[1]+wp*PM.poudreuse[1]+wi*PM.glace[1]+wr*PM.roche[1]+wa*PM.asphalte[1]+wc*PM.beton[1];S.mD=ws*PM.neige[2]+wp*PM.poudreuse[2]+wi*PM.glace[2]+wr*PM.roche[2]+wa*PM.asphalte[2]+wc*PM.beton[2];const q=frAt(S.p.x,S.p.z);S.mPf=wr;if(q){S.mF=q[0];S.mFl=q[1];S.mD=q[2];S.mPf=q[3];}
       if(S.fall<=0&&S.mPf>0.8&&S.v.length()>PX.rocheVitesse){HIT=[S.p.x|0,S.p.z|0,0,'roche'];crash("Roche !");return;}};}   /* FUN_10098360 : au sol, poids de player_fall (melange des 2 materiaux) > 0,8 et vitesse > rock_fall_speed_limit (8 m/s) => chute */   // poudreuse : friction x3 (Powder00) ; glace : friction x0,3
     S.pushCd=Math.max(0,(S.pushCd||0)-dt);
     {// poussee a l'arret : "haut" = coups de baton / de jambe successifs (un coup par cycle de l'animation start_push), plus forts dans le sens de la pente (jusqu'a 50 km/h), nuls en montee
@@ -972,7 +974,7 @@ function stepIn(dt){
     if(jumpKey){S.charge=Math.min(P.jumpLoad,S.charge+dt);   // jauges : force (temps), rotation horizontale (gauche/droite), rotation verticale (haut/bas)
       if(Math.abs(S.steer)>0.3){S.gH=clamp(S.gH+S.steer*dt/0.6,-Math.abs(S.steer),Math.abs(S.steer));S.nH=0;}else if((S.nH+=dt)>0.3)S.gH=0;if(Math.abs(fy)>0.3){S.gV=clamp(S.gV+fy*dt/0.6,-Math.abs(fy),Math.abs(fy));S.nV=0;}else if((S.nV+=dt)>0.3)S.gV=0;}   // joystick relache plus de 0,3 s : la charge de rotation correspondante repart de zero (delai de grace pour preparer le grab)
     else if(S.charge>0){const gf=S.charge/P.jumpLoad,j=(P.jumpImp/P.mass)*(S.charge<PJ.tapDuree?PJ.tapForce:P.jumpInit+(1-P.jumpInit)*gf);   /* DLL (FUN_10095f40, etat 3 -> 4) : relache en moins de 0,08 s = saut tap, force fixe 0,7 */S.v.addScaledVector(n,j);S.p.y+=P.jumpUp;S.grounded=false;S.charge=0;S.spin=0;S.flip=0;S.flipV=0;S.grab=0;S.grabT=0;S.trk=null;S.gl=[];S.curG=null;S.curGT=0;S.airRf=(S.goofy!==S.sw)?0:1;S.cH=0;S.cV=0;   // pied avant fige a l'impulsion : le mapping des grabs ne change plus pendant les rotations
-      S.wYaw=S.gH*PJ.vrille*(PJ.chargeMini+(1-PJ.chargeMini)*gf);S.wFlip=S.gV*PJ.salto*(PJ.chargeMini+(1-PJ.chargeMini)*gf);S.lF=gf;S.lH=S.gH;S.lV=S.gV;S.jumped=true;S.rb=true;S.U0.copy(n);S.X0.copy(lat);S.Qa.setFromRotationMatrix(_rm.makeBasis(lat,n,hd));S.gH=0;S.gV=0;S.nH=S.nV=0;sfx("jump");takeoffSpray(0.5+0.5*gf);}   // impulsion de rotation appliquee au decollage ; ne s'arrete pas en vol (frottement faible)
+      S.wYaw=S.gH*PJ.vrille*(PJ.chargeMini+(1-PJ.chargeMini)*gf);S.wFlip=S.gV*PJ.salto*(PJ.chargeMini+(1-PJ.chargeMini)*gf);S.lF=gf;S.lH=S.gH;S.lV=S.gV;S.jumped=true;S.rb=true;S.U0.copy(n);S.X0.copy(lat);S.Qa.setFromRotationMatrix(_rm.makeBasis(lat,n,hd));S.gH=0;S.gV=0;S.nH=S.nV=0;sfx("jump");if(SB.snd)SB.snd.jump(S.mw,gf);takeoffSpray(0.5+0.5*gf);}   // impulsion de rotation appliquee au decollage ; ne s'arrete pas en vol (frottement faible)
     else{S.gH=0;S.gV=0;S.nH=S.nV=0;}
     S.tuck+=(((tuck&&sp>5&&S.dwn<0.3)?1:0)-S.tuck)*Math.min(1,dt*8);
     {// particules : (1) quelques flocons qui retombent vite derriere la planche, uniquement dans la poudreuse ; (2) gerbes projetees cote exterieur du virage (opposé a la direction du virage) par la friction du carre
@@ -1044,7 +1046,7 @@ function stepIn(dt){
       {const TP=Math.PI*2,r=Math.abs(S.flip)%TP,fe=S.rb?Math.acos(clamp(S.tiltUp.dot(n),-1,1)):Math.min(r,TP-r);if(Math.abs(S.flip)>1.2&&fe>PX.saltoRate){S.p.y=g2;crash("Salto rate !");S.flip=0;return;}}
       const deg=Math.abs(S.spin)*57.3,tn=S.jumped?trickName(S.spin,S.flip,S.gl):null;   // pas de figure ni de grab si le saut n'etait pas voulu (decollage a la vitesse)
       if(tn){S.score+=tn.pts;S.lastFigure=tn.name;toast(tn.name+"  +"+tn.pts,2200);}
-      if(-vn>5){sfx("land");rumble(.3,.5,120);}
+      if(-vn>5){sfx("land");if(SB.snd)SB.snd.land(-vn,S.mw);rumble(.3,.5,120);}
     }
     if(RG){S.air=0;S.p.addScaledVector(n,CPUSH*0.8);S.v.addScaledVector(n,CPUSH*0.8/dt);}else{S.p.y=g2;if(vn<0)S.v.addScaledVector(n,-vn);}S.grounded=true;S.gl=[];S.curG=null;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.grab=0;S.trk=null;S.lastTrk=null;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;
     if(wasAir&&Math.hypot(S.v.x,S.v.z)>3){const vy=Math.atan2(S.v.x,S.v.z),e=Math.atan2(Math.sin(vy-S.yaw),Math.cos(vy-S.yaw));
@@ -1068,6 +1070,7 @@ function stepIn(dt){
       const ny=RG&&o.cls!=="Fence"?(o.ny||0):0,ch=Math.sqrt(1-ny*ny);   // face inclinee (rocher) : la normale de contact a une composante verticale, le choc est amorti et le surfeur monte la face
       const vn3=vin*ch-S.v.y*ny;if(RG&&ny<PX.rampeNy&&vn3>PX.chocTitubeVn&&vn3<=PX.chocChuteVn&&S.fall<=0&&!S.tumb&&(S.tumbCd||0)<=0){S.tumb=1;S.tumbT=0;S.tumbCd=2;S.tumbDir=Math.abs(nx*Math.cos(S.yaw)-nz*Math.sin(S.yaw))<Math.abs(nx*Math.sin(S.yaw)+nz*Math.cos(S.yaw))?((nx*Math.sin(S.yaw)+nz*Math.cos(S.yaw))>0?1:0):((nx*Math.cos(S.yaw)-nz*Math.sin(S.yaw))>0?2:3);}   /* DLL (FUN_10096f60) : impulsion = 1,1 x (vitesse normale + 0,5) x 60 ; entre tumble_impulse_limit (200) et fall_impulse_limit (700) : le surfeur titube (clip tumble_*), au-dela : chute */
       if(RG?(ny<PX.rampeNy&&vn3>PX.chocChuteVn):(S.grounded&&sp>PX.collisionVitesse&&vin*ch>PX.collisionPart*sp&&ny<PX.rampeNy)){HIT=[o.x|0,o.z|0,+o.r.toFixed(1),o.cls||'?'];crash("Collision !",true);return;}
+      if(SB.snd&&SB.snd.ready&&vin>0)SB.snd.hit(o.cls,vin);
       if(BX){S.p.x+=nx*pen;S.p.z+=nz*pen;}else{S.p.x=o.x+nx*R;S.p.z=o.z+nz*R;}
       if(ny>PX.rampeMini&&vin>0.5){const N3x=nx*ch,N3z=nz*ch,vn3=-(S.v.x*N3x+S.v.y*ny+S.v.z*N3z);   // collision legere : la vitesse est reflechie sur la normale 3D, sans rebond (comme le solveur de contact de la DLL) : ca decolle
         if(vn3>0){S.v.x+=N3x*vn3;S.v.y+=ny*vn3*0.7;S.v.z+=N3z*vn3;if(S.v.y>1)S.grounded=false;}}
@@ -1129,7 +1132,7 @@ function raceLogic(){ // une fois par image : progression, checkpoints, arrivee
   if(!S.done&&S.running&&finishCrossed()){
     S.done=true;ghostSave();const ts=rivals.map(r=>r.T),rank=1+ts.filter(t=>t<S.t).length,best=getBest();
     let extra="";if(!best||S.t<best){setBest(S.t);extra="\nNouveau record !";}
-    S.rank=rank;sfx("finish");toast("Arrivee ! "+fmt(S.t)+(rivals.length?"\nPlace "+rank+"/"+(rivals.length+1):"")+extra+"\nR pour rejouer - U pour dechausser - bouton : retour au lobby",7000);
+    S.rank=rank;sfx("finish");if(SB.snd)SB.snd.finish(rank,rivals.length);toast("Arrivee ! "+fmt(S.t)+(rivals.length?"\nPlace "+rank+"/"+(rivals.length+1):"")+extra+"\nR pour rejouer - U pour dechausser - bouton : retour au lobby",7000);
   }
 }
 function updateRivals(dt){
@@ -1153,7 +1156,7 @@ let R=null,charIdx=0,boardIdx=0;SB.BOARDS=BOARDS;
 try{charIdx=Math.max(0,SB.RIDERS.indexOf(localStorage.getItem("sb_char")));boardIdx=Math.max(0,BOARDS.indexOf(localStorage.getItem("sb_board")));}catch(e){}
 function setRider(){
   if(R){rider.remove(R.root);R.dispose();}
-  if(PH.choisir)PH.choisir(SB.RIDERS[charIdx]);R=SB.makeRider(THREE,SB.RIDERS[charIdx],BOARDS[boardIdx]);R.root.rotation.y=-Math.PI/2;rider.add(R.root);if(typeof animReset==='function')animReset();const lb=!!(Lv&&Lv.lobby);WK.st=lb?2:0;WK.t=0;WK.mix=lb?1:0;WK.amp=0;WK.v=0;WK.tau=lb?1:0;if(lb)S.walked=true;wkUi();   /* v150 : dans le lobby on reste a pied meme si on change de personnage / planche */
+  if(PH.choisir)PH.choisir(SB.RIDERS[charIdx]);R=SB.makeRider(THREE,SB.RIDERS[charIdx],BOARDS[boardIdx]);if(SB.snd)SB.snd.setChar(SB.RIDERS[charIdx]);R.root.rotation.y=-Math.PI/2;rider.add(R.root);if(typeof animReset==='function')animReset();const lb=!!(Lv&&Lv.lobby);WK.st=lb?2:0;WK.t=0;WK.mix=lb?1:0;WK.amp=0;WK.v=0;WK.tau=lb?1:0;if(lb)S.walked=true;wkUi();   /* v150 : dans le lobby on reste a pied meme si on change de personnage / planche */
   if(!SHOW)try{localStorage.setItem("sb_char",SB.RIDERS[charIdx]);localStorage.setItem("sb_board",BOARDS[boardIdx]);}catch(e){}
   $("who").textContent=SB.riderName(SB.RIDERS[charIdx])+" - "+SB.boards[BOARDS[boardIdx]].name;
 }
@@ -1508,7 +1511,7 @@ function audioInit(){
   try{
     const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=new AC();AU.ctx=ctx;
     const noise=brown=>{const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;if(brown){l=(l+0.02*w)/1.02;d[i]=l*3.5;}else d[i]=w*0.5;}return b;};
-    AU.nb=noise(false);
+    AU.nb=noise(false);if(SB.snd)SB.snd.init(ctx);
     const w=ctx.createBufferSource();w.buffer=noise(true);w.loop=true;AU.wf=ctx.createBiquadFilter();AU.wf.type="lowpass";AU.wg=ctx.createGain();AU.wg.gain.value=0;w.connect(AU.wf);AU.wf.connect(AU.wg);AU.wg.connect(ctx.destination);w.start();
     const c=ctx.createBufferSource();c.buffer=AU.nb;c.loop=true;AU.cf=ctx.createBiquadFilter();AU.cf.type="bandpass";AU.cf.Q.value=0.8;AU.cg=ctx.createGain();AU.cg.gain.value=0;c.connect(AU.cf);AU.cf.connect(AU.cg);AU.cg.connect(ctx.destination);c.start();
     ctx.resume&&ctx.resume();
@@ -1516,6 +1519,7 @@ function audioInit(){
 }
 function audioUpdate(){
   if(!AU.ctx)return;const t=AU.ctx.currentTime,sp=S.v.length();
+  if(SB.snd&&SB.snd.ready&&SB.snd.loops){AU.wg.gain.value=0;AU.cg.gain.value=0;SB.snd.on=AU.on;SB.snd.update(0.016,{sp:sp,grounded:S.grounded,fall:S.fall,skid:S.skid||0,steer:S.steer||0,mw:S.mw,walking:WK.st===2||WK.st===1,wph:WK.ph,wamp:WK.amp});return;}   /* v157 : sons d'origine (extras/lib/sbsnd.js) ; la synthese ci-dessous ne sert que tant que les sons ne sont pas charges */
   const wg=AU.on?Math.pow(clamp(sp/45,0,1),1.3)*0.35:0,cg=AU.on&&S.grounded&&S.fall<=0?clamp(sp/25,0,1)*(0.03+0.12*S.skid):0;
   AU.wg.gain.setTargetAtTime(wg,t,0.08);AU.wf.frequency.setTargetAtTime(250+sp*45,t,0.1);AU.cg.gain.setTargetAtTime(cg,t,0.05);AU.cf.frequency.setTargetAtTime(900+sp*40,t,0.1);
 }
@@ -1528,6 +1532,7 @@ function beep(freq,when,dur,vol){
   g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+dur+0.05);
 }
 function sfx(k){
+  if(SB.snd&&SB.snd.ready){if(k==="cp")SB.snd.cp();return;}   /* sons d'origine : land / jump / crash / finish sont appeles directement avec leurs parametres */
   if(k==="land")burst("lowpass",500,0.6,0.28);else if(k==="crash"){burst("lowpass",220,1.0,0.6);burst("bandpass",1200,0.3,0.25);}
   else if(k==="jump")burst("bandpass",1500,0.25,0.22);else if(k==="cp"){beep(880,0,0.12,0.25);beep(1320,0.12,0.18,0.25);}
   else if(k==="finish"){[523,659,784,1046].forEach((f,i)=>beep(f,i*0.13,0.25,0.3));}

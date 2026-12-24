@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v158 (24/12/2026)
+- Sons : les sons d'origine (snd.zip) sont intégrés (web/extras/snd/ : core.js + une banque de voix par personnage, chargée à la demande) : glisse/carre par matière (neige, poudreuse, glace), vent, saut, réception, chocs d'objets, chutes, checkpoints, arrivée, voix des riders, pas dans la neige. Moteur : web/extras/lib/sbsnd.js. Les sons synthétiques restent en repli. Annonceur de figures non branché.
+- Lobby : heightmap 512x512 avec relief de montagne (jusqu'à ~400 m), arbres sur les contreforts, skyboxes Alpine.
+- Éditeur d'animations : marche et course disponibles (procédurales, converties en clips ; « Éditer une copie » pour les modifier).
+- Textures des nouveaux modèles exportées dans web/extras/textures/ (+ manifest.json, prioritaire en http) ; répertoire web/textures/testdata supprimé.
+
 ## v157 (24/12/2026)
 - Editeur, clotures : le clic ne posait aucun point quand la camera regardait la pente a angle rasant (le rayon ne rencontrait jamais le terrain) ; un point de repli est maintenant pris a 80 m le long du rayon. Nouveau bouton « + Ajouter des points » pour reprendre une cloture deja terminee. Un curseur reste verrouille (pointer lock) apres certains clics : il est libere au clic suivant.
 - Editeur, sol : trois nouveaux materiaux de peinture, Asphalte, Beton 00 et Beton 01 (touches 8 et 9 pour les deux premiers), stockes dans la carte « urbain » (sol_urbain.png a l'export) ; la physique les lit comme les routes d'origine. Les niveaux sans carte urbaine sont reconstruits a la premiere peinture.

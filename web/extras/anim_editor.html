@@ -84,6 +84,8 @@ const $=id=>document.getElementById(id),TH=THREE,SB=window.SB,FPS=25,LS="sb_anim
 /* ---------- etat ---------- */
 let R=null,sk=null,nb=0,charKey=null,vbList=[];
 const CUS={};   // nom -> {name,set,frames,loop,ease,keys:[{f,q:Float64Array,p:Float64Array}]}
+const PROC={marche:{kind:"walk",n:32,c:null},course:{kind:"run",n:24,c:null}};   /* marche / course procedurales du jeu, converties en clips (lecture seule, copiables) */
+function procBake(n){const d=PROC[n];if(!d.c||d.cs!==charKey){d.c=R.bakePuppet(d.kind,d.n);d.cs=charKey;}return d.c;}
 let cur=null;     // {kind:"orig",name} | {kind:"cus",name}
 let frame=0,playing=false,selBone=1,speed=1;
 function save(){try{const o={};for(const n in CUS){const c=CUS[n];o[n]={name:n,set:c.set,frames:c.frames,loop:c.loop,ease:c.ease,keys:c.keys.map(k=>({f:k.f,q:Array.from(k.q),p:Array.from(k.p)}))};}localStorage.setItem(LS,JSON.stringify(o));}catch(e){}}
@@ -140,9 +142,10 @@ function evalCus(c,fr){
 function curPose(){
   if(!cur)return R.restPose();
   if(cur.kind==="orig")return R.sample(cur.name,frame/FPS,true);
+  if(cur.kind==="proc"){const c=procBake(cur.name),f=Math.max(0,Math.min(c.frames-1,Math.floor(frame)));return {q:Float64Array.from(c.q[f]),p:Float64Array.from(c.p[f])};}
   return evalCus(CUS[cur.name],frame);}
 function origFrames(){const i=R.clipInfo(cur.name);return i?i.f:1;}
-function nFrames(){return !cur?1:cur.kind==="orig"?origFrames():CUS[cur.name].frames;}
+function nFrames(){return !cur?1:cur.kind==="orig"?origFrames():cur.kind==="proc"?PROC[cur.name].n:CUS[cur.name].frames;}
 /* ---------- affichage de la pose ---------- */
 let pose=null;
 function refreshPose(){
@@ -193,20 +196,22 @@ function clipList(){const A=SB.anims[sk.set],u=new Set(unmappedList());return Ob
 function fillClips(){const s=$("clip"),old=cur?cur.kind+":"+cur.name:"";s.innerHTML="";
   const g1=document.createElement("optgroup");g1.label="Animations personnalisées";Object.keys(CUS).forEach(n=>{const o=document.createElement("option");o.value="cus:"+n;o.textContent=n;g1.appendChild(o);});if(g1.children.length)s.appendChild(g1);
   const g2=document.createElement("optgroup");g2.label="Animations d'origine ("+clipList().length+")";clipList().forEach(n=>{const o=document.createElement("option");o.value="orig:"+n;o.textContent=n;g2.appendChild(o);});s.appendChild(g2);
+  const g4=document.createElement("optgroup");g4.label="Animations du jeu (marche, course : procédurales)";Object.keys(PROC).forEach(n=>{const o=document.createElement("option");o.value="proc:"+n;o.textContent=n;g4.appendChild(o);});s.appendChild(g4);
   const g3=document.createElement("optgroup");g3.label="Animations d'origine non mappées ("+unmappedList().length+")";unmappedList().slice().sort().forEach(n=>{const o=document.createElement("option");o.value="orig:"+n;o.textContent=n;g3.appendChild(o);});if(g3.children.length)s.appendChild(g3);
   const t=old||("orig:"+(clipList().includes("stance_simple")?"stance_simple":clipList()[0]));s.value=t;if(s.value!==t)s.selectedIndex=0;pick(s.value);}
 function pick(v){const i=v.indexOf(":");cur={kind:v.slice(0,i),name:v.slice(i+1)};frame=0;pause();
   const c=cur.kind==="cus"?CUS[cur.name]:null;$("cust").style.display=c?"":"none";
   if(c){$("name").value=c.name;$("frames").value=c.frames;$("loop").checked=c.loop;$("ease").value=c.ease;}
   refreshClipInfo();refreshPose();}
-function refreshClipInfo(){if(!cur||!R)return;const n=nFrames();$("info").textContent=(cur.kind==="orig"?"Animation d'origine (lecture seule) : ":"Animation personnalisée : ")+n+" images · "+(n/FPS).toFixed(2).replace(".",",")+" s · "+FPS+" i/s"+(cur.kind==="cus"?" · "+CUS[cur.name].keys.length+" clés":"");}
+function refreshClipInfo(){if(!cur||!R)return;const n=nFrames();$("info").textContent=(cur.kind==="orig"?"Animation d'origine (lecture seule) : ":cur.kind==="proc"?"Animation procédurale du jeu, convertie en clip (lecture seule : « Éditer une copie ») : ":"Animation personnalisée : ")+n+" images · "+(n/FPS).toFixed(2).replace(".",",")+" s · "+FPS+" i/s"+(cur.kind==="cus"?" · "+CUS[cur.name].keys.length+" clés":"");}
 $("clip").onchange=e=>pick(e.target.value);
 $("char").onchange=e=>{loadRider(e.target.value);fillClips();};
 function uniqueName(b){let n=b,i=2;while(CUS[n])n=b+"_"+i++;return n;}
 $("bEdit").onclick=()=>{if(!cur)return;let N,keys=[];const step=Math.max(1,+$("step").value||3);
   if(cur.kind==="cus"){toast("Cette animation est déjà modifiable");return;}
-  N=origFrames();for(let f=0;f<N;f+=step){const p=R.sample(cur.name,f/FPS,false);keys.push({f,q:p.q,p:p.p});}
-  if(keys[keys.length-1].f!==N-1&&N>1){const p=R.sample(cur.name,(N-1)/FPS,false);keys.push({f:N-1,q:p.q,p:p.p});}
+  if(cur.kind==="proc"){const c=procBake(cur.name);N=c.frames;for(let f=0;f<N;f+=step)keys.push({f,q:Float64Array.from(c.q[f]),p:Float64Array.from(c.p[f])});if(keys[keys.length-1].f!==N-1)keys.push({f:N-1,q:Float64Array.from(c.q[N-1]),p:Float64Array.from(c.p[N-1])});}
+  else{N=origFrames();for(let f=0;f<N;f+=step){const p=R.sample(cur.name,f/FPS,false);keys.push({f,q:p.q,p:p.p});}
+  if(keys[keys.length-1].f!==N-1&&N>1){const p=R.sample(cur.name,(N-1)/FPS,false);keys.push({f:N-1,q:p.q,p:p.p});}}
   const name=uniqueName(cur.name+"_copie");CUS[name]={name,set:sk.set,frames:N,loop:true,ease:"lin",keys};save();fillClips();$("clip").value="cus:"+name;pick("cus:"+name);};
 $("bNew").onclick=()=>{const r=R.restPose(),name=uniqueName("animation");CUS[name]={name,set:sk.set,frames:26,loop:true,ease:"lin",keys:[{f:0,q:Float64Array.from(r.q),p:Float64Array.from(r.p)}]};save();fillClips();$("clip").value="cus:"+name;pick("cus:"+name);};
 $("bDel").onclick=()=>{if(!cur||cur.kind!=="cus"||!confirm("Supprimer « "+cur.name+" » ?"))return;delete CUS[cur.name];cur=null;save();fillClips();};
