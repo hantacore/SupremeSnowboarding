@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v171 (2026-12-24)
+
+- **Lobby : liste des niveaux extra** sur l'ecran vertical isole a gauche du panneau des pistes, meme format que la carte principale (pictogramme, nom, record) : Test 1/2, Entrainement, Special, et les niveaux convertis n_*. 7 lignes visibles, defilement automatique, indicateur « 1-7 / 20 ». Selection a la souris (clic), au clavier ou a la manette (fleche gauche depuis la colonne Alpine, droite pour revenir), puis meme ecran de choix du mode. La camera cadre les deux ecrans. Le rectangle de l'ecran est ajoute a `tools/build_skimap.py` (`panel.left`).
+
 ## v170 (2026-12-24)
 
 - **Switch (correction 2)** : le mot-cle est decide a l'impulsion du saut : sauter en roulant avec le pied avant different du pied de depart suffit (la reception n'y change rien).

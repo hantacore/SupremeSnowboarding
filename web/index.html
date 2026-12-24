@@ -2044,7 +2044,7 @@ if(SHOW){AU.on=false;addEventListener("message",e=>{const d=e.data;if(d&&d.sb===
 const boot=()=>{if(SB.texApply)SB.texApply();
 let start=SHOW?"alpine_easy":"n_lobby";{const q=(location.search.match(/[?&]lv=([\w]+)/)||[])[1];if(q&&LIST.some(l=>l[0]===q))start=q;}   /* le jeu demarre dans le lobby ; ?lv=<id> pour ouvrir directement un niveau (developpement) */
 loadLevel(start);
-try{SB.lobby.init({THREE,renderer,camera,S,INP,rider,height,toast,load:id=>{audioInit();loadLevel(id);}});}catch(e){console.error("lobby",e);}
+try{SB.lobby.init({THREE,renderer,camera,S,INP,rider,height,toast,list:()=>LIST,load:id=>{audioInit();loadLevel(id);}});}catch(e){console.error("lobby",e);}
   $("bmap").onclick=()=>{loadLevel("n_lobby");$("bmap").blur();};
   $("blobby").onclick=()=>{loadLevel("n_lobby");};
   const go=()=>{if(!Lv||Lv.id!==start)loadLevel(start);else reset();};if(SB.home&&!SHOW&&!/[?&]nohome=1/.test(location.search)&&!window.__noHome)SB.home.open((c,b,s)=>{charIdx=Math.max(0,SB.RIDERS.indexOf(c));boardIdx=Math.max(0,BOARDS.indexOf(b));setRider();go();});else go();

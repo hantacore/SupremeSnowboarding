@@ -41,6 +41,9 @@ sel2=[k for k in range(len(tris)) if True]
 # panneau du haut (ecran du replay) : meme x, au-dessus du panneau des pistes
 top=[k for k in range(len(tris)) if abs(N[k].mean(0)[2])>0.9 and P[k][:,0].min()>-0.4 and P[k][:,0].max()<1.7 and P[k][:,1].min()>panel["c"][1]+panel["h"]/2+0.05 and P[k][:,1].max()<panel["c"][1]+panel["h"]/2+3.0]
 if top:panel["top"]=rect(top)
+# ecran vertical isole a gauche du panneau (liste des niveaux extra, v171)
+left=[k for k in range(len(tris)) if abs(N[k].mean(0)[2])>0.9 and P[k][:,0].max()<-0.8 and abs(P[k][:,2].mean())<0.01 and P[k][:,1].min()>panel["c"][1]-panel["h"]/2-0.05 and P[k][:,1].max()<panel["c"][1]+panel["h"]/2+0.05]
+if left:panel["left"]=rect(left)
 print("panneau",panel)
 ctr=np.array(panel["c"])
 # vertices uniques

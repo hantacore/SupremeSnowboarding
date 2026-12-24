@@ -183,5 +183,6 @@ SB.i18n.add("en",{
 "temps ecoule":"time is up","chute":"fall","arrivee":"finish","Nouveau record !":"New record!","Record :":"Record:","R : rejouer - bouton : retour au lobby":"R: replay - button: back to the lobby",
 "Haut / bas : choisir le mode   -   Saut / Entree / clic : partir   -   Echap : retour aux pistes":"Up / down: pick the mode   -   Jump / Enter / click: start   -   Esc: back to the tracks",
 "Fleches / stick : choisir   -   Saut / Entree / clic : continuer   -   Echap : retour":"Arrows / stick: choose   -   Jump / Enter / click: continue   -   Esc: back",
-"Competition : ":"Competition: ","Freestyle : ":"Freestyle: ","Temps : ":"Time: ","Arrivee ! ":"Finish! "
+"Competition : ":"Competition: ","Freestyle : ":"Freestyle: ","Temps : ":"Time: ","Arrivee ! ":"Finish! ",
+"NIVEAUX EXTRA":"EXTRA LEVELS"
 });
