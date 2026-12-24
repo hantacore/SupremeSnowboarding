@@ -30,7 +30,7 @@ function ui(){
   const b=document.createElement("div");b.id="edb";document.body.appendChild(b);
   panel.addEventListener("pointerdown",e=>e.stopPropagation());panel.addEventListener("wheel",e=>e.stopPropagation());
   panel.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t)act(t.dataset.a,t,e);});
-  panel.addEventListener("change",e=>sndChange(e.target));panel.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.sa&&e.target.type==="range")sndChange(e.target,true);});
+  panel.addEventListener("change",e=>{sndChange(e.target);if(e.target.id==="edfl")TB.cut=+e.target.value||0;});panel.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.sa&&e.target.type==="range")sndChange(e.target,true);});
   panel.addEventListener("input",e=>{const t=e.target;if(t.id==="edsz"){TB.size=+t.value;$("edszv").textContent=Math.round(TB.size)+" m";}else if(t.id==="edde"){DN.val=+t.value;$("eddv").textContent=DN.val+" %";}else if(t.id==="edw"){TR.width=+t.value;$("edwv").textContent=TR.width+" m";}else if(t.id==="edlsp"){$("edlspv").textContent=t.value+" m";}else if(t.id==="edlsd"){$("edlsdv").textContent=t.value+" m/s";}else if(t.id==="edlgp"){$("edlgpv").textContent=t.value+" m";}else if(t.id==="edfo"){TB[mode==="ter"?"force":"mforce"]=+t.value;$("edfov").textContent=(+t.value).toFixed(1);}});
   panel.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.sh){SH[t.dataset.sh]=+t.value;const v=$(t.id+"v");if(v)v.textContent=t.value+" m";}else if(t.id==="edch"){CM.hgt=+t.value;$("edchv").textContent=t.value+" m";}else if(t.id==="edcf"){CM.fov=+t.value;$("edcfv").textContent=t.value+"°";}});
   panel.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.fn){const v=$(t.id+"v");if(v)v.textContent=(+t.value).toFixed(2);}});
@@ -80,9 +80,9 @@ function render(){
     <div class="row"><label style="cursor:pointer"><input type="checkbox" id="edpw" ${showPw?"checked":""}> Voir la poudreuse (éditeur seulement)</label></div>
     <div class="k">Même pinceau rond estompé que le relief. Clic gauche maintenu : peindre ; touches 1 à 9 : choisir le matériau. « Auto » rend le sol à la règle automatique (selon la pente). Les matériaux agissent aussi sur le jeu (adhérence, glace, poudreuse).</div>`;
   } else if(mode==="ter"){
-    h+=`<h4>Pinceau de relief</h4><div class="row tabs"><button data-a="t_up" class="${TB.tool==="up"?"on":""}" title="touche +">▲ Lever</button><button data-a="t_dn" class="${TB.tool==="dn"?"on":""}" title="touche −">▼ Baisser</button><button data-a="t_sm" class="${TB.tool==="sm"?"on":""}" title="touche L">≈ Lisser</button></div>
+    h+=`<h4>Pinceau de relief</h4><div class="row tabs"><button data-a="t_up" class="${TB.tool==="up"?"on":""}" title="touche +">▲ Lever</button><button data-a="t_dn" class="${TB.tool==="dn"?"on":""}" title="touche −">▼ Baisser</button><button data-a="t_sm" class="${TB.tool==="sm"?"on":""}" title="touche L">≈ Lisser</button><button data-a="t_fl" class="${TB.tool==="fl"?"on":""}" title="touche F : aplatit tout ce qui dépasse l'altitude choisie">▬ Aplatir</button></div>
     <div>Taille <span class="v" id="edszv">${Math.round(TB.size)} m</span></div><input type="range" id="edsz" min="2" max="120" step="1" value="${TB.size}">
-    <div>Force <span class="v" id="edfov">${(+TB.force).toFixed(1)}</span></div><input type="range" id="edfo" min="0.2" max="20" step="0.1" value="${TB.force}">
+    <div>Force <span class="v" id="edfov">${(+TB.force).toFixed(1)}</span></div><input type="range" id="edfo" min="0.2" max="20" step="0.1" value="${TB.force}">${TB.tool==="fl"?`<div class="k">Aplatir à partir de l'altitude (m)</div><div class="row"><input type="number" id="edfl" step="1" value="${Math.round(TB.cut==null?0:TB.cut)}" style="width:90px"><button data-a="fl_pick" title="prend l'altitude du terrain sous le dernier point survolé">Prendre sous le curseur</button></div><div class="k">Tout ce qui dépasse cette altitude est abaissé jusqu'à elle (bords estompés, force = vitesse).</div>`:""}
     <div class="k">Pinceau rond, bords estompés. Clic gauche maintenu : peindre. + / − : lever / baisser, L : lisser. Molette : taille (Maj : force). Ctrl+Z annule le dernier trait.</div>`;
   } else {
   h+=`<h4>Sélection</h4>`;
@@ -449,10 +449,11 @@ function sndHtml(){const L=A.L,am=L.ambiance||[],names=(SB.snd&&SB.snd.ambList)|
   let h=`<h4>Sons d'ambiance</h4><div class="k">Joués pendant le niveau (le son du jeu doit être actif). Fréquence : 0 = en boucle continue ; sinon intervalle moyen en secondes entre deux lectures (tirage aléatoire ±50 %). Enregistré dans le niveau (level.json, champ « ambiance »).</div>`;
   am.forEach((e,i)=>{h+=`<div class="row" style="border-top:1px solid #fff2;padding-top:5px"><select data-sa="${i}:s" style="flex:1">${names.map(n=>`<option value="${n}"${e.s===n?" selected":""}>${n}</option>`).join("")}</select><button data-a="sa_del${i}" title="Supprimer">✕</button></div>
     <div class="k">Volume <span class="v" id="sav${i}">${Math.round((e.v==null?0.5:e.v)*100)} %</span></div><input type="range" min="0" max="1" step="0.05" value="${e.v==null?0.5:e.v}" data-sa="${i}:v" id="sav_r${i}">
-    <div class="k">Fréquence (s, 0 = boucle) <input type="number" min="0" max="900" step="5" value="${e.f||0}" data-sa="${i}:f" style="width:70px;float:right"></div>`;});
-  h+=`<div class="row"><button data-a="sa_add">+ Ajouter un son d'ambiance</button></div><div class="row"><button data-a="sa_play">▶ Réappliquer / écouter</button></div>`;return h;}
+    <div class="k">Fréquence (s, 0 = boucle) <input type="number" min="0" max="900" step="5" value="${e.f||0}" data-sa="${i}:f" style="width:70px;float:right"></div>
+    ${e.x!=null?`<div class="k">Son 3D en x ${Math.round(e.x)} z ${Math.round(e.z)} — rayon (m) <input type="number" min="1" max="500" step="1" value="${e.r||10}" data-sa="${i}:r" style="width:60px;float:right"></div><div class="row"><button data-a="sa_pos${i}">Replacer sur l'objet sélectionné</button><button data-a="sa_glob${i}">Global</button></div>`:`<div class="row"><button data-a="sa_pos${i}" title="le son devient spatialisé : plus fort près de l'objet">Spatialiser sur l'objet sélectionné</button></div>`}`;});
+  h+=`<div class="row"><button data-a="sa_add">+ Ajouter un son d'ambiance</button></div><div class="row"><button data-a="sa_add3" title="sélectionne d'abord un objet (onglet Objets) : le son est spatialisé en 3D à son emplacement">+ Son 3D sur l'objet sélectionné</button></div><div class="k">Les remontées mécaniques ont automatiquement un moteur (son 3D à la gare de départ).</div><div class="row"><button data-a="sa_play">▶ Réappliquer / écouter</button></div>`;return h;}
 function sndChange(t,live){if(!t.dataset||!t.dataset.sa)return;const [i,k]=t.dataset.sa.split(":"),e=(A.L.ambiance||[])[+i];if(!e)return;
-  if(k==="s")e.s=t.value;else if(k==="v"){e.v=+t.value;const sp=$("sav"+i);if(sp)sp.textContent=Math.round(e.v*100)+" %";}else if(k==="f")e.f=Math.max(0,+t.value||0);
+  if(k==="s")e.s=t.value;else if(k==="v"){e.v=+t.value;const sp=$("sav"+i);if(sp)sp.textContent=Math.round(e.v*100)+" %";}else if(k==="f")e.f=Math.max(0,+t.value||0);else if(k==="r")e.r=Math.max(1,+t.value||10);
   markDirty();if(!live&&SB.snd)SB.snd.ambSet(A.L.ambiance,true);}
 function camHtml(){const cs=A.L.cams||[],c=cs[CM.sel],n1=cs.filter(q=>q[0]===1).length,n2=cs.filter(q=>q[0]===2).length;
   let h=`<h4>Caméras de piste</h4><div class="k">${cs.length} caméras (${n1} suivent le joueur, ${n2} vues fixes). Clic sur le sol : poser une caméra ; glisser un marqueur : la déplacer ; Suppr : la supprimer. En jeu, la touche C (dernière vue) choisit la caméra la plus proche. <b>Suit le joueur</b> : l'orientation n'a pas de sens (elle vise le pilote). <b>Vue fixe</b> : tirer depuis la caméra jusqu'au point à viser (utile devant un kicker) ; elle n'est choisie que si le pilote est à moins de 80 m.</div>
@@ -563,7 +564,7 @@ function applyDens(d){if(!d)return;if(d.conv&&!A.L.pop)convPop();const P=A.L.pop
 /* ---------- relief : pinceau rond, bords estompes ---------- */
 const RATE=f=>0.55*Math.pow(f,1.6);   // force non lineaire : au maximum (20) ~ 66 m/s au centre contre ~3 m/s a 3
 const FALL=t=>{const s=Math.max(0,1-t);return s*s*(3-2*s);};   // 1 au centre, 0 au bord (lissage de type smoothstep)
-const TCOL={up:0x4dff88,dn:0xff7a4d,sm:0x4db8ff};
+const TCOL={up:0x4dff88,dn:0xff7a4d,sm:0x4db8ff,fl:0xffd24d};
 function mkOverlay(){ // calque pose sur le sol : disque a bord estompe + cercle ; reutilisable par le pinceau de materiau
   const seg=48,rings=16,nv=1+rings*seg,al=new Float32Array(nv),P=new Float32Array(nv*3),idx=[];
   al[0]=1;for(let r=1;r<=rings;r++)for(let k=0;k<seg;k++)al[1+(r-1)*seg+k]=FALL(r/rings);
@@ -585,6 +586,7 @@ function setOverlay(x,z,R,color){
   ov.g.geometry.attributes.position.needsUpdate=true;ov.l.geometry.attributes.position.needsUpdate=true;ov.g.material.uniforms.uC.value.setHex(color);ov.l.material.color.setHex(color);ov.g.visible=ov.l.visible=true;}
 function hideOverlay(){if(ov)ov.g.visible=ov.l.visible=false;}
 function startStroke(){if(mode==="dens"){if(!dlayer())return;stroke={dens:true,d:new Map(),t:0};return;}if(mode==="mat"){if(!GD)return;stroke={mat:true,m:{splat:new Map(),mask:new Map(),pw:new Map(),urban:new Map(),piste:new Map()}};return;}if(!A.ter.init())return;stroke={before:new Map(),x0:1e9,z0:1e9,x1:-1e9,z1:-1e9};}
+function terLast(){const h=terrainHit();if(h&&A.ter&&A.ter.hm){const T=A.ter,c=Math.max(0,Math.min(T.W-1,Math.round(h.x/T.C))),r=Math.max(0,Math.min(T.H-1,Math.round(h.z/T.C)));TB.last=T.hm[r*T.W+c];}}
 function paint(dt){
   const h=terrainHit();if(!h||!stroke)return;const T=A.ter,hm=T.hm,W=T.W,H=T.H,C=T.C,R=TB.size;
   const c0=Math.max(0,Math.floor((h.x-R)/C)),c1=Math.min(W-1,Math.ceil((h.x+R)/C)),r0=Math.max(0,Math.floor((h.z-R)/C)),r1=Math.min(H-1,Math.ceil((h.z+R)/C));
@@ -592,7 +594,7 @@ function paint(dt){
   if(smooth){for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){let a=0,n=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=Math.max(0,Math.min(H-1,r+dr)),cc=Math.max(0,Math.min(W-1,c+dc));a+=hm[rr*W+cc]*(dr||dc?1:2);n+=dr||dc?1:2;}tmp.push(a/n);}}
   let k=0;const dir=TB.tool==="dn"?-1:1,nc=c1-c0+1;
   for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++,k++){const d=Math.hypot(c*C-h.x,r*C-h.z);if(d>=R)continue;const w=FALL(d/R);if(w<=0)continue;const i=r*W+c;
-    const nv=smooth?hm[i]+(tmp[k]-hm[i])*Math.min(1,TB.force*0.8*dt*w):hm[i]+dir*RATE(TB.force)*dt*w;
+    const nv=smooth?hm[i]+(tmp[k]-hm[i])*Math.min(1,TB.force*0.8*dt*w):TB.tool==="fl"?(hm[i]>TB.cut?hm[i]+(TB.cut-hm[i])*Math.min(1,TB.force*0.8*dt*w):hm[i]):hm[i]+dir*RATE(TB.force)*dt*w;
     if(nv===hm[i])continue;if(!stroke.before.has(i))stroke.before.set(i,hm[i]);T.write(i,nv);}
   const x0=c0*C,x1=c1*C,z0=r0*C,z1=r1*C;stroke.x0=Math.min(stroke.x0,x0);stroke.x1=Math.max(stroke.x1,x1);stroke.z0=Math.min(stroke.z0,z0);stroke.z1=Math.max(stroke.z1,z1);
   T.refresh(x0,z0,x1,z1);}
@@ -605,12 +607,13 @@ function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){tr
 function act(a,t,ev){
   if(a==='m_fnc'||a.startsWith('fn_')){fnAct(a);return;}
   if(a==="cprev"||a==="cnext"){const n=A.obj.models().sort(),i=Math.max(0,n.indexOf(E.cat||"Tree"))+(a==="cnext"?1:-1);E.cat=n[(i+n.length)%n.length];if($("edcat"))$("edcat").value=E.cat;prevCls=null;swapGrab();E.pvCat=true;return;}
-  if(a==="m_snd")setMode("snd");else if(a==="sa_add"){(A.L.ambiance=A.L.ambiance||[]).push({s:"ambiance1",v:0.5,f:0});markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}else if(a.startsWith("sa_del")){(A.L.ambiance||[]).splice(+a.slice(6),1);markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}else if(a==="sa_play"){if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);}else if(a==="m_obj")setMode("obj");else if(a==="m_ter")setMode("ter");else if(a==="m_mat")setMode("mat");else if(a==="m_trk")setMode("trk");else if(a.startsWith("mt_")){TB.mat=a.slice(3);if(a==="mt_piste"||a==="mt_piste0")ensurePiste();render();}
+  if(a==="m_snd")setMode("snd");else if(a==="sa_add3"){if(!sel){A.toast("Sélectionne d'abord un objet",1800);}else{(A.L.ambiance=A.L.ambiance||[]).push({s:"moteur",v:0.6,f:0,x:sel[1],z:sel[3],r:12});markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}}else if(a.startsWith("sa_pos")){const e=(A.L.ambiance||[])[+a.slice(6)];if(e&&sel){e.x=sel[1];e.z=sel[3];delete e.y;e.r=e.r||12;markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}else A.toast("Sélectionne d'abord un objet",1800);}else if(a.startsWith("sa_glob")){const e=(A.L.ambiance||[])[+a.slice(7)];if(e){delete e.x;delete e.z;delete e.y;markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}}
+  else if(a==="sa_add"){(A.L.ambiance=A.L.ambiance||[]).push({s:"ambiance1",v:0.5,f:0});markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}else if(a.startsWith("sa_del")){(A.L.ambiance||[]).splice(+a.slice(6),1);markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}else if(a==="sa_play"){if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);}else if(a==="m_obj")setMode("obj");else if(a==="m_ter")setMode("ter");else if(a==="m_mat")setMode("mat");else if(a==="m_trk")setMode("trk");else if(a.startsWith("mt_")){TB.mat=a.slice(3);if(a==="mt_piste"||a==="mt_piste0")ensurePiste();render();}
   else if(a==="m_shp")setMode("shp");else if(a==="m_cam")setMode("cam");else if(a==="cm_t1"){CM.type=1;render();}else if(a==="cm_t2"){CM.type=2;render();}else if(a==="cm_del")camDelete();else if(a==="cm_apply")camApply();
   else if(a==="sh_pipe"||a==="sh_quarter"||a==="sh_kicker"){SH.tool=a.slice(3);render();}else if(a==="sh_sl"){SH.side=-1;render();}else if(a==="sh_sr"){SH.side=1;render();}else if(a==="sh_del")shDelete();else if(a.startsWith("shs_")){SH.sel=+a.slice(4);render();}
   else if(a==="m_lft")setMode("lft");else if(a==="lf_del")lfDelete();else if(a==="lfk_chair"||a==="lfk_gondola"){LF.kind=a==="lfk_gondola"?"gondola":"chair";render();}else if(a.startsWith("lf_")&&a!=="lf_del"){LF.sel={i:+a.slice(3),k:"b"};LF.pend=null;lfRefresh();render();}
   else if(a==="m_dens")setMode("dens");else if(a==="d_conv"){convPop();genShow(true);heatShow();render();}else if(a.startsWith("dl_")){DN.layer=+a.slice(3);heatShow();render();}else if(a.startsWith("dt_")){DN.tool=a.slice(3);render();}
-  else if(a.startsWith("k_")){const k=a.slice(2);if(k==="gen"){genPiste();A.toast("Piste régénérée",1200);}else if(k==="clr"){clrPiste();}else{TR.tool=k;TR.sel=null;trkRefresh();render();}}else if(a==="t_up"||a==="t_dn"||a==="t_sm"){TB.tool=a.slice(2);render();}
+  else if(a.startsWith("k_")){const k=a.slice(2);if(k==="gen"){genPiste();A.toast("Piste régénérée",1200);}else if(k==="clr"){clrPiste();}else{TR.tool=k;TR.sel=null;trkRefresh();render();}}else if(a==="t_up"||a==="t_dn"||a==="t_sm"||a==="t_fl"){TB.tool=a.slice(2);if(TB.tool==="fl"&&TB.cut==null)TB.cut=TB.last==null?0:TB.last;render();}else if(a==="fl_pick"){if(TB.last!=null){TB.cut=TB.last;render();}}
   else if(a==="grab")startGrab(sel);else if(a==="dup")dupObj();else if(a==="del")doDelete(sel);
   else if(a==="rxm"&&sel)tiltObj(sel,0,-Math.PI/12);else if(a==="rxp"&&sel)tiltObj(sel,0,Math.PI/12);else if(a==="rzm"&&sel)tiltObj(sel,1,-Math.PI/12);else if(a==="rzp"&&sel)tiltObj(sel,1,Math.PI/12);else if(a==="rflat"&&sel)flatObj(sel);
   else if(a==="rotp"&&sel)rotate(sel,Math.PI/12);else if(a==="rotm"&&sel)rotate(sel,-Math.PI/12);
@@ -639,7 +642,7 @@ E.key=function(e){
   if(mode==="shp"&&(e.code==="Delete"||e.code==="Backspace")){if(!e.repeat)shDelete();return true;}
   if(mode==="lft"&&(e.code==="Delete"||e.code==="Backspace")){if(!e.repeat)lfDelete();return true;}
   if(mode==="mat"&&/^Digit[1-9]$/.test(e.code)){TB.mat=MATS[+e.code[5]-1].id;if(!e.repeat)render();return true;}
-  if(mode==="ter"){if(e.key==="+"||e.key==="="||e.code==="NumpadAdd"){TB.tool="up";if(!e.repeat)render();return true;}if(e.key==="-"||e.code==="NumpadSubtract"){TB.tool="dn";if(!e.repeat)render();return true;}if(e.code==="KeyL"){TB.tool="sm";if(!e.repeat)render();return true;}}
+  if(mode==="ter"){if(e.key==="+"||e.key==="="||e.code==="NumpadAdd"){TB.tool="up";if(!e.repeat)render();return true;}if(e.key==="-"||e.code==="NumpadSubtract"){TB.tool="dn";if(!e.repeat)render();return true;}if(e.code==="KeyL"){TB.tool="sm";if(!e.repeat)render();return true;}if(e.code==="KeyF"){TB.tool="fl";if(TB.cut==null)TB.cut=TB.last==null?0:TB.last;if(!e.repeat)render();return true;}}
   if(mode==="obj"&&(e.code==="KeyR"||e.code==="PageUp"||e.code==="KeyF"||e.code==="PageDown")&&sel){const up=e.code==="KeyR"||e.code==="PageUp";const d=(up?1:-1)*(e.shiftKey?2:0.25);if(grab){grab.o[6]=Math.round(((grab.o[6]||0)+d)*100)/100;A.obj.update(grab.o,true);}else lift(sel,d);return true;}
   if(e.repeat)return true;
   if(e.code==="Escape"){if(grab)endGrab(false);else if(sel)select(null);}
@@ -684,6 +687,7 @@ E.frame=function(dt){
   pos.x+=(-sy*cp*fx+cy*fz)*sp*dt;pos.z+=(-cy*cp*fx-sy*fz)*sp*dt;pos.y+=(sp2*fx+up)*sp*dt;
   const gx=Math.max(0,Math.min(A.XMAX,pos.x)),gz=Math.max(0,Math.min(A.ZMAX,pos.z));pos.y=Math.max(pos.y,A.height(gx,gz)+1.2);applyCam();
   if(grab){const h=terrainHit();if(h){grab.o[1]=h.x;grab.o[3]=h.z;A.obj.update(grab.o,true);}}
+  if(mode==="ter")terLast();
   if(mode==="ter"||mode==="mat"||mode==="dens"){const h=(sel=null,terrainHit());if(h){const col=mode==="mat"?MATS.find(q=>q.id===TB.mat).col:mode==="dens"?dcol(DN.layer):TCOL[TB.tool];setOverlay(h.x,h.z,TB.size,col);if(stroke)(mode==="mat"?paintMat:mode==="dens"?paintDens:paint)(Math.min(dt,0.05));}else hideOverlay();if(outline)outline.visible=false;}
   else if(mode==="trk"){if(outline)outline.visible=false;if(TR.drag)trkMove();}
   else if(mode==="lft"){if(outline)outline.visible=false;if(LF.drag)lftMove();}

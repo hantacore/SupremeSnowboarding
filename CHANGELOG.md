@@ -2,6 +2,14 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v161 (24/12/2026)
+- Idle du lobby retiré (il écrasait WK.idle, le compteur de recentrage de la caméra de marche : la course était cassée). Le mode rider.puppet({hold}) et extras/models/anims_menu.js restent dans le dépôt, non chargés, pour y revenir plus tard.
+- Télécabines : cabines 1,5x plus grosses (échelle autour du point d'accroche), plus de raclage (la cabine est remontée au-dessus du sol local, gares comprises ; câble plus haut). Sièges / cabines toujours verticaux (plus inclinés avec le câble).
+- Éditeur, relief : outil « Aplatir » (touche F) : tout ce qui dépasse l'altitude choisie est abaissé jusqu'à elle ; « Prendre sous le curseur ».
+- Sons 3D : une entrée d'ambiance peut avoir une position (x, z, rayon) et devient spatialisée (PannerNode, écouteur = caméra). Éditeur, onglet Sons : « Son 3D sur l'objet sélectionné ». Nouveau son « moteur » (synthétique) ; chaque remontée a automatiquement un moteur 3D à sa gare de départ (lift.motor=false pour le couper, lift.mv = volume).
+- Pas : volume divisé par 4.
+- Chargement des scènes des billboards : l'ombre du relief (≈ la moitié du blocage au changement de scène) est calculée par tranches de 5 ms par image au lieu d'un bloc ; terrain plus léger dans la vitrine. Le reste (construction du monde) est synchrone : un vrai chargement en arrière-plan demanderait un Worker + OffscreenCanvas (non fait).
+
 ## v160 (24/12/2026)
 - Animations : liste des « non mappées » de l'éditeur corrigée (références par nom de fichier .skl) : les poses menu_b1/b2_pose* sont référencées par menu_character_cnf de chaque personnage ; liste regroupée par catégorie.
 - Lobby, à pied : après 3 s d'immobilité, pose idle du menu d'origine propre au personnage (Akiko b1_pose2, Ulrika b1_pose1, Vincent b2_pose1, Keith b2_pose2, Karl b2_pose3, Mike b2_pose4), planche toujours tenue (rider.js : puppet({hold,hmix})). Fondu à l'entrée, retour à la marche dès qu'on bouge.

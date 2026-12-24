@@ -28,21 +28,25 @@ function mkLoops(){
   L.wh=loop("wind_humm");L.ww=loop("wind_whistle");}
 const set=(l,v,r,t,tc)=>{if(!l)return;l.g.gain.setTargetAtTime(v,t,tc||0.06);if(r)l.s.playbackRate.setTargetAtTime(r,t,0.1);};
 /* st : {sp, grounded, fall, skid, steer, mw:[neige,poudreuse,glace,roche,asphalte,beton], walking, wph, wamp} */
+O.listen=function(c){if(!O.ctx||!c)return;const L=O.ctx.listener;if(L.positionX){L.positionX.value=c.x;L.positionY.value=c.y;L.positionZ.value=c.z;L.forwardX.value=c.fx;L.forwardY.value=c.fy;L.forwardZ.value=c.fz;L.upX.value=0;L.upY.value=1;L.upZ.value=0;}};
 O.update=function(dt,st){
-  ambTick();if(!O.ready||!O.loops||!O.ctx)return;cd-=dt;const t=O.ctx.currentTime,L=O.loops,sp=st.sp,on=O.on&&!st.walking;
+  O.listen(st.cam);ambTick();if(!O.ready||!O.loops||!O.ctx)return;cd-=dt;const t=O.ctx.currentTime,L=O.loops,sp=st.sp,on=O.on&&!st.walking;
   const mw=st.mw||[1,0,0,0,0,0],w={snow:mw[0],powder:mw[1],ice:mw[2]+mw[3]+mw[4]+mw[5]},gr=st.grounded&&st.fall<=0&&on?1:0,M=cfg().mat;
   for(const k in GROUP){const m=M[GROUP[k]];if(!m)continue;
     const ride=gr*w[k]*m.riding[1]*3*Math.min(1,sp/14),cant=gr*w[k]*(m.canting[1]/1.5)*0.55*Math.min(1,sp/10)*Math.min(1,st.skid*0.8+Math.abs(st.steer)*0.45);
     set(L["r_"+k],ride,m.riding[2]*(0.7+0.55*Math.min(1,sp/30)),t);set(L["c_"+k],cant,m.canting[2]*(0.85+0.3*Math.min(1,sp/25)),t);}
   const wi=on?Math.min(1,sp/40):0;set(L.wh,wi*0.5,0.85+0.3*wi,t,0.15);set(L.ww,Math.pow(wi,2)*0.4,0.8+0.4*wi,t,0.15);
-  if(st.walking&&st.wamp>0.15){const k=Math.floor(st.wph*2);if(lastStep>=0&&k!==lastStep)footstep(0.5*Math.min(1,st.wamp+0.3));lastStep=k;}else lastStep=-1;};
+  if(st.walking&&st.wamp>0.15){const k=Math.floor(st.wph*2);if(lastStep>=0&&k!==lastStep)footstep(0.12*Math.min(1,st.wamp+0.3));lastStep=k;}else lastStep=-1;};
 let lastSt=0;
 function footstep(v){const have=[1,2,3].filter(i=>SB.sndData&&SB.sndData["step_"+i]);if(!have.length){play("snow_crunch",v*0.7,0.9+Math.random()*0.2);return;}
   let i;do{i=have[Math.floor(Math.random()*have.length)];}while(i===lastSt&&have.length>1);lastSt=i;play("step_"+i,v,0.94+Math.random()*0.12);}
 /* ===== sons d'ambiance d'un niveau (level.json : ambiance:[{s:"ambiance1",v:0.5,f:0}]) : s = son, v = volume 0..1, f = frequence : 0 = en boucle continue, sinon intervalle moyen en secondes entre deux lectures (aleatoire +/- 50 %) ===== */
-O.ambList=["ambiance1","ambiance2","ambiance3","ambiance4"];SB.sndAmb=SB.sndAmb||{};
+O.ambList=["ambiance1","ambiance2","ambiance3","ambiance4","moteur"];SB.sndAmb=SB.sndAmb||{};
 let AMB=[],ambWant=null,ambBuf={},ambLoad={};
 function ambBuffer(n,cb){if(ambBuf[n]){cb(ambBuf[n]);return;}if(ambBuf[n]===false)return;
+  if(n==="moteur"&&O.ctx){const sr=O.ctx.sampleRate,len=sr*2,b=O.ctx.createBuffer(1,len,sr),d=b.getChannelData(0),T=2*Math.PI;   /* moteur de telesiege synthetique : boucle de 2 s (frequences entieres = raccord parfait) */
+    for(let i=0;i<len;i++){const t=i/sr;d[i]=0.32*(Math.sin(T*31*t)*0.8+Math.sin(T*48*t)+0.5*Math.sin(T*96*t+1)+0.25*Math.sin(T*144*t+2)+0.12*Math.sin(T*240*t))*(0.85+0.15*Math.sin(T*4*t))+0.05*Math.sin(T*(1200+60*Math.sin(T*2*t))*t);}
+    ambBuf[n]=b;cb(b);return;}
   const go=()=>{const d=SB.sndAmb[n];if(!d||!O.ctx){ambBuf[n]=false;return;}const bin=atob(d.slice(d.indexOf(",")+1)),u=new Uint8Array(bin.length);for(let i=0;i<u.length;i++)u[i]=bin.charCodeAt(i);
     O.ctx.decodeAudioData(u.buffer,b=>{ambBuf[n]=b;cb(b);},()=>{ambBuf[n]=false;});};
   if(SB.sndAmb[n]){go();return;}if(ambLoad[n])return;ambLoad[n]=1;loadScript("extras/snd/amb_"+n+".js",go);}
@@ -51,7 +55,9 @@ O.ambInfo=()=>AMB.map(a=>[a.e.s,!!a.b,!!a.src,+a.g.gain.value.toFixed(2)]);
 let ambKey=null;
 O.ambSet=function(list,force){const k=JSON.stringify(list||[]);if(k===ambKey&&!force)return;ambKey=k;ambWant=list&&list.length?list:[];O.ambApply();};
 O.ambApply=function(){if(!O.ready||!O.ctx||ambWant===null)return;O.ambStop();
-  for(const e of ambWant){if(!e||!e.s)continue;const a={e,g:O.ctx.createGain(),src:null,next:0,dead:false,b:null};a.g.gain.value=0;a.g.connect(O.out);AMB.push(a);
+  for(const e of ambWant){if(!e||!e.s)continue;const a={e,g:O.ctx.createGain(),src:null,next:0,dead:false,b:null};a.g.gain.value=0;
+    if(e.x!=null&&e.z!=null){const p=O.ctx.createPanner();p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=Math.max(1,e.r||10);p.rolloffFactor=1.3;p.maxDistance=1e5;p.positionX.value=e.x;p.positionY.value=e.y==null?0:e.y;p.positionZ.value=e.z;a.g.connect(p);p.connect(O.out);a.pan=p;}   /* son 3D : spatialise (volume = volume au rayon r) */
+    else a.g.connect(O.out);AMB.push(a);
     ambBuffer(e.s,b=>{if(a.dead)return;a.b=b;const t=O.ctx.currentTime;
       if(!(e.f>0)){const s=O.ctx.createBufferSource();s.buffer=b;s.loop=true;s.connect(a.g);s.start();a.src=s;}
       else a.next=t+e.f*(0.15+0.6*Math.random());});}};
