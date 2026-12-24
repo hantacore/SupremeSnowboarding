@@ -138,6 +138,7 @@ body.touch #mini{top:8px}
 <script src="extras/lib/sbshapes.js"></script>
 <script src="extras/lib/sbio.js"></script>
 <script src="extras/lib/sbpop.js"></script>
+<script src="extras/lib/sbbrushes.js"></script>
 <script src="extras/lib/sbedit.js"></script>
 <script src="extras/lib/sbhome.js"></script>
 <script src="extras/lib/sbtexlocal.js"></script>
@@ -896,7 +897,7 @@ function walkStep(dt){
   else if(W.st===3){W.tau=Math.max(0,1-W.t/WK_DUR);W.mix=sm01(W.tau/0.13);W.mix=1-(1-W.mix);S.v.multiplyScalar(Math.exp(-9*dt));if(W.tau<=0){wkReset();S.v.set(0,0,0);return;}}
   else{
     S.yaw-=INP.steer*WK_TURN*dt;
-    const vt=INP.fy>0.1?(INP.run?WK_VR:WK_V*Math.min(1,INP.fy)):INP.fy<-0.1?WK_VB*Math.min(1,-INP.fy):0;   /* course : Maj enfoncee, ou stick pousse a fond */
+    const vt=INP.fy>0.1?(INP.run?WK_VR:WK_V*Math.min(1,INP.fy)):INP.fy<-0.1?-WK_VB*Math.min(1,-INP.fy):0;   /* course : Maj enfoncee, ou stick pousse a fond */
     normal(S.p.x,S.p.z,n);const hx=Math.sin(S.yaw),hz=Math.cos(S.yaw),dh=-(n.x*hx+n.z*hz)/Math.max(0.2,n.y);   /* dh : montee par metre dans le sens de la marche */
     let tv=vt;if(tv>0?dh>0.9:-dh>0.9)tv*=Math.max(0,1-(Math.abs(dh)-0.9)*4);
     W.v+=(tv-W.v)*Math.min(1,dt*7);

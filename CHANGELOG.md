@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v162 (24/12/2026)
+- Cabine de télécabine : texture générique seule (blanc cassé), plus de teinte jaune.
+- À pied : reculer (flèche bas / joystick vers le bas) faisait avancer lentement ; il recule maintenant.
+- Éditeur : « Aplatir » amène le relief à l'altitude choisie dans les deux sens (abaisse et relève) : surfaces plates.
+- Éditeur : 8 pinceaux du jeu d'origine (Brush01..08.tga, masques alpha 64x64 dans extras/lib/sbbrushes.js) en plus du rond estompé, pour le relief, le sol (matériaux) et les cartes de densité du décor.
+
 ## v161 (24/12/2026)
 - Idle du lobby retiré (il écrasait WK.idle, le compteur de recentrage de la caméra de marche : la course était cassée). Le mode rider.puppet({hold}) et extras/models/anims_menu.js restent dans le dépôt, non chargés, pour y revenir plus tard.
 - Télécabines : cabines 1,5x plus grosses (échelle autour du point d'accroche), plus de raclage (la cabine est remontée au-dessus du sol local, gares comprises ; câble plus haut). Sièges / cabines toujours verticaux (plus inclinés avec le câble).

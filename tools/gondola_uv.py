@@ -14,7 +14,7 @@ for t,(a,b,c) in enumerate(I):
 uv-=np.floor(uv.min(axis=(0,1)))   # decalage entier : UV positifs, repetition (RepeatWrapping)
 assert uv.max()*us<32767,uv.max()
 m["uv"]=base64.b64encode(np.round(uv*us).astype(np.int16).tobytes()).decode()
-m["tx"]=["gondola/Cabine",None];m["tint"]=[0]
+m["tx"]=["gondola/Cabine",None];m["tint"]=[]   # texture seule (blanc cassé) : plus de teinte jaune des couleurs de sommets
 # texture generique : blanc cassé, panneaux et rivets discrets (niveaux de gris, teinte par couleurs de sommets)
 N=256;img=np.full((N,N,3),236,np.uint8)
 cv2.rectangle(img,(0,0),(N-1,N-1),(206,206,206),3);cv2.line(img,(N//2,0),(N//2,N-1),(222,222,222),1);cv2.line(img,(0,N//2),(N-1,N//2),(222,222,222),1)

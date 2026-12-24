@@ -39,7 +39,7 @@ function ui(){
 }
 function f1(v){return (+v).toFixed(1);}
 function render(){
-  if(!panel||!E.on)return;const L=A.L,gen=(L._gen||[]).length,o=sel;
+  if(!panel||!E.on)return;setTimeout(brushDraw,0);const L=A.L,gen=(L._gen||[]).length,o=sel;
   let h=`<h3>Éditeur</h3><div class="k">${L.name||L.id} — ${L.objects.length} objets${gen?` + ${gen} générés (masqués)`:""}${dirty?" — modifié":""}</div>`;
   h+=`<div class="row tabs"><button data-a="m_obj" class="${mode==="obj"?"on":""}">Objets</button><button data-a="m_ter" class="${mode==="ter"?"on":""}">Relief</button><button data-a="m_mat" class="${mode==="mat"?"on":""}">Sol</button><button data-a="m_trk" class="${mode==="trk"?"on":""}">Piste</button><button data-a="m_dens" class="${mode==="dens"?"on":""}">Décor</button><button data-a="m_lft" class="${mode==="lft"?"on":""}">Télésiège</button><button data-a="m_shp" class="${mode==="shp"?"on":""}">Formes</button><button data-a="m_cam" class="${mode==="cam"?"on":""}">Caméras</button><button data-a="m_fnc" class="${mode==="fnc"?"on":""}">Clôtures</button><button data-a="m_snd" class="${mode==="snd"?"on":""}">Sons</button></div>`;
   if(mode==="dens"){const P=A.L.pop;
@@ -47,7 +47,7 @@ function render(){
     else{const ly=P.layers;if(DN.layer>=ly.length)DN.layer=0;
       h+=`<h4>Famille</h4><div class="mats">${ly.map((l,i)=>`<button data-a="dl_${i}" class="${DN.layer===i?"on":""}"><i style="background:#${dcol(i).toString(16).padStart(6,"0")}"></i>${l.name}</button>`).join("")}</div>
       <h4>Pinceau de densité</h4><div class="row tabs"><button data-a="dt_paint" class="${DN.tool==="paint"?"on":""}">Peindre</button><button data-a="dt_erase" class="${DN.tool==="erase"?"on":""}">Effacer</button><button data-a="dt_smooth" class="${DN.tool==="smooth"?"on":""}">Lisser</button></div>
-      <div>Taille <span class="v" id="edszv">${Math.round(TB.size)} m</span></div><input type="range" id="edsz" min="2" max="120" step="1" value="${TB.size}">
+      <div>Taille <span class="v" id="edszv">${Math.round(TB.size)} m</span></div><input type="range" id="edsz" min="2" max="120" step="1" value="${TB.size}">${brushHtml()}
       <div>Force <span class="v" id="edfov">${(+TB.mforce).toFixed(1)}</span></div><input type="range" id="edfo" min="0.5" max="20" step="0.1" value="${TB.mforce}">
       <div>Densité visée <span class="v" id="eddv">${DN.val} %</span></div><input type="range" id="edde" min="5" max="100" step="5" value="${DN.val}">
       <div class="row"><label style="cursor:pointer"><input type="checkbox" id="eddec" ${DN.decor?"checked":""}> Voir le décor généré</label></div><div class="row"><label style="cursor:pointer"><input type="checkbox" id="eddmap" ${DN.map?"checked":""}> Voir la carte de densité</label></div>
@@ -75,14 +75,14 @@ function render(){
     <div class="k">La carte de piste est une image (piste.png) posée légèrement par-dessus les matériaux du sol ; elle peut aussi se peindre à la main avec le pinceau de l'onglet Sol. Les anneaux de checkpoints se mettent à jour en quittant l'onglet.</div>`;
   } else if(mode==="mat"){
     h+=`<h4>Pinceau de matériau</h4><div class="mats">${MATS.map((m,i)=>`<button data-a="mt_${m.id}" class="${TB.mat===m.id?"on":""}" title="touche ${i+1}"><i style="background:#${m.col.toString(16).padStart(6,"0")}"></i>${m.name}</button>`).join("")}</div>
-    <div>Taille <span class="v" id="edszv">${Math.round(TB.size)} m</span></div><input type="range" id="edsz" min="2" max="120" step="1" value="${TB.size}">
+    <div>Taille <span class="v" id="edszv">${Math.round(TB.size)} m</span></div><input type="range" id="edsz" min="2" max="120" step="1" value="${TB.size}">${brushHtml()}
     <div>Force <span class="v" id="edfov">${(+TB.mforce).toFixed(1)}</span></div><input type="range" id="edfo" min="0.5" max="20" step="0.1" value="${TB.mforce}">
     <div class="row"><label style="cursor:pointer"><input type="checkbox" id="edpw" ${showPw?"checked":""}> Voir la poudreuse (éditeur seulement)</label></div>
     <div class="k">Même pinceau rond estompé que le relief. Clic gauche maintenu : peindre ; touches 1 à 9 : choisir le matériau. « Auto » rend le sol à la règle automatique (selon la pente). Les matériaux agissent aussi sur le jeu (adhérence, glace, poudreuse).</div>`;
   } else if(mode==="ter"){
-    h+=`<h4>Pinceau de relief</h4><div class="row tabs"><button data-a="t_up" class="${TB.tool==="up"?"on":""}" title="touche +">▲ Lever</button><button data-a="t_dn" class="${TB.tool==="dn"?"on":""}" title="touche −">▼ Baisser</button><button data-a="t_sm" class="${TB.tool==="sm"?"on":""}" title="touche L">≈ Lisser</button><button data-a="t_fl" class="${TB.tool==="fl"?"on":""}" title="touche F : aplatit tout ce qui dépasse l'altitude choisie">▬ Aplatir</button></div>
-    <div>Taille <span class="v" id="edszv">${Math.round(TB.size)} m</span></div><input type="range" id="edsz" min="2" max="120" step="1" value="${TB.size}">
-    <div>Force <span class="v" id="edfov">${(+TB.force).toFixed(1)}</span></div><input type="range" id="edfo" min="0.2" max="20" step="0.1" value="${TB.force}">${TB.tool==="fl"?`<div class="k">Aplatir à partir de l'altitude (m)</div><div class="row"><input type="number" id="edfl" step="1" value="${Math.round(TB.cut==null?0:TB.cut)}" style="width:90px"><button data-a="fl_pick" title="prend l'altitude du terrain sous le dernier point survolé">Prendre sous le curseur</button></div><div class="k">Tout ce qui dépasse cette altitude est abaissé jusqu'à elle (bords estompés, force = vitesse).</div>`:""}
+    h+=`<h4>Pinceau de relief</h4><div class="row tabs"><button data-a="t_up" class="${TB.tool==="up"?"on":""}" title="touche +">▲ Lever</button><button data-a="t_dn" class="${TB.tool==="dn"?"on":""}" title="touche −">▼ Baisser</button><button data-a="t_sm" class="${TB.tool==="sm"?"on":""}" title="touche L">≈ Lisser</button><button data-a="t_fl" class="${TB.tool==="fl"?"on":""}" title="touche F : amène le relief à l'altitude choisie (abaisse ou relève)">▬ Aplatir</button></div>
+    <div>Taille <span class="v" id="edszv">${Math.round(TB.size)} m</span></div><input type="range" id="edsz" min="2" max="120" step="1" value="${TB.size}">${brushHtml()}
+    <div>Force <span class="v" id="edfov">${(+TB.force).toFixed(1)}</span></div><input type="range" id="edfo" min="0.2" max="20" step="0.1" value="${TB.force}">${TB.tool==="fl"?`<div class="k">Aplatir à l'altitude (m)</div><div class="row"><input type="number" id="edfl" step="1" value="${Math.round(TB.cut==null?0:TB.cut)}" style="width:90px"><button data-a="fl_pick" title="prend l'altitude du terrain sous le dernier point survolé">Prendre sous le curseur</button></div><div class="k">Le relief est abaissé ou relevé jusqu'à cette altitude (surface plate ; bords estompés, force = vitesse).</div>`:""}
     <div class="k">Pinceau rond, bords estompés. Clic gauche maintenu : peindre. + / − : lever / baisser, L : lisser. Molette : taille (Maj : force). Ctrl+Z annule le dernier trait.</div>`;
   } else {
   h+=`<h4>Sélection</h4>`;
@@ -274,7 +274,7 @@ function paintMat(dt){
   const m=MATS.find(q=>q.id===TB.mat),rate=TB.mforce*0.6,c0=Math.max(0,Math.floor((h.x-R)/sx)),c1=Math.min(gw-1,Math.ceil((h.x+R)/sx)),r0=Math.max(0,Math.floor((h.z-R)/sz)),r1=Math.min(gh-1,Math.ceil((h.z+R)/sz));
   const S=stroke.m,keys=["splat","mask","pw","urban"];
   const mv=(b,t,a)=>{const d=(t-b)*a;return Math.abs(d)<0.5?b:Math.max(0,Math.min(255,Math.round(b+d)));};
-  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const d=Math.hypot((c+0.5)*sx-h.x,(r+0.5)*sz-h.z);if(d>=R)continue;const w=FALL(d/R),a=Math.min(1,rate*dt*w);if(a<=0)continue;const i=r*gw+c;
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const w=BRW((c+0.5)*sx-h.x,(r+0.5)*sz-h.z,R);if(w<=0)continue;const a=Math.min(1,rate*dt*w);if(a<=0)continue;const i=r*gw+c;
     const t=m.auto?[null,0]:[m.sp,255];
     for(const k of keys){const q=GD[k];let rec=S[k];if(!rec.has(i))rec.set(i,q.v[i]);}
     const mk=GD.mask.d,j=i*4;mk[j]=mk[j+1]=mk[j+2]=mv(mk[j],m.auto?0:255,a);
@@ -536,7 +536,7 @@ function rebuildNow(){if(A.ter.dirty){A.ter.finalize();A.ter.dirty=false;}A.load
 function paintPiste(dt,erase){
   const h=terrainHit();if(!h||!stroke)return;const pm=A.L.pisteMap,T=A.ter,sx=T.W*T.C/pm.w,sz=T.H*T.C/pm.h,R=TB.size,rate=TB.mforce*0.6;
   const c0=Math.max(0,Math.floor((h.x-R)/sx)),c1=Math.min(pm.w-1,Math.ceil((h.x+R)/sx)),r0=Math.max(0,Math.floor((h.z-R)/sz)),r1=Math.min(pm.h-1,Math.ceil((h.z+R)/sz)),rec=stroke.m.piste;
-  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const d=Math.hypot((c+0.5)*sx-h.x,(r+0.5)*sz-h.z);if(d>=R)continue;const a=Math.min(1,rate*dt*FALL(d/R));if(a<=0)continue;const i=r*pm.w+c,j=i*4,b=pm.d[j],t=erase?0:255,df=(t-b)*a;if(Math.abs(df)<0.5)continue;
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const a=Math.min(1,rate*dt*BRW((c+0.5)*sx-h.x,(r+0.5)*sz-h.z,R));if(a<=0)continue;const i=r*pm.w+c,j=i*4,b=pm.d[j],t=erase?0:255,df=(t-b)*a;if(Math.abs(df)<0.5)continue;
     if(!rec.has(i))rec.set(i,pm.v[i]);pm.d[j]=pm.d[j+1]=pm.d[j+2]=Math.max(0,Math.min(255,Math.round(b+df)));}
   A.mat.pisteTouch();}
 
@@ -551,7 +551,7 @@ let dtimer=0;
 function paintDens(dt){const h=terrainHit(),l=dlayer();if(!h||!stroke||!l)return;dprep(l);const T=A.ter,sx=T.W*T.C/(l.mw-1),sz=T.H*T.C/(l.mh-1),R=TB.size,rate=TB.mforce*1.2,gw=l.mw,gh=l.mh;
   const c0=Math.max(0,Math.floor((h.x-R)/sx)),c1=Math.min(gw-1,Math.ceil((h.x+R)/sx)),r0=Math.max(0,Math.floor((h.z-R)/sz)),r1=Math.min(gh-1,Math.ceil((h.z+R)/sz)),S=stroke.d,tgt=DN.tool==="paint"?Math.round(DN.val*2.55):0,tmp=[],smooth=DN.tool==="smooth";
   if(smooth)for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){let a=0,n=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=Math.max(0,Math.min(gh-1,r+dr)),cc=Math.max(0,Math.min(gw-1,c+dc)),wt=dr||dc?1:2;a+=l.data[rr*gw+cc]*wt;n+=wt;}tmp.push(a/n);}
-  let k=0;for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++,k++){const d=Math.hypot(c*sx-h.x,r*sz-h.z);if(d>=R)continue;const a=Math.min(1,rate*dt*FALL(d/R));if(a<=0)continue;const i=r*gw+c,b=l.data[i],t=smooth?tmp[k]:tgt;let df=(t-b)*a;
+  let k=0;for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++,k++){const a=Math.min(1,rate*dt*BRW(c*sx-h.x,r*sz-h.z,R));if(a<=0)continue;const i=r*gw+c,b=l.data[i],t=smooth?tmp[k]:tgt;let df=(t-b)*a;
     if(a>0.01&&Math.abs(df)<1)df=Math.sign(t-b)*Math.min(Math.abs(t-b),1);   // pas minimal : la densite atteint bien la valeur visee
     if(Math.abs(df)<0.5)continue;const nv=Math.max(0,Math.min(255,Math.round(b+df)));if(nv===b)continue;if(!S.has(i))S.set(i,b);l.data[i]=nv;l.hd[i*4]=l.hd[i*4+1]=l.hd[i*4+2]=nv;}
   A.mat.heatTouch();stroke.t+=dt;if(stroke.t>(DN.gap||0.15)){stroke.t=0;genShow();}}
@@ -564,6 +564,14 @@ function applyDens(d){if(!d)return;if(d.conv&&!A.L.pop)convPop();const P=A.L.pop
 /* ---------- relief : pinceau rond, bords estompes ---------- */
 const RATE=f=>0.55*Math.pow(f,1.6);   // force non lineaire : au maximum (20) ~ 66 m/s au centre contre ~3 m/s a 3
 const FALL=t=>{const s=Math.max(0,1-t);return s*s*(3-2*s);};   // 1 au centre, 0 au bord (lissage de type smoothstep)
+/* pinceaux : TB.br = 0 (rond estompe) ou index dans SB.brushes (masques 64x64 du jeu d'origine) ; BRW = poids (0..1) a (dx,dz) metres du centre, rayon R */
+let BRM=null;function brMask(){const B=SB.brushes;if(!B||!TB.br||!B[TB.br-1])return null;const b=B[TB.br-1];if(!b._m){const t=atob(b.d),u=new Uint8Array(t.length);for(let i=0;i<u.length;i++)u[i]=t.charCodeAt(i);b._m=u;}return b._m;}
+function BRW(dx,dz,R){const m=brMask();if(!m){const d=Math.hypot(dx,dz);return d>=R?0:FALL(d/R);}
+  const fx=(dx/R+1)*0.5*63,fz=(dz/R+1)*0.5*63;if(fx<0||fz<0||fx>=63||fz>=63)return 0;const i=fx|0,j=fz|0,tx=fx-i,tz=fz-j,k=j*64+i;
+  return ((m[k]*(1-tx)+m[k+1]*tx)*(1-tz)+(m[k+64]*(1-tx)+m[k+65]*tx)*tz)/255;}
+function brushHtml(){const B=SB.brushes||[];if(!B.length)return "";const th=i=>{const b=B[i-1],t=atob(b.d);return "";};
+  return `<div class="k">Pinceau</div><div class="row" style="flex-wrap:wrap;gap:4px"><button data-a="br_0" class="${!TB.br?"on":""}" title="Rond estompé">●</button>${B.map((b,i)=>`<button data-a="br_${i+1}" class="${TB.br===i+1?"on":""}" title="${b.n}" style="padding:0;width:34px;height:34px"><canvas width="32" height="32" data-br="${i+1}" style="width:30px;height:30px"></canvas></button>`).join("")}</div>`;}
+function brushDraw(){if(!panel)return;panel.querySelectorAll("canvas[data-br]").forEach(cv=>{const b=(SB.brushes||[])[+cv.dataset.br-1];if(!b)return;const t=atob(b.d),cx=cv.getContext("2d"),im=cx.createImageData(32,32);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const v=t.charCodeAt((y*2)*64+x*2);const o=(y*32+x)*4;im.data[o]=im.data[o+1]=im.data[o+2]=255;im.data[o+3]=v;}cx.putImageData(im,0,0);});}
 const TCOL={up:0x4dff88,dn:0xff7a4d,sm:0x4db8ff,fl:0xffd24d};
 function mkOverlay(){ // calque pose sur le sol : disque a bord estompe + cercle ; reutilisable par le pinceau de materiau
   const seg=48,rings=16,nv=1+rings*seg,al=new Float32Array(nv),P=new Float32Array(nv*3),idx=[];
@@ -593,8 +601,8 @@ function paint(dt){
   const tmp=[];let smooth=TB.tool==="sm";
   if(smooth){for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){let a=0,n=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=Math.max(0,Math.min(H-1,r+dr)),cc=Math.max(0,Math.min(W-1,c+dc));a+=hm[rr*W+cc]*(dr||dc?1:2);n+=dr||dc?1:2;}tmp.push(a/n);}}
   let k=0;const dir=TB.tool==="dn"?-1:1,nc=c1-c0+1;
-  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++,k++){const d=Math.hypot(c*C-h.x,r*C-h.z);if(d>=R)continue;const w=FALL(d/R);if(w<=0)continue;const i=r*W+c;
-    const nv=smooth?hm[i]+(tmp[k]-hm[i])*Math.min(1,TB.force*0.8*dt*w):TB.tool==="fl"?(hm[i]>TB.cut?hm[i]+(TB.cut-hm[i])*Math.min(1,TB.force*0.8*dt*w):hm[i]):hm[i]+dir*RATE(TB.force)*dt*w;
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++,k++){const w=BRW(c*C-h.x,r*C-h.z,R);if(w<=0)continue;const i=r*W+c;
+    const nv=smooth?hm[i]+(tmp[k]-hm[i])*Math.min(1,TB.force*0.8*dt*w):TB.tool==="fl"?(hm[i]+(TB.cut-hm[i])*Math.min(1,TB.force*0.8*dt*w)):hm[i]+dir*RATE(TB.force)*dt*w;
     if(nv===hm[i])continue;if(!stroke.before.has(i))stroke.before.set(i,hm[i]);T.write(i,nv);}
   const x0=c0*C,x1=c1*C,z0=r0*C,z1=r1*C;stroke.x0=Math.min(stroke.x0,x0);stroke.x1=Math.max(stroke.x1,x1);stroke.z0=Math.min(stroke.z0,z0);stroke.z1=Math.max(stroke.z1,z1);
   T.refresh(x0,z0,x1,z1);}
@@ -607,7 +615,7 @@ function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){tr
 function act(a,t,ev){
   if(a==='m_fnc'||a.startsWith('fn_')){fnAct(a);return;}
   if(a==="cprev"||a==="cnext"){const n=A.obj.models().sort(),i=Math.max(0,n.indexOf(E.cat||"Tree"))+(a==="cnext"?1:-1);E.cat=n[(i+n.length)%n.length];if($("edcat"))$("edcat").value=E.cat;prevCls=null;swapGrab();E.pvCat=true;return;}
-  if(a==="m_snd")setMode("snd");else if(a==="sa_add3"){if(!sel){A.toast("Sélectionne d'abord un objet",1800);}else{(A.L.ambiance=A.L.ambiance||[]).push({s:"moteur",v:0.6,f:0,x:sel[1],z:sel[3],r:12});markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}}else if(a.startsWith("sa_pos")){const e=(A.L.ambiance||[])[+a.slice(6)];if(e&&sel){e.x=sel[1];e.z=sel[3];delete e.y;e.r=e.r||12;markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}else A.toast("Sélectionne d'abord un objet",1800);}else if(a.startsWith("sa_glob")){const e=(A.L.ambiance||[])[+a.slice(7)];if(e){delete e.x;delete e.z;delete e.y;markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}}
+  if(a.startsWith("br_")){TB.br=+a.slice(3);render();}else if(a==="m_snd")setMode("snd");else if(a==="sa_add3"){if(!sel){A.toast("Sélectionne d'abord un objet",1800);}else{(A.L.ambiance=A.L.ambiance||[]).push({s:"moteur",v:0.6,f:0,x:sel[1],z:sel[3],r:12});markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}}else if(a.startsWith("sa_pos")){const e=(A.L.ambiance||[])[+a.slice(6)];if(e&&sel){e.x=sel[1];e.z=sel[3];delete e.y;e.r=e.r||12;markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}else A.toast("Sélectionne d'abord un objet",1800);}else if(a.startsWith("sa_glob")){const e=(A.L.ambiance||[])[+a.slice(7)];if(e){delete e.x;delete e.z;delete e.y;markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}}
   else if(a==="sa_add"){(A.L.ambiance=A.L.ambiance||[]).push({s:"ambiance1",v:0.5,f:0});markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}else if(a.startsWith("sa_del")){(A.L.ambiance||[]).splice(+a.slice(6),1);markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}else if(a==="sa_play"){if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);}else if(a==="m_obj")setMode("obj");else if(a==="m_ter")setMode("ter");else if(a==="m_mat")setMode("mat");else if(a==="m_trk")setMode("trk");else if(a.startsWith("mt_")){TB.mat=a.slice(3);if(a==="mt_piste"||a==="mt_piste0")ensurePiste();render();}
   else if(a==="m_shp")setMode("shp");else if(a==="m_cam")setMode("cam");else if(a==="cm_t1"){CM.type=1;render();}else if(a==="cm_t2"){CM.type=2;render();}else if(a==="cm_del")camDelete();else if(a==="cm_apply")camApply();
   else if(a==="sh_pipe"||a==="sh_quarter"||a==="sh_kicker"){SH.tool=a.slice(3);render();}else if(a==="sh_sl"){SH.side=-1;render();}else if(a==="sh_sr"){SH.side=1;render();}else if(a==="sh_del")shDelete();else if(a.startsWith("shs_")){SH.sel=+a.slice(4);render();}
