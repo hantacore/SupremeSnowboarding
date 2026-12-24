@@ -39,7 +39,7 @@ J.reset=function(){J.tricks=[];J.cur=null;J.timer=0;J.air=0;J.prevHd=false;J.gra
    fwd = vitesse dans le sens de la planche ; flipIn = entree de salto (signe) au saut, seuil 2 dans la DLL (ici 0,5 sur un joystick -1..1) */
 J.takeoff=function(o){if(J.timer<0)return null;
   const t={type:o.type|0,flipped:!!o.flipped,fwd:!!o.fwd,flipType:0,frames:1,grabFrames:0,fell:false,maxH:0,hd:0,spin:0,grabs:[],
-    landing:0,grabRatio:0,flips:0,ht:0,alley:false,sw:false,rev:false,name:"",done:false};
+    landing:0,grabRatio:0,flips:0,ht:0,alley:false,sw:!!o.sw,rev:false,name:"",done:false};
   if(o.flipType!=null)t.flipType=o.flipType;   /* le port connait le sens physique du salto : 1 = vers l'avant, 2 = vers l'arriere */
   else if(Math.abs(o.flipIn||0)>0.5){let b=(o.flipIn||0)<0;if(t.flipped)b=!b;t.flipType=b?1:2;}   /* !b + 1 */
   J.cur=t;J.tricks.push(t);J.timer=-1;J.air=0;J.prevHd=false;J.grabName="";return t;};
@@ -87,7 +87,6 @@ function nameOf(t,switchNow){const v=[];let air=false;const ht=t.ht,fl=t.flips,p
 J.land=function(o){const t=J.cur;if(!t||J.air<MIN_AIR||J.timer>=0)return null;
   t.rev=(o.landing>0)!==t.fwd;t.landing=Math.abs(o.landing);J.timer=0;
   t.flips=t.flipType===2?-t.hd:t.hd;
-  t.sw=!!o.sw;   /* "Switch" : o.sw = le surfeur roule avec le pied avant different de celui de depart (pied de depart du joueur) */
   let ht=halfTurns(t.spin,t.type===0?!t.rev:t.rev);if(!t.flipped)ht=-ht;t.ht=ht;
   if(t.type!==0){let c=t.flipped;if(t.type!==1)c=!c;t.alley=false;if(ht!==0){if(ht>0)c=!c;t.alley=c;}}
   t.grabRatio=t.grabFrames/t.frames;t.done=true;

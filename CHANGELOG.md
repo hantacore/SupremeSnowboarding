@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v170 (2026-12-24)
+
+- **Switch (correction 2)** : le mot-cle est decide a l'impulsion du saut : sauter en roulant avec le pied avant different du pied de depart suffit (la reception n'y change rien).
+
 ## v169 (2026-12-24)
 
 - **Switch (correction)** : « Switch » n'est plus « stance differente de celle du decollage » mais le sens du pied de depart : le surfeur est switch quand il roule avec le pied avant different de celui avec lequel il a demarre (`S.dg`), y compris apres une reception a l'envers.

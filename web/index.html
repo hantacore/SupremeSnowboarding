@@ -1244,7 +1244,7 @@ function jdgPipeType(){   /* 0 = hors tube / big air ; 1 ou 2 = cote du mur (sel
   if(!PIPE||!inPipe())return 0;let bi=-1,bd=1e9;for(let i=0;i<PIPE.length;i++){const q=PIPE[i],d=(S.p.x-q[0])**2+(S.p.z-q[1])**2;if(d<bd){bd=d;bi=i;}}
   const q=PIPE[bi],lat=(S.p.x-q[0])*q[2]+(S.p.z-q[1])*q[3];return lat>0?1:2;}
 function jdgTakeoff(h){const J=SB.judge;if(!J)return;const wf=S.wFlip;
-  J.takeoff({type:jdgPipeType(),flipped:!!S.sw,fwd:S.v.dot(h)>0,flipType:Math.abs(wf)>0.5?(wf>0?1:2):0});jPrev.copy(S.Qa);jSpin0=S.spin;}   /* wFlip > 0 : tete vers l'avant (salto avant) */
+  J.takeoff({type:jdgPipeType(),flipped:!!S.sw,sw:!!S.sw!==!!S.dg,fwd:S.v.dot(h)>0,flipType:Math.abs(wf)>0.5?(wf>0?1:2):0});jPrev.copy(S.Qa);jSpin0=S.spin;}   /* wFlip > 0 : tete vers l'avant (salto avant) */
 function jdgTick(){const J=SB.judge;if(!J||!J.cur)return;let dsp=0;
   if(S.rb){_jq.copy(S.Qa).multiply(_jq2.copy(jPrev).invert());if(_jq.w<0){_jq.x=-_jq.x;_jq.y=-_jq.y;_jq.z=-_jq.z;_jq.w=-_jq.w;}
     const w=Math.min(1,_jq.w),ang=2*Math.acos(w),sn=Math.sqrt(Math.max(0,1-w*w));
@@ -1255,7 +1255,7 @@ function jdgTick(){const J=SB.judge;if(!J||!J.cur)return;let dsp=0;
 function jdgLandCos(){   /* cosinus entre l'axe avant de la planche et la direction de la vitesse (signe : sens de reception) */
   if(S.rb)_jf.set(0,0,1).applyQuaternion(S.Qa);else _jf.set(Math.sin(S.yaw),0,Math.cos(S.yaw));
   const l=S.v.length();return l<0.3?1:_jf.dot(S.v)/l;}
-function jdgLand(lc){const J=SB.judge;if(!J)return null;const hs=Math.hypot(S.v.x,S.v.z),swNow=(!!S.sw!==(lc<0&&hs>1.5))!==!!S.dg;
+function jdgLand(lc){const J=SB.judge;if(!J)return null;const hs=Math.hypot(S.v.x,S.v.z),swNow=!!S.sw!==(lc<0&&hs>1.5);
   const r=J.land({landing:lc,sw:swNow});if(!r)return null;r.pts=Math.round(r.total*J.ptsScale);return r;}
 /* ===== modes de jeu (lib/modes.js) : fin d'epreuve et panneau de resultats ===== */
 function resShow(o){

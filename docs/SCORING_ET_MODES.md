@@ -17,7 +17,7 @@ Un "Trick snooper" est branche sur le joueur (FUN_10085130 : joueur+0x1c8). Le c
 
 **Notes d'epreuve** : half-pipe (FUN_100ac5b0) : moyenne sans rotation + moyenne rotation + amplitude moyenne + somme / (max(min_rot_hits, nb rot) + max(min_non_rot_hits, nb non rot)) ; < 20 echec, > 31 reussi. Big air (FUN_100aca60) : figure la plus longue : score + amplitude ; < 12 echec, > 18 reussi. Les figures tombees sont multipliees par `fall_point_factor`.
 
-Points a verifier (hypotheses marquees dans le code) : cote du mur (type 1/2 selon le signe de l'ecart a l'axe : si "Alley Oop" apparait du mauvais cote, inverser dans `jdgPipeType`) ; `Switch` = le surfeur roule avec le pied avant different de son pied de depart (corrige en v169) ; `ptsScale` (50 points de jeu par point de juge).
+Points a verifier (hypotheses marquees dans le code) : cote du mur (type 1/2 selon le signe de l'ecart a l'axe : si "Alley Oop" apparait du mauvais cote, inverser dans `jdgPipeType`) ; `Switch` = le surfeur roule avec le pied avant different de son pied de depart a l'impulsion du saut (corrige en v170) ; `ptsScale` (50 points de jeu par point de juge).
 
 ## 1. Le juge d'origine (Supreme_Game.dll)
 
