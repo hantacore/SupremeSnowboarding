@@ -102,6 +102,9 @@ window.SB_PHYS = {
     inclinaisonAir: 3,          // [reglage] en l'air, l'inclinaison revient a zero a cette vitesse (1/s)
     gripCarrePipe: 0.75,        // [config] halfpipe_board_canting_friction_coeff (DLL : utilise a la place de board_canting_friction_coeff dans les half-pipes)
     gripPlanchePipe: 1,         // [config] halfpipe_board_friction_coeff
+    carreInstant: 1,            // [DLL] FUN_10098360 : la prise de carre utilise sin(0,5 x direction) du controleur (+0x28 = +0x24 x 0,5), instantanee ; 0 = ancien modele (inclinaison lissee 0,995/0,005, retard ~2 s)
+    angleCarre: 0.5,            // [DLL] _DAT_10163a68 : angle de carre = 0,5 x direction
+    carveAngle: 0.16,           // [DLL] rotation de l'axe lateral de la force de prise = turning_factor x direction (rad) ; 0 = desactive
     gripCarre: 0.5,             // [config] board_canting_friction_coeff : part de la prise de carre qui depend de l'inclinaison (sin)
     gripPlanche: 0.5,           // [config] board_friction_coeff : part fixe de la prise de carre
     gripEchelle: 3.3,           // [config] board_friction_scale : multiplicateur de toute la prise de carre

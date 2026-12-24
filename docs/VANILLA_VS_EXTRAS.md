@@ -37,3 +37,5 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - v153 : extras/lib/sbi18n.js, extras/lib/i18n_en.js (traduction ; aucun comportement de jeu modifie).
 
 - v155 : extras/models/billboard_curved.js, billboard_wide.js ; tools/build_billboards2.py (extras ; seul n_lobby gagne 2 objets).
+
+- v156 : tools/rebuild_unmodded.py ; les 9 niveaux de piste vanilla sont regeneres depuis LevelsUnmodded (objets, clotures, cameras, lumieres, rivaux). Correction de physique de la prise de carre (physique.js : carreInstant, angleCarre, carveAngle).
