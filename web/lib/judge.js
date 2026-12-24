@@ -83,11 +83,11 @@ function nameOf(t,switchNow){const v=[];let air=false;const ht=t.ht,fl=t.flips,p
   grabName(t,v,air);
   return v.join(" ").replace(/\*/g,"");}
 
-/* atterrissage (FUN_100aa870). o = {landing (cosinus planche/vitesse, signe = sens), sw (stance courante = goofy), kind: "pipe"|"big"} */
+/* atterrissage (FUN_100aa870). o = {landing (cosinus planche/vitesse, signe = sens), sw (true = roule dans le sens oppose a son pied de depart), kind: "pipe"|"big"} */
 J.land=function(o){const t=J.cur;if(!t||J.air<MIN_AIR||J.timer>=0)return null;
   t.rev=(o.landing>0)!==t.fwd;t.landing=Math.abs(o.landing);J.timer=0;
   t.flips=t.flipType===2?-t.hd:t.hd;
-  t.sw=t.flipped?!o.sw:!!o.sw;   /* "Switch" : stance a l'arrivee differente de celle du decollage */
+  t.sw=!!o.sw;   /* "Switch" : o.sw = le surfeur roule avec le pied avant different de celui de depart (pied de depart du joueur) */
   let ht=halfTurns(t.spin,t.type===0?!t.rev:t.rev);if(!t.flipped)ht=-ht;t.ht=ht;
   if(t.type!==0){let c=t.flipped;if(t.type!==1)c=!c;t.alley=false;if(ht!==0){if(ht>0)c=!c;t.alley=c;}}
   t.grabRatio=t.grabFrames/t.frames;t.done=true;

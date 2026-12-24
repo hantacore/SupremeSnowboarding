@@ -1255,7 +1255,7 @@ function jdgTick(){const J=SB.judge;if(!J||!J.cur)return;let dsp=0;
 function jdgLandCos(){   /* cosinus entre l'axe avant de la planche et la direction de la vitesse (signe : sens de reception) */
   if(S.rb)_jf.set(0,0,1).applyQuaternion(S.Qa);else _jf.set(Math.sin(S.yaw),0,Math.cos(S.yaw));
   const l=S.v.length();return l<0.3?1:_jf.dot(S.v)/l;}
-function jdgLand(lc){const J=SB.judge;if(!J)return null;const hs=Math.hypot(S.v.x,S.v.z),swNow=!!S.sw!==(lc<0&&hs>1.5);
+function jdgLand(lc){const J=SB.judge;if(!J)return null;const hs=Math.hypot(S.v.x,S.v.z),swNow=(!!S.sw!==(lc<0&&hs>1.5))!==!!S.dg;
   const r=J.land({landing:lc,sw:swNow});if(!r)return null;r.pts=Math.round(r.total*J.ptsScale);return r;}
 /* ===== modes de jeu (lib/modes.js) : fin d'epreuve et panneau de resultats ===== */
 function resShow(o){

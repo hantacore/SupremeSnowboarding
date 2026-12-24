@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v169 (2026-12-24)
+
+- **Switch (correction)** : « Switch » n'est plus « stance differente de celle du decollage » mais le sens du pied de depart : le surfeur est switch quand il roule avec le pied avant different de celui avec lequel il a demarre (`S.dg`), y compris apres une reception a l'envers.
+
 ## v168 (2026-12-24)
 
 - **Juge de figures d'origine** (`web/lib/judge.js`, port de la classe du "Trick snooper" de la DLL) : detection des figures reproduite (vol >= 0,5 s, rotation autour de l'axe haut du corps, passages tete en bas = saltos, sens de reception, grab le plus tenu, alley-oop, switch, to fakie), noms d'origine (Fs/Bs, Alley Oop, Double/Triple Frontflip/Backflip, Misty Flip, Mctwist, Wetcat, Haakon Flip, Ninety Roll, Rodeo, Corkscrew, To Fakie), score d'une figure et amplitude avec les `judge.txt` de chaque piste (`web/lib/judge_cfg.js`, genere par `tools/build_judge_cfg.py`), note d'epreuve half-pipe (4 composantes /10) et big air, facteur de chute. Remplace l'ancien calcul de points fixes. Test : `node tools/test_judge.mjs`.
