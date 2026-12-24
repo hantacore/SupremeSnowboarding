@@ -175,5 +175,13 @@ SB.i18n.add("en",{
 "Clic sur un point du squelette dans la vue pour le choisir. Toute modification crée automatiquement une clé à l'image courante.":"Click a skeleton point in the view to pick it. Any change automatically creates a key at the current frame.",
 "Affichage":"Display","Squelette":"Skeleton","Export":"Export","Pour le jeu (.js)":"For the game (.js)","Projet (.json)":"Project (.json)","Importer un projet":"Import a project","Le fichier « Pour le jeu » remplace":"The “For the game” file replaces",
 ": les clips y portent le même format que les clips d'origine (25 i/s, quaternions locaux, positions des os racine). Un clip du même nom qu'un clip d'origine le remplace dans le jeu ; sinon il s'ajoute à la liste. Les animations sont aussi gardées dans ce navigateur.":": its clips use the same format as the original clips (25 fps, local quaternions, root bone positions). A clip with the same name as an original clip replaces it in the game; otherwise it is added to the list. Animations are also kept in this browser.",
-"+ Clé":"+ Key","Suppr. clé":"Delete key","Dupliquer la clé précédente ici":"Duplicate the previous key here","Animation":"Animation","Squelette ":"Skeleton "
+"+ Clé":"+ Key","Suppr. clé":"Delete key","Dupliquer la clé précédente ici":"Duplicate the previous key here","Animation":"Animation","Squelette ":"Skeleton ",
+/* --- v168 : modes de jeu, juge de figures --- */
+"MODE DE JEU":"GAME MODE","Course":"Race","Contre la montre":"Time trial","Freestyle":"Freestyle","Competition":"Competition",
+"Arriver premier":"Finish first","Seul, meilleur temps (ghost)":"Alone, best time (ghost)","Meilleur score jusqu'a l'arrivee":"Best score up to the finish line","Meilleur score en temps limite, sans chute":"Best score in a time limit, no falls",
+"Mode de jeu":"Game mode","Score figures :":"Tricks score:","Score :":"Score:","Temps :":"Time:","Meilleure figure :":"Best trick:","Note du juge :":"Judge's mark:","echec":"failed","correct":"fair","reussi":"passed",
+"temps ecoule":"time is up","chute":"fall","arrivee":"finish","Nouveau record !":"New record!","Record :":"Record:","R : rejouer - bouton : retour au lobby":"R: replay - button: back to the lobby",
+"Haut / bas : choisir le mode   -   Saut / Entree / clic : partir   -   Echap : retour aux pistes":"Up / down: pick the mode   -   Jump / Enter / click: start   -   Esc: back to the tracks",
+"Fleches / stick : choisir   -   Saut / Entree / clic : continuer   -   Echap : retour":"Arrows / stick: choose   -   Jump / Enter / click: continue   -   Esc: back",
+"Competition : ":"Competition: ","Freestyle : ":"Freestyle: ","Temps : ":"Time: ","Arrivee ! ":"Finish! "
 });

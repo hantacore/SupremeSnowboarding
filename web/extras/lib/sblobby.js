@@ -8,7 +8,7 @@ const BIOMES=[["alpine","ALPINE","#3d7fc4"],["forest","FOREST","#3f9a52"],["vill
 const KINDS=[["easy","Facile"],["medium","Moyen"],["hard","Difficile"],["pipe","Half-pipe"],["ramp","Tremplin"]];
 const CW=1280,CH=864;let screen=null;
 let C=null,grp=null,face=null,cv=null,cx=null,tex=null,hint=null,pos=null,yaw=0;
-const O={active:false,t:0,sel:[0,0],near:false,pj:false,rep:0,lastFy:0,lastSt:0,going:0};
+const O={active:false,t:0,sel:[0,0],near:false,pj:false,rep:0,lastFy:0,lastSt:0,going:0,stage:0,msel:0,avail:[]};   /* stage 0 : choix de la piste ; stage 1 : choix du mode de jeu (v168) */
 O.get=()=>O;
 SB.lobby=O;
 
@@ -24,7 +24,25 @@ function icon(g,kind,x,y,s){   /* pictogrammes : code des pistes de ski (cercle 
   else{g.fillStyle="#7a3b1f";g.beginPath();g.arc(0,0,s/2,0,7);g.fill();g.fillStyle="#f2d9b0";g.beginPath();g.moveTo(-s*0.34,s*0.22);g.lineTo(s*0.34,s*0.22);g.lineTo(s*0.34,-s*0.22);g.closePath();g.fill();}
   g.restore();
 }
+const levelId=()=>BIOMES[O.sel[0]][0]+"_"+KINDS[O.sel[1]][0];
+function drawModes(){
+  const g=cx,W=CW,H=CH,M=SB.modes,id=levelId(),b=BIOMES[O.sel[0]],k=KINDS[O.sel[1]];
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#16314f");bg.addColorStop(1,"#0b1727");g.fillStyle=bg;g.fillRect(0,0,W,H);
+  g.textAlign="center";g.fillStyle=b[2];rr(g,W/2-260,30,520,44,10);g.fill();g.fillStyle="#fff";g.font="700 26px system-ui,sans-serif";g.fillText(b[1]+" - "+SB.t(k[1]),W/2,62);
+  icon(g,k[0],W/2-310,52,56);
+  g.font="700 40px system-ui,sans-serif";g.fillText(SB.t("MODE DE JEU"),W/2,130);
+  const n=O.avail.length,top=170,rh=(H-top-70)/Math.max(n,2);
+  O.avail.forEach((m,j)=>{const y=top+j*rh,sel=O.msel===j,d=M.DEFS[m];
+    g.fillStyle=sel?"rgba(255,225,120,.28)":"rgba(255,255,255,.08)";rr(g,80,y,W-160,rh-14,14);g.fill();
+    if(sel){g.strokeStyle="#ffd84a";g.lineWidth=5;rr(g,80,y,W-160,rh-14,14);g.stroke();}
+    g.fillStyle=sel?"#ffd84a":"#3d6fa5";g.beginPath();g.arc(150,y+(rh-14)/2,34,0,7);g.fill();g.fillStyle="#10202f";g.font="800 34px system-ui,sans-serif";g.fillText(d.i,150,y+(rh-14)/2+12);
+    g.textAlign="left";g.fillStyle="#fff";g.font="700 34px system-ui,sans-serif";g.fillText(SB.t(d.n),210,y+(rh-14)/2-6);
+    g.font="22px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.7)";g.fillText(SB.t(d.d)+(m==="comp"?" ("+M.limit(id)+" s)":""),210,y+(rh-14)/2+28);
+    const bv=M.best(id,m);g.textAlign="right";g.fillStyle=bv?"#ffe27a":"rgba(255,255,255,.4)";g.font="24px system-ui,sans-serif";g.fillText(bv?SB.t("Record")+" "+M.fmtVal(m,bv):SB.t("Pas encore couru"),W-110,y+(rh-14)/2+8);g.textAlign="center";});
+  if(tex)tex.needsUpdate=true;
+}
 function draw(){
+  if(O.stage===1){drawModes();return;}
   const g=cx,W=CW,H=CH;
   const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#16314f");bg.addColorStop(1,"#0b1727");g.fillStyle=bg;g.fillRect(0,0,W,H);
   g.fillStyle="rgba(255,255,255,.07)";g.beginPath();g.moveTo(0,200);for(let i=0;i<=16;i++)g.lineTo(i*W/16,120+((i*37)%5)*26+(i%2?22:0));g.lineTo(W,200);g.lineTo(W,0);g.lineTo(0,0);g.fill();   /* silhouette de montagne */
@@ -45,6 +63,7 @@ function draw(){
 }
 function tileAt(u,v){   /* u,v : 0..1 sur la face de la carte (v vers le bas) -> [colonne, ligne] ou null */
   const W=CW,H=CH,x=u*W,y=v*H,cw=W/3,top=92,rh=(H-top-20)/KINDS.length;
+  if(O.stage===1){const n=O.avail.length,t2=170,r2=(H-t2-70)/Math.max(n,2),j=Math.floor((y-t2)/r2);return(x>80&&x<W-80&&j>=0&&j<n&&y-t2-j*r2<r2-14)?[0,j]:null;}
   const i=Math.floor(x/cw),j=Math.floor((y-top-8)/rh);
   if(i<0||i>2||j<0||j>=KINDS.length)return null;
   const x0=i*cw+14;if(x<x0||x>x0+cw-28)return null;
@@ -73,9 +92,9 @@ O.init=function(ctx){
   const st=document.createElement("style");st.textContent="body.lobby #rank,body.lobby #time,body.lobby #speed,body.lobby #mini,body.lobby #gauges,body.lobby #sw{display:none!important}body.lobmap #help,body.lobmap #title,body.lobmap #modes,body.lobmap #topbar{display:none!important}#blobby{position:fixed;left:50%;top:58%;transform:translateX(-50%);z-index:12;display:none;padding:14px 26px;font:700 22px system-ui,sans-serif;color:#fff;background:#2f7be5;border:2px solid #fff;border-radius:12px;cursor:pointer}#blobby:hover{background:#4a91f5}";document.head.appendChild(st);
   const el=C.renderer.domElement;
   const pick=e=>{if(!O.active||!face)return null;const r=el.getBoundingClientRect(),nx=((e.clientX-r.left)/r.width)*2-1,ny=-((e.clientY-r.top)/r.height)*2+1,rc=new C.THREE.Raycaster();rc.setFromCamera({x:nx,y:ny},C.camera);const h=rc.intersectObject(face)[0];return h&&h.uv?tileAt(h.uv.x,1-h.uv.y):null;};
-  el.addEventListener("pointermove",e=>{const t=pick(e);if(t&&(t[0]!==O.sel[0]||t[1]!==O.sel[1])){O.sel=t;draw();}el.style.cursor=t?"pointer":"";});
-  el.addEventListener("pointerdown",e=>{if(!O.active)return;const t=pick(e);if(t){O.sel=t;draw();O.go();}});
-  addEventListener("keydown",e=>{if(!O.active)return;if(e.code==="Escape"){O.close();e.preventDefault();}else if(e.code==="Enter"||e.code==="NumpadEnter"){O.go();e.preventDefault();}});
+  el.addEventListener("pointermove",e=>{const t=pick(e);if(O.stage===1){if(t&&t[1]!==O.msel){O.msel=t[1];draw();}}else if(t&&(t[0]!==O.sel[0]||t[1]!==O.sel[1])){O.sel=t;draw();}el.style.cursor=t?"pointer":"";});
+  el.addEventListener("pointerdown",e=>{if(!O.active)return;const t=pick(e);if(t){if(O.stage===1)O.msel=t[1];else O.sel=t;draw();O.go();}});
+  addEventListener("keydown",e=>{if(!O.active)return;if(e.code==="Escape"){if(O.stage===1){O.stage=0;draw();}else O.close();e.preventDefault();}else if(e.code==="Enter"||e.code==="NumpadEnter"){O.go();e.preventDefault();}});
 };
 O.onLevel=function(L,world){
   SB.vit.use("lobby",false);screen=null;if(grp&&grp.parent)grp.parent.remove(grp);grp=face=null;O.active=false;document.body.classList.remove("lobmap");O.t=0;O.near=false;O.going=0;
@@ -85,10 +104,13 @@ O.onLevel=function(L,world){
   if(o&&mo)build(world,[o[1],o[3],o[5]||0,o[6]||0],mo,o[4]||1);
   else{const m=L.lobby.map;build(world,[m[0],m[1],m[2],0],mo,2.2);}   /* sans objet place : panneau virtuel a la position L.lobby.map */
 };
-O.open=function(){if(O.active||!grp)return;O.active=true;O.pj=true;O.rep=0;draw();if(C.rider)C.rider.visible=false;};
+O.open=function(){if(O.active||!grp)return;O.stage=0;O.active=true;O.pj=true;O.rep=0;draw();if(C.rider)C.rider.visible=false;};
 O.close=function(){if(!O.active)return;O.active=false;if(C.rider)C.rider.visible=true;C.renderer.domElement.style.cursor="";};
 O.go=function(){
-  const id=BIOMES[O.sel[0]][0]+"_"+KINDS[O.sel[1]][0];O.active=false;O.going=1;
+  const M=SB.modes;
+  if(O.stage===0&&M){const a=M.avail(levelId());if(a.length){O.avail=a;O.msel=Math.max(0,a.indexOf(M.get(levelId())));O.stage=1;O.rep=0.35;draw();return;}}
+  if(O.stage===1&&M){M.set(O.avail[O.msel]);}
+  const id=levelId();O.stage=0;O.active=false;O.going=1;
   if(C.rider)C.rider.visible=true;C.renderer.domElement.style.cursor="";
   C.toast(BIOMES[O.sel[0]][1]+" - "+KINDS[O.sel[1]][1],900);setTimeout(()=>{O.going=0;C.load(id);},350);
 };
@@ -102,14 +124,14 @@ O.update=function(dt){
   const dx=S.p.x-pos.x,dz=S.p.z-pos.z,c=Math.cos(yaw),s=Math.sin(yaw),lx=dx*c-dz*s,lz=dx*s+dz*c;   /* repere de la carte : +z = devant */
   O.near=!O.going&&Math.abs(lx)<5+O.dist*0.3&&lz>0.3&&lz<O.dist+3;
   if(O.active){
-    hint.textContent="Fleches / stick : choisir   -   Saut / Entree / clic : partir   -   Echap : retour";hint.style.display="block";
+    hint.textContent=O.stage===1?"Haut / bas : choisir le mode   -   Saut / Entree / clic : partir   -   Echap : retour aux pistes":"Fleches / stick : choisir   -   Saut / Entree / clic : continuer   -   Echap : retour";hint.style.display="block";
     O.rep-=dt;const st=INP.steer,fy=INP.fy;let mv=null;
     const dirx=Math.abs(st)>0.55?Math.sign(st):0,diry=Math.abs(fy)>0.55?-Math.sign(fy):0;
     if((dirx||diry)&&O.rep<=0){mv=[dirx,diry];O.rep=(O.lastDir&&O.lastDir[0]===dirx&&O.lastDir[1]===diry)?0.18:0.35;O.lastDir=[dirx,diry];}
     if(!dirx&&!diry){O.rep=0;O.lastDir=null;}
-    if(mv){O.sel=[(O.sel[0]+mv[0]+3)%3,Math.max(0,Math.min(KINDS.length-1,O.sel[1]+mv[1]))];draw();}
+    if(mv){if(O.stage===1){O.msel=Math.max(0,Math.min(O.avail.length-1,O.msel+(mv[1]||mv[0])));draw();}else{O.sel=[(O.sel[0]+mv[0]+3)%3,Math.max(0,Math.min(KINDS.length-1,O.sel[1]+mv[1]))];draw();}}
     if(jp)O.go();
-    if(INP.brake&&!O.bk){O.close();}O.bk=INP.brake;
+    if(INP.brake&&!O.bk){if(O.stage===1){O.stage=0;draw();}else O.close();}O.bk=INP.brake;
   }else if(O.near&&!O.going){hint.textContent="Saut : consulter la carte des pistes";hint.style.display="block";if(jp)O.open();}
   else if(!O.going)hint.style.display="none";
 };

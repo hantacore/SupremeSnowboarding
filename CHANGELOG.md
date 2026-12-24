@@ -2,6 +2,13 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v168 (2026-12-24)
+
+- **Juge de figures d'origine** (`web/lib/judge.js`, port de la classe du "Trick snooper" de la DLL) : detection des figures reproduite (vol >= 0,5 s, rotation autour de l'axe haut du corps, passages tete en bas = saltos, sens de reception, grab le plus tenu, alley-oop, switch, to fakie), noms d'origine (Fs/Bs, Alley Oop, Double/Triple Frontflip/Backflip, Misty Flip, Mctwist, Wetcat, Haakon Flip, Ninety Roll, Rodeo, Corkscrew, To Fakie), score d'une figure et amplitude avec les `judge.txt` de chaque piste (`web/lib/judge_cfg.js`, genere par `tools/build_judge_cfg.py`), note d'epreuve half-pipe (4 composantes /10) et big air, facteur de chute. Remplace l'ancien calcul de points fixes. Test : `node tools/test_judge.mjs`.
+- **4 modes de jeu** (`web/lib/modes.js`) : course (rivaux, comme avant), contre-la-montre (sans rivaux, meilleur ghost affiche), freestyle (meilleur score jusqu'a l'arrivee), competition (meilleur score en temps limite : 120 s pistes, 90 s half-pipe, 60 s tremplin ; la premiere chute termine l'epreuve, score conserve). Half-pipes et tremplins : freestyle et competition. Menu deroulant du mode dans le titre, ecran de resultats (temps, score, meilleure figure, note du juge, record), records separes par mode.
+- **Lobby** : apres le choix de la piste sur la carte, un deuxieme ecran propose les modes disponibles (haut/bas, saut ou Entree pour partir, Echap pour revenir).
+- Documentation : `docs/SCORING_ET_MODES.md` (detection decodee dans la DLL, formules, modes).
+
 ## v167 (2026-12-24)
 
 - Document de conception `docs/SCORING_ET_MODES.md` : decodage du juge d'origine (judge.txt, formules de la DLL), etat du scoring du port, 4 modes de jeu (course, contre-la-montre, freestyle, freestyle competition), integration au lobby et plan de livraison. Aucun changement de code.

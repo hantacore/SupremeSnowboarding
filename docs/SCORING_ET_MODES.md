@@ -1,6 +1,23 @@
 # Scoring (juge d'origine) et modes de jeu
 
-Spec de travail, v167. Rien n'est encore code dans le jeu : ce document fixe le modele a porter.
+Etat : **implemente en v168** (`web/lib/judge.js`, `web/lib/judge_cfg.js`, `web/lib/modes.js`, hooks dans `web/index.html`, ecran de modes dans `web/extras/lib/sblobby.js`).
+Test unitaire du juge : `node tools/test_judge.mjs`. Les `judge.txt` sont convertis par `tools/build_judge_cfg.py` (outil de developpement).
+
+## 0. Detection des figures dans la DLL (decodee en v168)
+
+Un "Trick snooper" est branche sur le joueur (FUN_10085130 : joueur+0x1c8). Le corps (FUN_10098360, pas fixe de 10 ms) l'appelle :
+- **decollage** (FUN_100aa260), au saut voulu : cree une figure (0x4c octets) si le juge n'est pas deja en vol. Enregistre : mur (type 0 = big air, 1/2 = mur du half-pipe), position du surfeur (`flipped`), sens avant/arriere de la planche par rapport a la vitesse (`fwd`), sens du salto voulu (`flip_type` 1 avant / 2 arriere, seuil sur l'entree).
+- **chaque pas en l'air** (FUN_100aa650) : compte les images, le temps de vol, le grab tenu (nom ; la DLL ne remet jamais le nom a vide : le ratio de grab compte donc toutes les images apres le premier grab), le point haut, les **passages tete en bas** (`head_down_count` : front montant de M[4] < 0, une inversion = un salto) et integre la **rotation autour de l'axe haut du corps** (`spin += (M[1]*w.x + M[4]*w.y + M[7]*w.z) * 0,01`).
+- **atterrissage** (FUN_100aa870, param = cosinus entre l'axe avant de la planche et la direction de la vitesse) : n'a lieu que si le vol a dure >= 0,5 s. Calcule : `landing = |cos|` ; `reversed` = (cos > 0) != `fwd` ; `flips` = nombre d'inversions (negatif si salto arriere) ; **demi-tours** `p180` = `2 x tours entiers + 1` (si l'orientation est inversee par rapport au decollage en big air) ou `2 x tour le plus proche` (sinon), signe selon le sens de rotation et la position du surfeur (frontside/backside) ; `grab_ratio` = images en grab / images ; `Switch` si la position a l'arrivee differe ; en half-pipe `alley_oop` = (mur, position, sens de rotation).
+- **chute** (FUN_100ac460) : dans les 2 s (big air) ou 5 s (half-pipe) apres une figure, ou en vol, la figure est marquee tombee (`fall_point_factor`).
+
+**Noms** (FUN_100ab6e0/100abfa0/100abd50/100ac240/100ab590) : `Switch` + `Fs`/`Bs` (+ `Alley Oop`) + degres (|demi-tours| x 180) + salto (`Frontflip`/`Backflip`, `Double`, `Triple`) + grab le plus tenu ; combinaisons : `Ninety Roll`, `Misty Flip` (big air) / `Mctwist` (pipe), `Wetcat` (-5 demi-tours), `Haakon Flip`, `Rodeo` (salto arriere + rotation), `Corkscrew` (rotation avec salto de depart), `To Fakie` (pipe : vol droit qui ressort en arriere), `Air` si rien.
+
+**Score** d'une figure (FUN_100ac9e0) : `landing x c.landing + grab_ratio x c.grab + |p180| x c.p180 + |flips| x c.flip + c.offset (+ c.alley_oop) (+ c.to_fakie si inverse)`, plafonne a `clamp` (10). Categories : sans rotation (`flips == 0` et `|p180| < 2`) -> Non_Rotation ; sinon Rotation ; big air -> Bigair. Amplitude (FUN_100ab000) : `max_points x clamp((hauteur + height_offset) / max_height)`.
+
+**Notes d'epreuve** : half-pipe (FUN_100ac5b0) : moyenne sans rotation + moyenne rotation + amplitude moyenne + somme / (max(min_rot_hits, nb rot) + max(min_non_rot_hits, nb non rot)) ; < 20 echec, > 31 reussi. Big air (FUN_100aca60) : figure la plus longue : score + amplitude ; < 12 echec, > 18 reussi. Les figures tombees sont multipliees par `fall_point_factor`.
+
+Points a verifier (hypotheses marquees dans le code) : cote du mur (type 1/2 selon le signe de l'ecart a l'axe : si "Alley Oop" apparait du mauvais cote, inverser dans `jdgPipeType`) ; `Switch` = position a l'arrivee differente de celle du decollage ; `ptsScale` (50 points de jeu par point de juge).
 
 ## 1. Le juge d'origine (Supreme_Game.dll)
 
@@ -27,7 +44,7 @@ Orientation : "Switch" si pied inverse, "Corkscrew" (rotation + flip), "To Fakie
 ## 2. Ce que fait le port aujourd'hui
 `trickName(spin,flip,grabs)` (index.html) : points fixes (flips*300 + rot/90*100 + 200 corkscrew + 120/s de grab + 60/grab), ajoutes a `S.score` a l'atterrissage. Pas d'amplitude, pas de moyenne, pas de seuils, pas de judge.txt.
 
-## 3. Cible : un module `SB.judge`
+## 3. Module `SB.judge` (fait)
 - Charge `judge.txt` du niveau (ou valeurs par defaut par type), calcule score par figure (formule 1), note d'epreuve (formule 2), garde le total libre (arcade) en plus de la note 0-10.
 - Le score arcade actuel reste affiche ; la note juge sert au championnat (types half-pipe/rampe) et aux modes freestyle.
 
@@ -48,7 +65,8 @@ Parametres par niveau : `modes` autorises (ex. half-pipe/rampe : freestyle + com
 - HUD : race = place/N ; trial = temps + delta ghost ; free = score ; comp = score + compte a rebours + indicateur "sans chute".
 - Fin d'epreuve : ecran de resultats (temps / score / note juge, nouveau record).
 
-## 6. Plan de livraison
+## 6. Livraison
+Tout est livre en v168 (juge, 4 modes, selection dans la carte du lobby, records par mode). Anciennement prevu :
 1. v168 : `SB.judge` (config + formules) + HUD note, sur half-pipe uniquement, avec tests de coherence contre judge.txt.
 2. v169 : selecteur de mode dans la carte des pistes + etat S.mode + records par mode.
 3. v170 : freestyle competition (chrono, fin sur chute) + ecran de resultats.
