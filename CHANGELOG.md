@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v159 (24/12/2026)
+- Cabine de télépherique : texture générique « gondola/Cabine » (web/extras/textures/gondola__Cabine.png) + UV en projection planaire (1 tuile = 2 m), pour pouvoir la surcharger plus tard (remplacer le fichier, ou manifest). Version intégrée : teintée par les couleurs d'origine ; un fichier de remplacement s'affiche tel quel. Script : tools/gondola_uv.py.
+
 ## v158 (24/12/2026)
 - Sons : les sons d'origine (snd.zip) sont intégrés (web/extras/snd/ : core.js + une banque de voix par personnage, chargée à la demande) : glisse/carre par matière (neige, poudreuse, glace), vent, saut, réception, chocs d'objets, chutes, checkpoints, arrivée, voix des riders, pas dans la neige. Moteur : web/extras/lib/sbsnd.js. Les sons synthétiques restent en repli. Annonceur de figures non branché.
 - Lobby : heightmap 512x512 avec relief de montagne (jusqu'à ~400 m), arbres sur les contreforts, skyboxes Alpine.

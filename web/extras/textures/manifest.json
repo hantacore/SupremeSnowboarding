@@ -27,6 +27,10 @@
   "heli/Palette": {
    "f": "heli__Palette.png",
    "sha1": "09654000aa6f0887548b98327ad9d7ae9aa42348"
+  },
+  "gondola/Cabine": {
+   "f": "gondola__Cabine.png",
+   "sha1": "45413431b1afbbfb2be7c6a69a3561f73d8f7b41"
   }
  }
 }

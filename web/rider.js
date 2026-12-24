@@ -539,6 +539,7 @@ function propMat(THREE,m,opt){
     const al=u.startsWith("data:image/png")||/\.png(\?|$)/i.test(u);
     const pm=new THREE.MeshPhongMaterial({map:t,shininess:0,specular:0x000000,alphaTest:al?0.5:0,side:al?THREE.DoubleSide:THREE.FrontSide});
     if(/^banner_texture__/.test(k)||/^banners?__/.test(k)){const ev=SB.fxEnv(THREE,"envi2");if(ev){pm.envMap=ev;pm.combine=THREE.AddOperation;pm.reflectivity=0.25;}}   /* v151 : bannieres : envmap_texture = envi2 (morph.txt) */
+    if(m.tint&&m.tint.indexOf(i)>=0&&u.startsWith("data:")){pm.vertexColors=true;pm.side=THREE.FrontSide;}   /* texture generique integree : teintee par les couleurs de sommets ; une texture de remplacement (fichier) s'affiche telle quelle */
     out.push(pm);}
   return out;
 }
