@@ -24,13 +24,13 @@
    "f": "billboard_curved__atlas.jpg",
    "sha1": "db106b4f6f4dc7c0d8dfc2a299a85d388ed8808e"
   },
-  "heli/Palette": {
-   "f": "heli__Palette.png",
-   "sha1": "09654000aa6f0887548b98327ad9d7ae9aa42348"
-  },
   "gondola/Cabine": {
    "f": "gondola__Cabine.png",
    "sha1": "45413431b1afbbfb2be7c6a69a3561f73d8f7b41"
+  },
+  "heli/Livery": {
+   "f": "heli__Livery.jpg",
+   "sha1": "402103da980661184ccaa15aa3b2d43402ce48cd"
   }
  }
 }

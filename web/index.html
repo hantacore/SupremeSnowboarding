@@ -171,6 +171,7 @@ const MOBQ=!/[?&]hq=1/.test(location.search)&&(matchMedia("(pointer:coarse)").ma
 renderer.setPixelRatio((MOBQ||/[?&]showcase=1/.test(location.search))?1:Math.min(devicePixelRatio||1,1.5));
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(70,1,0.3,4600);
+const FOVSP=(()=>{try{const v=new URLSearchParams(location.search).get("fovsp");return v===null||v===""?0.12:+v;}catch(e){return 0.12;}})();   /* v165 : elargissement du champ avec la vitesse (invention du port, absent des configs d'origine) ramene de 0,45 a 0,12 deg par m/s ; ?fovsp=0.45 restaure l'ancien */
 const amb=new THREE.AmbientLight(0xffffff,1),sun=new THREE.DirectionalLight(0xffffff,1);
 scene.add(amb,sun,sun.target);
 const LP=[];for(let i=0;i<8;i++){const l=new THREE.PointLight(0xffffff,0,5,1.5);l.position.set(0,-9999,0);scene.add(l);LP.push(l);}   // 8 vraies lumieres recyclees sur les sources les plus proches du surfeur
@@ -1457,7 +1458,7 @@ function updateCamera(dt){
   if(S.cam!==CAMX.idx){   /* changement de camera : filtres remis a zero, fondu de camera_fade_time depuis la vue actuelle */
     CAMX.st={};if(CAMX.idx!==-2){CAMX.fade=0.3;CAMX.rel=[camera.position.x-S.p.x,camera.position.y-S.p.y,camera.position.z-S.p.z];const w=new THREE.Vector3();camera.getWorldDirection(w);CAMX.d0=[w.x,w.y,w.z];}
     CAMX.idx=S.cam;}
-  let pos,fwd,up=[0,-1,0],fov=66+Math.min(sp,40)*0.45,fps=false;
+  let pos,fwd,up=[0,-1,0],fov=66+Math.min(sp,40)*FOVSP,fps=false;
   if(S.cam<nl){
     const cfg=list[S.cam],off=cfg.offset||[0,0,0],to=cfg.target_offset||[0,0,0];fps=cfg.parent_bone==="fps";
     let v=CAMX.va.slice();const s=Math.hypot(v[0],v[1],v[2]),df=cfg.direction_fade||0.1;
@@ -1503,7 +1504,7 @@ function updateCamera(dt){
   look.set(px+fx,py+fy,pz+fz);camera.lookAt(look);camera.up.set(0,1,0);
   camYaw=Math.atan2(fx,fz);
   if(fps!==CAMX.hid){CAMX.hid=fps;rider.visible=!fps;}
-  if(S.cam<nl){const f2=(list[S.cam].fov||66)+Math.min(sp,40)*0.45;if(Math.abs(camera.fov-f2)>0.1){camera.fov+=(f2-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}}
+  if(S.cam<nl){const f2=(list[S.cam].fov||66)+Math.min(sp,40)*FOVSP;if(Math.abs(camera.fov-f2)>0.1){camera.fov+=(f2-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}}
   followSky();
 }
 function followSky(){sky.position.copy(camera.position);stars.position.copy(camera.position);if(skyBox.mesh)skyBox.mesh.position.copy(camera.position);

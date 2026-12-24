@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v165 (2026-12-24)
+- Helicoptere : vraie texture peinte a la place de la palette (extras/textures/heli__Livery.jpg, 2048x2048, planches orthographiques droite/gauche/dessus/dessous/avant/arriere) : livree rouge et blanche, vitres teintees avec reflets, panneaux, rivets, salissures, inscriptions SUPREME / H-27, pales a bouts jaunes. Les UV du corps, du rotor et du rotor de queue sont refaits. Repeindre : editer le jpg. Outil : tools/build_heli_texture.py (source : tools/data/).
+- Perception de vitesse : la physique est inchangee (pas fixe de 10 ms, vitesses moyennes proches de l'original). L'elargissement du champ de vision avec la vitesse (+0,45 deg par m/s, jusqu'a +18 deg) etait une invention du port : ramene a +0,12 deg par m/s ; ?fovsp=0.45 restaure l'ancien comportement.
+
 ## v164 (2026-12-24)
 - Sapins (Tree_Fir_1, Tree_Fir_2) : le modele d'origine n'a pas de tronc ; les UV des branches, etirees en v157 jusque dans la bande d'ecorce de la texture, sont remises a l'origine (plus de bandes sombres dans le feuillage).
 - Vrai tronc ajoute (cylindre conique a 8 pans, du sol a la cime) mappe sur la bande d'ecorce de branch_snowy. Outil : tools/fix_fir_trunk.py.
