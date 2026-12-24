@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v164 (2026-12-24)
+- Sapins (Tree_Fir_1, Tree_Fir_2) : le modele d'origine n'a pas de tronc ; les UV des branches, etirees en v157 jusque dans la bande d'ecorce de la texture, sont remises a l'origine (plus de bandes sombres dans le feuillage).
+- Vrai tronc ajoute (cylindre conique a 8 pans, du sol a la cime) mappe sur la bande d'ecorce de branch_snowy. Outil : tools/fix_fir_trunk.py.
+
 ## v163 (24/12/2026)
 - Télécabines : les gares sont à l'échelle des cabines (x1,5 : câble à 7,4 m) ; la cabine est accrochée au câble et ne touche plus le quai (garde au sol mini 0,25 m mesurée sur toute la boucle). Plus de remontée artificielle de la cabine.
 - Portiques de départ (vert) et d'arrivée (blanc) : ce sont des ajouts du prototype (barres 28 m + 2 poteaux), pas les bannières d'origine ni les checkpoints. Nouvelle case « Portiques de départ / arrivée » dans l'onglet Piste de l'éditeur ; champ level.json « gates:false » pour les masquer.
