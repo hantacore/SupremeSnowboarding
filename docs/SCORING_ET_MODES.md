@@ -21,7 +21,7 @@ Quatre composantes, chacune sur 0-10 (half-pipe) :
 2. moyenne des figures sans rotation (Non_Rotation),
 3. amplitude : `FUN_100ab000` = ((hauteur + height_offset) / max_height), plafonne a 1, x facteur ; moyenne sur les sauts,
 4. variete/quantite : somme des points / (max(min_rot_hits, nb_rot) + min_non_rot_hits), plafonne.
-Rampe (Big Air) : 2 composantes (figures + amplitude Bigair). La somme est comparee a deux seuils : en dessous du plus bas = `pipe_failure` (annonceur), sinon `END_normal` / `END_technical` (apres 170 ms... soit >=0xab figures + criteres de mesure) / `END_high` (amplitude haute). Chute = annonce `FALL`/`falling` et run invalide (`fall_point_factor` reduit le score d'une figure ratee).
+Rampe (Big Air) : 2 composantes (figures + amplitude Bigair). La somme est comparee a deux seuils : en dessous du plus bas = `pipe_failure` (annonceur), sinon `END_normal` / `END_technical` (selon le nombre de figures et les criteres de mesure) / `END_high` (amplitude haute). Chute = annonce `FALL`/`falling` et run invalide (`fall_point_factor` reduit le score d'une figure ratee).
 Orientation : "Switch" si pied inverse, "Corkscrew" (rotation + flip), "To Fakie", "Alley Oop" (FUN_100aa870) ; noms de figure construits a partir de ces etats (FUN_100ab040/100ab2e0).
 
 ## 2. Ce que fait le port aujourd'hui
