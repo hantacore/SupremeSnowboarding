@@ -467,6 +467,7 @@ function scatterDecor0(L){ // sapins + rochers : liste d'objets au meme format q
   }
   return out;
 }
+let GATES=[];function gatesApply(L){L=L||Lv;const on=!(L&&L.gates===false);for(const m of GATES)m.visible=on;}
 function buildWorld(L){
   disposeWorld();grid.clear();RAMPS.clear();world=new THREE.Group();scene.add(world);
   // terrain
@@ -720,7 +721,7 @@ function buildWorld(L){
   cpIdx=(VANILLA.has(L.id)?[]:L.checkpoints).map(c=>nearestPath(c[0],c[1],true)).sort((a,b)=>a-b).filter(i=>i>3&&i<path.length-6);
   function gate(i,color){const p=path[i],q=path[Math.min(i+3,path.length-1)],psi=Math.atan2(q[0]-p[0],q[1]-p[1]),cx=Math.cos(psi),sx=Math.sin(psi);
     post(p[0]-cx*14,p[1]+sx*14,5,0x444444,0.2);post(p[0]+cx*14,p[1]-sx*14,5,0x444444,0.2);panel(p[0],p[1],4.6,28,1.2,color,psi);}
-  gate(0,0x2faa4a);gate(path.length-2,0xf2f2f2);
+  {const n0=world.children.length;gate(0,0x2faa4a);gate(path.length-2,0xf2f2f2);GATES=world.children.slice(n0);gatesApply(L);}   /* portiques de depart (vert) et d'arrivee (blanc) : ajouts du prototype ; masquables par niveau (level.json : gates:false, onglet Piste de l'editeur) */
   RINGS=[];cpIdx.forEach(i=>makeRing(i));   // checkpoints : anneaux verts semi-transparents a traverser
   ghostsInit(L);liftsBuild(L);buildLights(L);LDIRTY=false;shRegen();birdsInit(L);heliInit(L);
   // rivaux
@@ -1701,7 +1702,7 @@ function liftPlan(d){
   const K=SB.lift;if(!K||!d||!d.a||!d.b)return null;
   const A=d.a,B=d.b,dx=B[0]-A[0],dz=B[1]-A[1],len=Math.hypot(dx,dz);if(len<60)return null;
   const ux=dx/len,uz=dz/len,phi=Math.atan2(ux,uz),nx=Math.cos(phi),nz=-Math.sin(phi);
-  const g=K.station.half,ze=K.station.zExit,zc=K.station.zBack+g+0.15,cy=K.station.cableY;
+  const ks=d.kind==="gondola"?GON_K:1,g=K.station.half*ks,ze=K.station.zExit*ks,zc=K.station.zBack*ks+g+0.15,cy=K.station.cableY*ks;   /* v163 : gare de telecabine a l'echelle des cabines (x1,5) : cable a 7,4 m, la cabine y est accrochee sans toucher le quai */
   const hA=(x,z)=>height(clamp(x,0,XMAX),clamp(z,0,ZMAX));
   const gA=(hA(A[0]-ux*12,A[1]-uz*12)+hA(A[0],A[1])+hA(A[0]+ux*12,A[1]+uz*12))/3,gB=(hA(B[0]-ux*12,B[1]-uz*12)+hA(B[0],B[1])+hA(B[0]+ux*12,B[1]+uz*12))/3;
   const EA=[A[0]+ux*ze,A[1]+uz*ze],EB=[B[0]-ux*ze,B[1]-uz*ze],L=Math.hypot(EB[0]-EA[0],EB[1]-EA[1]);if(L<20)return null;
@@ -1735,8 +1736,8 @@ function liftsBuild(L){
   LFT.groups=[];LFT.circ=[];LFT.list=[];const K=SB.lift,M0=SB.models||{};if(!K||!L||!L.lifts||!L.lifts.length||!M0.Lift_Station||!M0.Lift_Pole||!M0.Lift_Chair)return;curOwn=LFT.circ;
   const gs=n=>({geo:SB.propGeo(THREE,M0[n]),mat:SB.propMat(THREE,M0[n])});const S=gs("Lift_Station"),Pl=gs("Lift_Pole"),Ch=gs("Lift_Chair"),Gd=M0.Lift_Gondola?gs("Lift_Gondola"):Ch;
   for(const d of L.lifts){const pl=liftPlan(d);if(!pl)continue;const grp=new THREE.Group();world.add(grp);LFT.groups.push(grp);
-    const st=(p,y,ph)=>{const m=new THREE.Mesh(S.geo,S.mat);m.position.set(p[0],y,p[1]);m.rotation.y=ph;grp.add(m);
-      for(const c of M0.Lift_Station.cc){const co=Math.cos(ph),si=Math.sin(ph);addCircle(p[0]+c[0]*co+c[1]*si,p[1]-c[0]*si+c[1]*co,c[2],"Lift_Station");}};
+    const ks=pl.gon?GON_K:1,st=(p,y,ph)=>{const m=new THREE.Mesh(S.geo,S.mat);m.position.set(p[0],y,p[1]);m.rotation.y=ph;m.scale.setScalar(ks);grp.add(m);
+      for(const c of M0.Lift_Station.cc){const co=Math.cos(ph),si=Math.sin(ph);addCircle(p[0]+(c[0]*co+c[1]*si)*ks,p[1]+(-c[0]*si+c[1]*co)*ks,c[2]*ks,"Lift_Station");}};
     st(pl.A,pl.gA,pl.phi);st(pl.B,pl.gB,pl.phi+Math.PI);
     for(let i=1;i<pl.nseg;i++){const m=new THREE.Mesh(Pl.geo,Pl.mat),x=pl.px(i),z=pl.pz(i),hp=pl.yc[i]-pl.y0[i];m.position.set(x,pl.y0[i],z);m.rotation.y=pl.phi;m.scale.set(pl.g/K.pole.half,hp/K.pole.cableY,hp/K.pole.cableY);grp.add(m);addCircle(x,z,0.6,"Lift_Pole");}
     // cable : deux rubans croises le long de la boucle (brins + tours dans les gares)
@@ -1760,7 +1761,7 @@ function liftsTick(now){
       const a=loop[j],b=loop[j+1],l=cum[j+1]-cum[j]||1,u=(s-cum[j])/l,tx=b[0]-a[0],ty=b[1]-a[1],tz=b[2]-a[2],tl=Math.hypot(tx,tz)||1;
       const yaw=Math.atan2(tx,tz)+(pl.gon?0:(SB.lift.chair.flip?Math.PI:0)),pit=0,sw=0.05*Math.sin(t*1.3+i*2.1),sw2=0.035*Math.sin(t*0.9+i*1.7);
       _LFe.set(pit+sw2,yaw,sw,"YXZ");_LFq.setFromEuler(_LFe);_LFp.set(a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u);
-      if(pl.gon){const dr=(SB.liftGondola?SB.liftGondola.drop:4.64)*GON_K,ex=tx/tl*2.4,ez=tz/tl*2.4,gm=Math.max(height(_LFp.x,_LFp.z),height(_LFp.x+ex,_LFp.z+ez),height(_LFp.x-ex,_LFp.z-ez))+0.9,low=_LFp.y-dr-0.5;if(low<gm)_LFp.y+=gm-low;}   /* la cabine ne racle jamais le sol (gares, debut de pente) */
+      if(pl.gon){const dr=(SB.liftGondola?SB.liftGondola.drop:4.64)*GON_K,ex=tx/tl*2.4,ez=tz/tl*2.4,gm=Math.max(height(_LFp.x,_LFp.z),height(_LFp.x+ex,_LFp.z+ez),height(_LFp.x-ex,_LFp.z-ez))+0.25,low=_LFp.y-dr;if(low<gm)_LFp.y+=gm-low;}   /* la cabine ne racle jamais le sol (gares, debut de pente) */
       _LFm.compose(_LFp,_LFq,pl.gon?_LFg:_LFs);pl.im.setMatrixAt(i,_LFm);}
     pl.im.count=N;pl.im.instanceMatrix.needsUpdate=true;}
 }
@@ -1950,7 +1951,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={liftsRebuild,liftsTick,heliSpawn,heliTick,HEL,AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={gatesApply,liftsRebuild,liftsTick,heliSpawn,heliTick,HEL,AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){

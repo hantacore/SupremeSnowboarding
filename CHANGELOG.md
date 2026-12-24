@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v163 (24/12/2026)
+- Télécabines : les gares sont à l'échelle des cabines (x1,5 : câble à 7,4 m) ; la cabine est accrochée au câble et ne touche plus le quai (garde au sol mini 0,25 m mesurée sur toute la boucle). Plus de remontée artificielle de la cabine.
+- Portiques de départ (vert) et d'arrivée (blanc) : ce sont des ajouts du prototype (barres 28 m + 2 poteaux), pas les bannières d'origine ni les checkpoints. Nouvelle case « Portiques de départ / arrivée » dans l'onglet Piste de l'éditeur ; champ level.json « gates:false » pour les masquer.
+
 ## v162 (24/12/2026)
 - Cabine de télécabine : texture générique seule (blanc cassé), plus de teinte jaune.
 - À pied : reculer (flèche bas / joystick vers le bas) faisait avancer lentement ; il recule maintenant.
