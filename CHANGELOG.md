@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v167 (2026-12-24)
+
+- Document de conception `docs/SCORING_ET_MODES.md` : decodage du juge d'origine (judge.txt, formules de la DLL), etat du scoring du port, 4 modes de jeu (course, contre-la-montre, freestyle, freestyle competition), integration au lobby et plan de livraison. Aucun changement de code.
+
 ## v166 (2026-12-24)
 - Half-pipes : le guidage de la DLL (plans Fixplane_Point, ajoute en v148) est desactive par defaut. Mesure sur forest_pipe : le surfeur lance a 10 m/s tombait a 0,7 m/s en arrivant au debut du plan (z=85) et restait bloque ; avec le guidage coupe il avance normalement et le saut part. Les murs du prototype (buildPipe : on retombe dans la courbe au lieu de s'ejecter) restent la regle. Reactivable : SB_PHYS.chute.guidage=true.
 
