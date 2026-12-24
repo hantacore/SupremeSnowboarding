@@ -34,3 +34,9 @@ Trois valeurs agissent sur la physique (lues dans le config rigide : +0x34 fluid
 
 ## Fait en v91
 `SB_PHYS.personnages` (37 entrees : 6 personnages, guide, 30 Bulk) lu dans les `plrcnf.txt` ; `SB_PHYS.choisir(nom)` est appele au changement de personnage (touche V / L3). Mesure sur 40 s de descente : vitesse max 38,4 (50 kg) contre 38,6 (60 kg) : la difference de traînee n'apparait pas encore a cette vitesse (non terminale) ; le saut de Vincent/guide est +3 %.
+
+## Verification de la chaine complete (24/12/2026)
+- `menu_board_cnf.txt` (sidecut_radius / friction / flexibility, differents d'une planche a l'autre) : seul lecteur = Main_Menu.dll (parseur a 0x1002f660 : 3 attributs enregistres dans l'objet du menu aux offsets +0x20/+0x24/+0x28, utilises par Board_Shower::Paint pour les barres de notes). Aucune de ces chaines n'existe dans Supreme_Game.dll, Supreme.exe, Supreme_Server.dll ni HMG_*.dll (recherche ASCII et UTF-16).
+- Supreme_Game.dll n'importe rien de Main_Menu.dll ; Supreme.exe n'importe de Main_Menu que des fonctions de menu generiques (Select, Change_Page, Init_Game_Menu...), aucune de Board_Shower. Seul l'index de la planche choisie arrive au jeu.
+- Cote jeu : index -> `data/boards/board_types.txt` -> `boardcnf.txt` de la planche -> objet planche (+0x34 norm_friction_scale, +0x38 dir_friction_scale, +0x3c speed_compesation_scale, valeurs par defaut 1,0 dans le chargeur) -> corps rigide (construit avec le pointeur de la planche du joueur : board_type_list[board_index], FUN_1007fb40 / constructeur du rigide, champ this+500). Le seul ecrivain de +0x34..0x3c est le chargeur FUN_1007bbb0 ; les 13 boardcnf.txt valent 1,0.
+- Conclusion inchangee : les valeurs de menu_board_cnf.txt ne sont que de l'affichage ; elles n'ecrasent ni ne remplacent rien dans la physique.
