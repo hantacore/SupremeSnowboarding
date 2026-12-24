@@ -99,3 +99,9 @@ Boîte orientée balayée entre position/orientation précédente et actuelle, r
 - **Saut** : impulsion `max_jump_impulse x clamp(strength x f(v), 0,4, 1)` selon l'axe -haut de la planche, retardee de 0,04 s (cfg +0x128), f = courbe construite par `FUN_100d2f00(0->1,8->0,2)` appliquee a la vitesse lissee (0,98/0,02) projetee sur l'axe de la planche. Non porte : f(v) et le delai.
 - **Planches** : 13 x (1,0 ; 1,0 ; 1,0) : aucun effet.
 - **Encore non porte** : etats 7/8/9 exacts (seuils 0,15 / 15 m), prediction de point d'atterrissage, impulsion de chute (700/200), niveau de rampe de l'entree clavier au-dela de la rampe lineaire.
+
+## 10. Half-pipes (v157, analyse sans correction)
+- Planes de guidage (FUN_1009d970) : bande [-hjf_plane_neg_width, +hjf_plane_pos_width] = [-2 ; 0,7] m ; force = (P*d + D*(n.v)) * masse le long de la normale du plan. Elle est deja portee (v148/v150) ; les plans Fixplane_Point de alpine_pipe se trouvent a mi-paroi, pas a la levre.
+- Les tests de reproduction (ligne droite, virage constant, depart a l'autopilote) donnent les memes trajectoires en v147 (avant guidage), v155 et v157 : le guidage n'est pas la cause d'un comportement casse. Aucune regression de v156 non plus.
+- Constat sur alpine_pipe : le depart est sur de la poudre (frottement x3), puis la descente vers le tube traverse des plaques de roche (Rock00 : frottement x2, chute au-dela de 8 m/s). Ces plaques sont dans Material_Map.bin d'origine (identique dans LevelsUnmodded).
+- Reste a faire : un retour precis (quel half-pipe, quel symptome) pour cibler la correction.

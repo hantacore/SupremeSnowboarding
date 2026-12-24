@@ -2,6 +2,13 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v157 (24/12/2026)
+- Editeur, clotures : le clic ne posait aucun point quand la camera regardait la pente a angle rasant (le rayon ne rencontrait jamais le terrain) ; un point de repli est maintenant pris a 80 m le long du rayon. Nouveau bouton « + Ajouter des points » pour reprendre une cloture deja terminee. Un curseur reste verrouille (pointer lock) apres certains clics : il est libere au clic suivant.
+- Editeur, sol : trois nouveaux materiaux de peinture, Asphalte, Beton 00 et Beton 01 (touches 8 et 9 pour les deux premiers), stockes dans la carte « urbain » (sol_urbain.png a l'export) ; la physique les lit comme les routes d'origine. Les niveaux sans carte urbaine sont reconstruits a la premiere peinture.
+- Editeur, catalogue : la previsualisation suit de nouveau le catalogue apres avoir pose un objet (elle restait bloquee sur l'objet pose).
+- Sapins Tree_Fir_1 et Tree_Fir_2 : le tronc utilisait une colonne de texture vide dans la version HD de tree_fir_1__branch_snowy.png ; UV deplacees sur la bande du tronc.
+- Half-pipes : analyse (voir docs/PHYSIQUE_ECARTS.md §10), pas de correction encore.
+
 ## v156 (24/12/2026)
 - **Niveaux reconstruits depuis LevelsUnmodded** (la base precedente etait deja modifiee) : outil `tools/rebuild_unmodded.py` (regenere depuis Object_Data d'origine les objets, clotures, cameras, lumieres et rivaux des 9 niveaux Alpine/Village/Forest x Facile/Moyen/Difficile ; les corrections de position/inclinaison des versions precedentes sont conservees quand l'objet existe dans l'original). Retire : les cameras, clotures, Light_Flare, fleches de pente, Varoitus_Aita, Valo_Tolppa_Big et Tree_Old ajoutes par la base modifiee (ex. Alpine Facile : 79 -> 66 cameras, 56 -> 34 clotures ; Forest Facile : 69 -> 32 cameras). Depart, arrivee, checkpoints et trace inchanges. Rivaux de Village Facile : nouveau chemin d'IA (ai_path_28) de l'original. Niveaux normalises (n_*) regeneres.
 - **Physique, retour joueurs (virage lent / « delai enorme »)** : la prise de carre utilisait une inclinaison lissee a 0,995/0,005 par pas (constante de temps ~2 s, plus 0,94 de prise a pleine direction). Dans la DLL (FUN_10098360 / FUN_10095f40) la prise vaut sin(0,5 x direction) du controleur, **instantanee** (champ +0x28 = +0x24 x 0,5) ; le lissage 0,995 ne concerne que l'orientation de la planche (visuel, roulis). Corrige (`carreInstant`, `angleCarre` dans physique.js).

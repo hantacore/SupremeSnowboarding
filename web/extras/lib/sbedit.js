@@ -102,7 +102,7 @@ function render(){
   h+=`<h4>Jouer</h4><div class="row"><button data-a="play">Jouer ici</button><button data-a="quit">Quitter (Tab)</button></div>`;
   h+=`<h4>Aide</h4><div class="k">Clic droit maintenu : regarder. ZQSD : voler. Espace / C : monter / descendre. Maj : vite. Molette : tourner l'objet (Maj : taille). R / F ou PgUp / PgDn : monter / descendre l'objet (Maj : par 2 m). Suppr : supprimer. Ctrl+Z / Ctrl+Y : annuler / refaire. Ctrl+S : exporter.</div>`;
   const keepCat=$("edcat")&&$("edcat").value;panel.innerHTML=h;if(keepCat&&$("edcat"))$("edcat").value=keepCat;
-  if($("edcat"))$("edcat").onchange=e=>{E.cat=e.target.value;prevCls=null;swapGrab();};attachPreview();if($("edname"))$("edname").oninput=e=>{E.name=e.target.value;};
+  if($("edcat"))$("edcat").onchange=e=>{E.cat=e.target.value;prevCls=null;swapGrab();E.pvCat=true;};attachPreview();if($("edname"))$("edname").oninput=e=>{E.name=e.target.value;};
   if($("edsa")){const up=()=>{$("edsav").textContent=$("edsa").value+"°";$("edsev").textContent=$("edse").value+"°";A.sunSet(+$("edsa").value,+$("edse").value);};$("edsa").oninput=up;$("edse").oninput=up;}
 }
 function bar(t){const b=$("edb");if(!b)return;b.style.display=t?"block":"none";if(t)b.textContent=t;}
@@ -115,7 +115,7 @@ function attachPreview(){const box=$("edpv");if(!box||mode!=="obj")return;
     pv={r,sc,cam:new TH.PerspectiveCamera(35,272/130,0.01,1000),mesh:null,t:0,lbl:document.createElement("div")};pv.lbl.className="n";}
   box.appendChild(pv.r.domElement);box.appendChild(pv.lbl);prevCls=null;}
 function previewTick(dt){if(!pv||!E.on||mode!=="obj"||!$("edpv"))return;
-  const cls=sel?sel[0]:(E.cat||"Tree");
+  const cls=(sel&&!E.pvCat)?sel[0]:(E.cat||"Tree");   /* E.pvCat : l'utilisateur parcourt le catalogue, l'apercu suit le catalogue meme si un objet pose reste selectionne */
   if(cls!==prevCls){prevCls=cls;if(pv.mesh){pv.sc.remove(pv.mesh);pv.mesh=null;}const a=A.obj.asset(cls);pv.lbl.textContent=cls;
     if(a){const m=new TH.Mesh(a.geo,a.mat);m.frustumCulled=false;pv.mesh=m;pv.sc.add(m);a.geo.computeBoundingBox();const b=a.geo.boundingBox,sz=b.getSize(new TH.Vector3()),c=b.getCenter(new TH.Vector3());
       m.position.set(-c.x,-c.y,-c.z);const g=new TH.Group();g.add(m);pv.sc.add(g);pv.sc.remove(m);pv.mesh=g;pv.rad=Math.max(sz.x,sz.y,sz.z)*0.5+1e-3;pv.cam.position.set(0,pv.rad*0.5,pv.rad*3.1);pv.cam.lookAt(0,0,0);}}
@@ -154,12 +154,13 @@ document.addEventListener("pointerlockchange",()=>{locked=!!document.pointerLock
 
 /* ---------- sélection, picking ---------- */
 function setRay(){const r=A.canvas.getBoundingClientRect(),nx=locked?0:((mouse.x-r.left)/r.width)*2-1,ny=locked?0:-(((mouse.y-r.top)/r.height)*2-1);raycaster.setFromCamera({x:nx,y:ny},A.camera);}
-function terrainHit(){setRay();const o=raycaster.ray.origin,d=raycaster.ray.direction;let t0=0,t1=-1;
+function terrainHit(fb){setRay();const o=raycaster.ray.origin,d=raycaster.ray.direction;let t0=0,t1=-1;
   for(let t=1;t<5000;t+=Math.max(1.5,t*0.012)){const y=o.y+d.y*t,x=o.x+d.x*t,z=o.z+d.z*t;if(x<0||z<0||x>A.XMAX||z>A.ZMAX){t0=t;continue;}if(y<A.height(x,z)){t1=t;break;}t0=t;}
-  if(t1<0)return null;for(let i=0;i<14;i++){const tm=(t0+t1)/2,y=o.y+d.y*tm;if(y<A.height(o.x+d.x*tm,o.z+d.z*tm))t1=tm;else t0=tm;}
+  if(t1<0){if(!fb)return null;const x=o.x+d.x*80,z=o.z+d.z*80;return{x:Math.max(0,Math.min(A.XMAX,x)),z:Math.max(0,Math.min(A.ZMAX,z)),far:true};}   /* le rayon ne touche pas le sol (visee presque a l'horizontale vers le bas de la pente) : repli sur le point a 80 m dans l'axe du viseur */
+  for(let i=0;i<14;i++){const tm=(t0+t1)/2,y=o.y+d.y*tm;if(y<A.height(o.x+d.x*tm,o.z+d.z*tm))t1=tm;else t0=tm;}
   const t=(t0+t1)/2;return{x:o.x+d.x*t,z:o.z+d.z*t};}
 function pickObj(){setRay();const h=A.obj.pick(raycaster);return h?h.o:null;}
-function select(o){sel=o;render();}
+function select(o){sel=o;if(o)E.pvCat=false;render();}
 function updateOutline(){
   if(!outline)return;const b=sel&&A.obj.box(sel);if(!b){outline.visible=false;return;}outline.visible=true;
   const mn=b.b.min,mx=b.b.max,c=[];for(let i=0;i<8;i++)c.push(new TH.Vector3(i&1?mx.x:mn.x,i&2?mx.y:mn.y,i&4?mx.z:mn.z).applyMatrix4(b.m));
@@ -235,7 +236,7 @@ async function restore(){const d=draftInfo;if(!d)return;const L=A.L;L.objects=d.
 
 /* ---------- sol : materiaux ---------- */
 const MATS=[{id:"neige",name:"Neige",col:0xf2f6ff,sp:[0,0,0],pw:0},{id:"roche",name:"Roche",col:0x8a7a68,sp:[255,0,0],pw:0},{id:"glace",name:"Glace",col:0x6ec8ff,sp:[0,255,0],pw:0},
-  {id:"dure",name:"Neige tassée",col:0xb9c4d8,sp:[0,0,255],pw:0},{id:"poudre",name:"Poudreuse profonde",col:0xffffff,sp:[0,0,0],pw:255},{id:"poudre1",name:"Poudreuse légère",col:0xdde8ff,sp:[0,0,0],pw:128},{id:"auto",name:"Auto (pente)",col:0xff9f43,auto:1},{id:"piste",name:"Surcouche piste",col:0x5ac8fa,piste:1},{id:"piste0",name:"Effacer piste",col:0x8899aa,piste:-1}];
+  {id:"dure",name:"Neige tassée",col:0xb9c4d8,sp:[0,0,255],pw:0},{id:"poudre",name:"Poudreuse profonde",col:0xffffff,sp:[0,0,0],pw:255},{id:"poudre1",name:"Poudreuse légère",col:0xdde8ff,sp:[0,0,0],pw:128},{id:"auto",name:"Auto (pente)",col:0xff9f43,auto:1},{id:"asph",name:"Route (asphalte)",col:0x555560,urb:[255,0,0],sp:[0,0,0],pw:0},{id:"conc0",name:"Béton / pavés 00",col:0xa8a8a0,urb:[0,255,0],sp:[0,0,0],pw:0},{id:"conc1",name:"Béton / pavés 01",col:0x9a8e80,urb:[0,0,255],sp:[0,0,0],pw:0},{id:"piste",name:"Surcouche piste",col:0x5ac8fa,piste:1},{id:"piste0",name:"Effacer piste",col:0x8899aa,piste:-1}];
 const rgbaOf=d=>{const n=d.w*d.h,o=new Uint8Array(n*4);for(let i=0;i<n;i++){if(d.ch===3){o[i*4]=d.data[i*3];o[i*4+1]=d.data[i*3+1];o[i*4+2]=d.data[i*3+2];}else if(d.ch===4){for(let k=0;k<4;k++)o[i*4+k]=d.data[i*4+k];}else{o[i*4]=o[i*4+1]=o[i*4+2]=d.data[i];}o[i*4+3]=255;}return {w:d.w,h:d.h,d:o};};
 function resample(q,nw,nh,bil){if(q.w===nw&&q.h===nh)return q;const o=new Uint8Array(nw*nh*4);
   for(let y=0;y<nh;y++){const fy=(y+0.5)*q.h/nh-0.5,y0=Math.max(0,Math.min(q.h-1,Math.floor(fy))),y1=Math.min(q.h-1,y0+1),ty=fy-Math.floor(fy);
@@ -251,15 +252,16 @@ async function matInit(){const L=A.L;if(L.gd){GD=L.gd;return true;}
     if(G&&G.splat&&G.mask&&!/^data:image\/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6/.test(G.splat)){sp=rgbaOf(await fetchPng(G.splat));mk=rgbaOf(await fetchPng(G.mask));pw=G.pw?rgbaOf(await fetchPng(G.pw)):null;
       const f=Math.max(1,Math.ceil(spanX/sp.w/4));nw=sp.w*f;nh=sp.h*f;sp=resample(sp,nw,nh,true);mk=resample(mk,nw,nh,false);pw=pw?resample(pw,nw,nh,true):{w:nw,h:nh,d:(()=>{const a=new Uint8Array(nw*nh*4);for(let i=3;i<a.length;i+=4)a[i]=255;return a;})()};}
     else{nw=Math.ceil(spanX/2);nh=Math.ceil(spanZ/2);const z=()=>{const a=new Uint8Array(nw*nh*4);for(let i=3;i<a.length;i+=4)a[i]=255;return {w:nw,h:nh,d:a};};sp=z();mk=z();pw=z();}
-    GD={w:nw,h:nh,splat:mk32(sp),mask:mk32(mk),pw:mk32(pw)};
-    GD0={splat:GD.splat.d.slice(),mask:GD.mask.d.slice(),pw:GD.pw.d.slice()};L.gd0=GD0;
+    let ub;if(G&&G.urban&&!/^data:image\/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6/.test(G.urban)){ub=resample(rgbaOf(await fetchPng(G.urban)),nw,nh,false);}else{const a=new Uint8Array(nw*nh*4);for(let i=3;i<a.length;i+=4)a[i]=255;ub={w:nw,h:nh,d:a};}
+    GD={w:nw,h:nh,splat:mk32(sp),mask:mk32(mk),pw:mk32(pw),urban:mk32(ub)};
+    GD0={splat:GD.splat.d.slice(),mask:GD.mask.d.slice(),pw:GD.pw.d.slice(),urban:GD.urban.d.slice()};L.gd0=GD0;
     if(A.ter.dirty){A.ter.finalize();A.ter.dirty=false;}
     const need=A.mat.install(GD);if(need){A.loadLevel(L.id);A.obj.setGenVisible(false);}
     if(!A.mat.ready){A.toast("Textures de sol indisponibles : matériaux non éditables sur ce niveau",3500);L.gd=null;GD=null;return false;}
     return true;}
   catch(err){A.toast("Matériaux : "+err.message,3500);GD=null;return false;}}
 function matDiff(){const L=A.L,g=L.gd,g0=L.gd0;const out={};let any=false;
-  if(g&&g0)for(const k of ["splat","mask","pw"]){const v=g[k].v,o=new Uint32Array(g0[k].buffer),idx=[],val=[];for(let i=0;i<v.length;i++)if(v[i]!==o[i]){idx.push(i);val.push(v[i]);}
+  if(g&&g0)for(const k of ["splat","mask","pw","urban"]){if(!g[k]||!g0[k])continue;const v=g[k].v,o=new Uint32Array(g0[k].buffer),idx=[],val=[];for(let i=0;i<v.length;i++)if(v[i]!==o[i]){idx.push(i);val.push(v[i]);}
     if(idx.length){any=true;out[k]={i:b64(new Int32Array(idx)),v:b64(new Uint32Array(val))};}}
   const pm=L.pisteMap;if(pm&&L.pisteMap0){const o=new Uint32Array(L.pisteMap0.buffer),idx=[],val=[];for(let i=0;i<pm.v.length;i++)if(pm.v[i]!==o[i]){idx.push(i);val.push(pm.v[i]);}if(idx.length){any=true;out.piste={i:b64(new Int32Array(idx)),v:b64(new Uint32Array(val)),w:pm.w,h:pm.h};}}
   return any?out:null;}
@@ -268,15 +270,16 @@ function paintMat(dt){
   const mm=MATS.find(q=>q.id===TB.mat);if(mm.piste)return paintPiste(dt,mm.piste<0);
   const h=terrainHit();if(!h||!stroke||!GD)return;const R=TB.size,T=A.ter,spanX=T.W*T.C,spanZ=T.H*T.C,gw=GD.w,gh=GD.h,sx=spanX/gw,sz=spanZ/gh;
   const m=MATS.find(q=>q.id===TB.mat),rate=TB.mforce*0.6,c0=Math.max(0,Math.floor((h.x-R)/sx)),c1=Math.min(gw-1,Math.ceil((h.x+R)/sx)),r0=Math.max(0,Math.floor((h.z-R)/sz)),r1=Math.min(gh-1,Math.ceil((h.z+R)/sz));
-  const S=stroke.m,keys=["splat","mask","pw"];
+  const S=stroke.m,keys=["splat","mask","pw","urban"];
   const mv=(b,t,a)=>{const d=(t-b)*a;return Math.abs(d)<0.5?b:Math.max(0,Math.min(255,Math.round(b+d)));};
   for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const d=Math.hypot((c+0.5)*sx-h.x,(r+0.5)*sz-h.z);if(d>=R)continue;const w=FALL(d/R),a=Math.min(1,rate*dt*w);if(a<=0)continue;const i=r*gw+c;
     const t=m.auto?[null,0]:[m.sp,255];
     for(const k of keys){const q=GD[k];let rec=S[k];if(!rec.has(i))rec.set(i,q.v[i]);}
     const mk=GD.mask.d,j=i*4;mk[j]=mk[j+1]=mk[j+2]=mv(mk[j],m.auto?0:255,a);
+    const ur=GD.urban.d;if(m.urb){ur[j]=mv(ur[j],m.urb[0],a);ur[j+1]=mv(ur[j+1],m.urb[1],a);ur[j+2]=mv(ur[j+2],m.urb[2],a);}else{ur[j]=mv(ur[j],0,a);ur[j+1]=mv(ur[j+1],0,a);ur[j+2]=mv(ur[j+2],0,a);}   /* routes / beton : carte urbaine (R asphalte, V beton 00, B beton 01) ; toute autre matiere l'efface */
     if(!m.auto){const sp=GD.splat.d;sp[j]=mv(sp[j],m.sp[0],a);sp[j+1]=mv(sp[j+1],m.sp[1],a);sp[j+2]=mv(sp[j+2],m.sp[2],a);const pw=GD.pw.d;pw[j]=pw[j+1]=pw[j+2]=mv(pw[j],m.pw,a);}}
   A.mat.touch();}
-function endStrokeMat(S){const maps=[];for(const k of ["splat","mask","pw","piste"]){const mp=S.m[k];if(!mp.size)continue;const n=mp.size,idx=new Int32Array(n),bf=new Uint32Array(n),af=new Uint32Array(n),src=k==="piste"?A.L.pisteMap:GD[k];let q=0;mp.forEach((v,i)=>{idx[q]=i;bf[q]=v;af[q]=src.v[i];q++;});maps.push({k,idx,before:bf,after:af});}
+function endStrokeMat(S){const maps=[];for(const k of ["splat","mask","pw","urban","piste"]){const mp=S.m[k];if(!mp.size)continue;const n=mp.size,idx=new Int32Array(n),bf=new Uint32Array(n),af=new Uint32Array(n),src=k==="piste"?A.L.pisteMap:GD[k];let q=0;mp.forEach((v,i)=>{idx[q]=i;bf[q]=v;af[q]=src.v[i];q++;});maps.push({k,idx,before:bf,after:af});}
   if(maps.length){push({type:"mat",maps});render();}}
 
 /* ---------- piste : trace, checkpoints, depart, arrivee, carte de piste ---------- */
@@ -381,13 +384,14 @@ function fnRefresh(){
 }
 function fnPick(){const cam=A.camera,r=A.canvas.getBoundingClientRect(),mx=locked?r.left+r.width/2:mouse.x,my=locked?r.top+r.height/2:mouse.y;let best=null,bd=16;
   (A.L.fences||[]).forEach((f,i)=>{if(f.safe||!f.p)return;f.p.forEach((p,k)=>{const v=new TH.Vector3(p[0],A.height(p[0],p[1])+1.6,p[1]).project(cam);if(v.z>1)return;const sx=(v.x+1)/2*r.width+r.left,sy=(1-v.y)/2*r.height+r.top,q=Math.hypot(sx-mx,sy-my);if(q<bd){bd=q;best={i,k};}});});return best;}
-function fnDown(){const h=terrainHit(),hit=fnPick(),before=fnSnap();
+function fnDown(){if(locked&&!document.pointerLockElement)locked=false;const h=terrainHit(true),hit=fnPick(),before=fnSnap();
   if(hit){FN.sel=hit.i;FN.pt=hit.k;FN.drag={before,moved:false};fnRefresh();render();return;}
   if(!h)return;const f=(A.L.fences||[])[FN.sel];
+  if(!f&&!FN.adding){FN.sel=-1;FN.pt=-1;fnRefresh();render();return;}
   if(FN.adding&&f){if(f.p.length<2||!(K.ShiftLeft||K.ShiftRight))f.p.push([h.x,h.z]);else{let bi=0,bd=1e18;for(let k=0;k<f.p.length-1;k++){const a=f.p[k],b=f.p[k+1],dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((h.x-a[0])*dx+(h.z-a[1])*dz)/L2)),d=Math.hypot(h.x-a[0]-dx*t,h.z-a[1]-dz*t);if(d<bd){bd=d;bi=k;}}f.p.splice(bi+1,0,[h.x,h.z]);}
     FN.pt=f.p.length-1;fnRec(FN.start||before);FN.start=null;fnRebuild();render();return;}
   FN.sel=-1;FN.pt=-1;fnRefresh();render();}
-function fnMove(){const d=FN.drag,f=(A.L.fences||[])[FN.sel];if(!d||!f||FN.pt<0)return;const h=terrainHit();if(!h)return;const p=f.p[FN.pt];if(p[0]===h.x&&p[1]===h.z)return;p[0]=h.x;p[1]=h.z;d.moved=true;fnRefresh();}
+function fnMove(){const d=FN.drag,f=(A.L.fences||[])[FN.sel];if(!d||!f||FN.pt<0)return;const h=terrainHit(true);if(!h)return;const p=f.p[FN.pt];if(p[0]===h.x&&p[1]===h.z)return;p[0]=h.x;p[1]=h.z;d.moved=true;fnRefresh();}
 function fnUp(){const d=FN.drag;FN.drag=null;if(!d||!d.moved)return;fnRec(d.before);fnRebuild();render();}
 function fnNew(){const before=fnSnap(),L=A.L;(L.fences=L.fences||[]).push({h:1,w:1,d:1,safe:0,i:[FN.type||2],p:[]});FN.sel=L.fences.length-1;FN.pt=-1;FN.adding=true;FN.start=before;A.toast("Cliquez sur le sol pour poser les points de la clôture (Maj+clic : insérer sur le tracé)",2600);fnRefresh();render();}
 function fnDelete(whole){const f=(A.L.fences||[])[FN.sel];if(!f)return;const before=fnSnap();
@@ -396,7 +400,7 @@ function fnParam(key,v){const f=(A.L.fences||[])[FN.sel];if(!f)return;const befo
 function fnHtml(){const L=A.L,fs=(L.fences||[]).map((f,i)=>[f,i]).filter(([f])=>!f.safe),f=(L.fences||[])[FN.sel],idx=fnIdx(),
   nm=i=>FNN[i]||("Modèle "+i);
   let h=`<h4>Clôtures</h4><div class="k">${fs.length} clôtures. Une clôture est une ligne de pièces (poteaux, grillages, murs, banderoles, tunnels…) déformées le long de la courbe. Cliquer un point pour le sélectionner, le glisser pour le déplacer, Suppr pour l'enlever.</div>
-  <div class="row"><button data-a="fn_new">+ Nouvelle clôture</button>${FN.adding?`<button data-a="fn_end" class="on">Terminer</button>`:""}${f?`<button data-a="fn_del" class="warn">Supprimer la clôture</button>`:""}</div>
+  <div class="row"><button data-a="fn_new">+ Nouvelle clôture</button>${FN.adding?`<button data-a="fn_end" class="on">Terminer</button>`:""}${f&&!FN.adding?`<button data-a="fn_add">+ Ajouter des points</button>`:""}${f?`<button data-a="fn_del" class="warn">Supprimer la clôture</button>`:""}</div>
   <div class="mats" style="max-height:150px;overflow:auto">${fs.map(([q,i])=>`<button data-a="fn_s${i}" class="${FN.sel===i?"on":""}">#${i} ${nm(q.i&&q.i[0])} · ${q.p?q.p.length:0} pts</button>`).join("")}</div>`;
   if(f){const cur=(f.i||[])[0];
     h+=`<h4>Clôture #${FN.sel}</h4><div class="k">Type (première pièce du motif)</div><select id="edfnt" data-fnsel="1" style="width:100%">${idx.map(i=>`<option value="${i}" ${i===cur?"selected":""}>${i} — ${nm(i)}</option>`).join("")}</select>
@@ -407,7 +411,7 @@ function fnHtml(){const L=A.L,fs=(L.fences||[]).map((f,i)=>[f,i]).filter(([f])=>
   return h;}
 function fnAct(a){
   if(a==="m_fnc"){setMode("fnc");return;}
-  if(a==="fn_new")fnNew();else if(a==="fn_end"){FN.adding=false;FN.start=null;render();}else if(a==="fn_del")fnDelete(true);
+  if(a==="fn_new")fnNew();else if(a==="fn_add"){FN.adding=true;FN.start=fnSnap();A.toast("Cliquez sur le sol pour ajouter des points à la fin (Maj+clic : insérer sur le tracé)",2600);render();}else if(a==="fn_end"){FN.adding=false;FN.start=null;render();}else if(a==="fn_del")fnDelete(true);
   else if(a.startsWith("fn_s")){FN.sel=+a.slice(4);FN.pt=-1;FN.adding=false;fnRefresh();render();}}
 /* ---------- cameras : poser / deplacer / supprimer (L.cams = [type, x, y(jeu : vers le bas), z, champ, cible, roulis]) ----------
    type 1 = suit le joueur (l'orientation n'a pas de sens) ; type 2 = vue fixe : on tire depuis la camera vers le point vise */
@@ -568,7 +572,7 @@ function setOverlay(x,z,R,color){
   for(let k=0;k<N;k++){const a=k/N*6.2832,px=x+Math.cos(a)*R,pz=z+Math.sin(a)*R;LP[k*3]=px;LP[k*3+1]=A.height(px,pz)+0.45;LP[k*3+2]=pz;}
   ov.g.geometry.attributes.position.needsUpdate=true;ov.l.geometry.attributes.position.needsUpdate=true;ov.g.material.uniforms.uC.value.setHex(color);ov.l.material.color.setHex(color);ov.g.visible=ov.l.visible=true;}
 function hideOverlay(){if(ov)ov.g.visible=ov.l.visible=false;}
-function startStroke(){if(mode==="dens"){if(!dlayer())return;stroke={dens:true,d:new Map(),t:0};return;}if(mode==="mat"){if(!GD)return;stroke={mat:true,m:{splat:new Map(),mask:new Map(),pw:new Map(),piste:new Map()}};return;}if(!A.ter.init())return;stroke={before:new Map(),x0:1e9,z0:1e9,x1:-1e9,z1:-1e9};}
+function startStroke(){if(mode==="dens"){if(!dlayer())return;stroke={dens:true,d:new Map(),t:0};return;}if(mode==="mat"){if(!GD)return;stroke={mat:true,m:{splat:new Map(),mask:new Map(),pw:new Map(),urban:new Map(),piste:new Map()}};return;}if(!A.ter.init())return;stroke={before:new Map(),x0:1e9,z0:1e9,x1:-1e9,z1:-1e9};}
 function paint(dt){
   const h=terrainHit();if(!h||!stroke)return;const T=A.ter,hm=T.hm,W=T.W,H=T.H,C=T.C,R=TB.size;
   const c0=Math.max(0,Math.floor((h.x-R)/C)),c1=Math.min(W-1,Math.ceil((h.x+R)/C)),r0=Math.max(0,Math.floor((h.z-R)/C)),r1=Math.min(H-1,Math.ceil((h.z+R)/C));
@@ -588,7 +592,7 @@ function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){tr
 /* ---------- actions du panneau ---------- */
 function act(a,t,ev){
   if(a==='m_fnc'||a.startsWith('fn_')){fnAct(a);return;}
-  if(a==="cprev"||a==="cnext"){const n=A.obj.models().sort(),i=Math.max(0,n.indexOf(E.cat||"Tree"))+(a==="cnext"?1:-1);E.cat=n[(i+n.length)%n.length];if($("edcat"))$("edcat").value=E.cat;prevCls=null;swapGrab();return;}
+  if(a==="cprev"||a==="cnext"){const n=A.obj.models().sort(),i=Math.max(0,n.indexOf(E.cat||"Tree"))+(a==="cnext"?1:-1);E.cat=n[(i+n.length)%n.length];if($("edcat"))$("edcat").value=E.cat;prevCls=null;swapGrab();E.pvCat=true;return;}
   if(a==="m_obj")setMode("obj");else if(a==="m_ter")setMode("ter");else if(a==="m_mat")setMode("mat");else if(a==="m_trk")setMode("trk");else if(a.startsWith("mt_")){TB.mat=a.slice(3);if(a==="mt_piste"||a==="mt_piste0")ensurePiste();render();}
   else if(a==="m_shp")setMode("shp");else if(a==="m_cam")setMode("cam");else if(a==="cm_t1"){CM.type=1;render();}else if(a==="cm_t2"){CM.type=2;render();}else if(a==="cm_del")camDelete();else if(a==="cm_apply")camApply();
   else if(a==="sh_pipe"||a==="sh_quarter"||a==="sh_kicker"){SH.tool=a.slice(3);render();}else if(a==="sh_sl"){SH.side=-1;render();}else if(a==="sh_sr"){SH.side=1;render();}else if(a==="sh_del")shDelete();else if(a.startsWith("shs_")){SH.sel=+a.slice(4);render();}
@@ -640,6 +644,7 @@ window.addEventListener("load",()=>{const b=$("bedit");if(b)b.addEventListener("
 let rmove=0;
 addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY;if(!E.on||!look)return;yaw-=e.movementX*0.0024;pitch=Math.max(-1.55,Math.min(1.55,pitch-e.movementY*0.0024));rmove+=Math.abs(e.movementX)+Math.abs(e.movementY);});
 addEventListener("mousedown",e=>{if(!E.on)return;if(e.target!==A.canvas)return;
+  if(e.button===0&&locked&&!look){try{if(document.pointerLockElement)document.exitPointerLock();}catch(_){}locked=false;}   /* verrou de souris reste actif (clic droit relache hors de la fenetre) : le viseur serait fige au centre de l'ecran, plus de selection ni de pose de points */
   if(e.button===2){e.preventDefault();rmove=0;beginLook();}
   else if(e.button===0&&mode==="trk"){mouse.x=e.clientX;mouse.y=e.clientY;trkDown();}
   else if(e.button===0&&mode==="lft"){mouse.x=e.clientX;mouse.y=e.clientY;lftDown();}
