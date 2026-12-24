@@ -21,6 +21,11 @@ O.init=function(ctx){
   if(!loadingCore&&!SB.sndCfg){loadingCore=true;loadScript("extras/snd/core.js",()=>{O.ready=true;mkLoops();if(O.char)O.setChar(O.char);loadScript("extras/snd/steps.js",()=>{});O.ambApply();});}
   else if(SB.sndCfg){O.ready=true;mkLoops();O.ambApply();}};
 O.setChar=function(n){n=(n||"").toLowerCase();O.char=n;if(!n||O.voiceOk[n]||!O.ready)return;O.voiceOk[n]=1;loadScript("extras/snd/voice_"+n+".js",()=>{});};
+/* v172 : file d'attente de voix (commentateur) : enchaine les echantillons sans chevauchement ; vol = volume ; retourne la duree totale prevue */
+O.voice=function(names,vol){if(!O.ready||!O.on||!O.ctx)return 0;
+  const now=O.ctx.currentTime;if(!O.vEnd||O.vEnd<now)O.vEnd=now+0.05;if(O.vEnd-now>6)return 0;   /* file trop longue : on abandonne la phrase */
+  let t=O.vEnd;for(const n of names){const b=buffer(n);if(!b)continue;const s=O.ctx.createBufferSource(),g=O.ctx.createGain();s.buffer=b;g.gain.value=vol||1;s.connect(g);g.connect(O.out);s.start(t);t+=b.duration+0.03;}
+  const d=t-O.vEnd;O.vEnd=t+0.15;return d;};
 function loop(name,rate0){if(!buffer(name))return null;const s=O.ctx.createBufferSource(),g=O.ctx.createGain();s.buffer=buffer(name);s.loop=true;s.playbackRate.value=rate0||1;g.gain.value=0;s.connect(g);g.connect(O.out);s.start();return {s,g};}
 function mkLoops(){
   if(O.loops||!O.ctx)return;const L=O.loops={};

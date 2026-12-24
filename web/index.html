@@ -134,6 +134,7 @@ body.touch #mini{top:8px}
 <script src="extras/lib/sbvit.js"></script>
 <script src="extras/lib/sblobby.js"></script>
 <script src="extras/lib/sbsnd.js"></script>
+<script src="extras/lib/sbann.js"></script>
 <script src="lib/cameras.js"></script>
 <script src="lib/judge_cfg.js"></script>
 <script src="lib/judge.js"></script>
@@ -874,7 +875,7 @@ function respawn(){const i=Math.min(pidx+1,path.length-2);place(path[i][0],path[
 let toastT=0;
 function toast(m,ms=1600){const e=$("msg");e.textContent=m;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),ms);}
 const fmt=t=>Math.floor(t/60)+":"+(t%60).toFixed(1).padStart(4,"0");
-function crash(why,stop){if(S.fall>0)return;if(SB.judge)SB.judge.abort();S.crashed=(S.crashed||0)+1;if(S.mode==='comp'&&S.running&&!S.done)setTimeout(()=>{if(!S.done)endRun('chute');},0);if(SB.snd&&SB.snd.ready)SB.snd.crash(why,HIT,S.v.length());S.tumb=0;LOG.push([+S.t.toFixed(1),why,S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),HIT]);HIT=null;S.fall=P.fallWait;S.grounded=true;S.jumped=false;S.rb=false;S.charge=0;S.gH=S.gV=0;if(stop)S.v.set(0,0,0);else S.v.multiplyScalar(0.55);toast(why);sfx("crash");rumble(.9,.6,350);}
+function crash(why,stop){if(S.fall>0)return;if(SB.judge&&SB.judge.abort()&&SB.ann&&SB.ann.active(Lv.id))SB.ann.say("falling");S.crashed=(S.crashed||0)+1;if(S.mode==='comp'&&S.running&&!S.done)setTimeout(()=>{if(!S.done)endRun('chute');},0);if(SB.snd&&SB.snd.ready)SB.snd.crash(why,HIT,S.v.length());S.tumb=0;LOG.push([+S.t.toFixed(1),why,S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),HIT]);HIT=null;S.fall=P.fallWait;S.grounded=true;S.jumped=false;S.rb=false;S.charge=0;S.gH=S.gV=0;if(stop)S.v.set(0,0,0);else S.v.multiplyScalar(0.55);toast(why);sfx("crash");rumble(.9,.6,350);}
 
 /* ================= a pied : on dechausse (planche sous le bras), on marche en vue TPS, on rechausse. Le chrono est en pause. Aucun clip d'origine : poses generees par le rider (R.puppet) ================= */
 const WK={rb:0,req:false,reqT:0,st:0,t:0,tau:0,mix:0,ph:0,amp:0,v:0,cb:0,key:null};   /* st : 0 chausse, 1 dechausse (sequence), 2 a pied, 3 rechausse (sequence) */
@@ -1056,7 +1057,7 @@ function stepIn(dt){
       if(-vn>PX.atterrissageDur){S.p.y=g2;crash("Atterrissage trop dur !");return;}
       {const TP=Math.PI*2,r=Math.abs(S.flip)%TP,fe=S.rb?Math.acos(clamp(S.tiltUp.dot(n),-1,1)):Math.min(r,TP-r);if(Math.abs(S.flip)>1.2&&fe>PX.saltoRate){S.p.y=g2;crash("Salto rate !");S.flip=0;return;}}
       const deg=Math.abs(S.spin)*57.3,jr=S.jumped?jdgLand(jlc):null;   // pas de figure ni de grab si le saut n'etait pas voulu (decollage a la vitesse) ; le juge ignore aussi les vols < 0,5 s
-      if(jr){S.score+=jr.pts;S.lastFigure=jr.name;S.lastPts=jr.pts;toast(jr.name+"  +"+jr.pts,2200);}
+      if(jr){S.score+=jr.pts;S.lastFigure=jr.name;S.lastPts=jr.pts;toast(jr.name+"  +"+jr.pts,2200);if(SB.ann&&SB.ann.active(Lv.id))SB.ann.say(jr.end,{raw:jr.raw});}
       if(-vn>5){sfx("land");if(SB.snd)SB.snd.land(-vn,S.mw);rumble(.3,.5,120);}
     }
     if(RG){S.air=0;S.p.addScaledVector(n,CPUSH*0.8);S.v.addScaledVector(n,CPUSH*0.8/dt);}else{S.p.y=g2;if(vn<0)S.v.addScaledVector(n,-vn);}S.grounded=true;S.gl=[];S.curG=null;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.grab=0;S.trk=null;S.lastTrk=null;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;
@@ -1235,7 +1236,7 @@ const GRABS=["trick0","trick1","trick2","trick3","trick4","trick5","trick6","tri
 /* Table des grabs d'origine : direction(s) tenue(s) en l'air, +Alt pour la 2e colonne. Indices : bit0 = droite, bit1 = haut, bit2 = gauche, bit3 = bas.
    Mute=Droite, Slob=Haut+Droite, Nosegrab=Haut, Method=Haut+Gauche, Melancholie=Gauche, Stalefish=Gauche+Bas, Tailgrab=Bas, Indy=Bas+Droite ; Alt : Japan, Backside Shifty, Nosebone, Frontside Shifty, Lien, Roastbeef, Stiffy, Candle. */
 const GRABDIR={R:0,UR:1,U:2,UL:3,L:4,DL:5,D:6,DR:7};
-const TNAME={trick0:"Mute",trick1:"Slob",trick2:"Nosegrab",trick3:"Method",trick4:"Melancholie",trick5:"Stalefish",trick6:"Tailgrab",trick7:"Indy",trick8:"Japan",trick9:"Backside Shifty",trick10:"Nosebone",trick11:"Frontside Shifty",trick12:"Lien",trick13:"Roastbeef",trick14:"Stiffy",trick15:"Candle"};
+const TNAME={trick0:"Mute",trick1:"Slob",trick2:"Nosegrab",trick3:"Method",trick4:"Melanchollie",trick5:"Stalefish",trick6:"Tailgrab",trick7:"Indy",trick8:"Japan Air",trick9:"Backside Shifty",trick10:"Nosebone",trick11:"Frontside Shifty",trick12:"Lien",trick13:"Roast Beef",trick14:"Stiffy",trick15:"Candle"};
 /* Nom de la figure reussie : rotations horizontales (frontside/backside, 180..1440), flips (Flip, Double Flip), figures speciales (Rodeo Flip, Cork), grabs enchaines avec "to" */
 const ROTS=[180,360,540,720,900,1080,1440];
 /* ===== juge de figures (lib/judge.js : port du juge de la DLL). Les mesures sont prises ici, les noms et les scores viennent du juge ===== */
@@ -1274,6 +1275,7 @@ function endRun(why){
   const WHY={arrivee:"arrivee",temps:"temps ecoule",chute:"chute"};
   if(m==='comp'&&why==='chute'&&M.fallZero)S.score=0;
   let note=null;const k=M.kind(Lv.id);if(J&&(k==="pipe"||k==="ramp"))note=J.evaluate(k==="pipe"?"pipe":"big");
+  if(note&&SB.ann&&note.verdict!=="normal")SB.ann.say((k==="pipe"?"pipe_":"big_air_")+(note.verdict==="success"?"success":"failure"));
   let fig=null,bt=-1;if(J)for(const t of J.tricks)if(t.done){const r=J.score(t);if(r.total>bt){bt=r.total;fig=r.name+" (+"+Math.round(r.total*J.ptsScale)+")";}}
   const rec=M.record(Lv.id,m,S.score),best=M.fmtVal(m,M.best(Lv.id,m));
   sfx("finish");toast((m==='comp'?"Competition : ":"Freestyle : ")+S.score+" pts"+(why==='chute'?" (chute)":why==='temps'?" (temps ecoule)":"")+(rec?"\nNouveau record !":""),6000);
@@ -1281,6 +1283,7 @@ function endRun(why){
   resShow({why:WHY[why],score:S.score,time:S.t,fig,note,rec,best});
 }
 function modeUi(id){
+  if(SB.ann&&SB.ann.active(id))setTimeout(()=>{if(Lv&&Lv.id===id)SB.ann.intro(id);},1200);   /* v172 : "Welcome to the half pipe. Next up : ..." */
   const M=SB.modes,sel=$("lmode");if(!sel)return;const a=M.avail(id);sel.innerHTML="";
   a.forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=M.DEFS[k].n;sel.appendChild(o);});
   sel.style.display=a.length?"":"none";sel.value=M.get(id);}

@@ -60,7 +60,7 @@ J.tick=function(o){const t=J.cur;if(!t)return;
 function fsbs(t){return t.ht<0?"Bs":"Fs";}
 function flipNames(t,v){const n=Math.abs(t.flips);if(n>=3)v.push("Triple");else if(n===2)v.push("Double");v.push(t.flips<0?"Backflip":"Frontflip");}
 function grabName(t,v,air){if(!t.grabs.length){if(air)v.push("*Air");return;}
-  let b=t.grabs[0];for(const g of t.grabs)if(g.c>b.c)b=g;v.push(b.n);}
+  let b=t.grabs[0];for(const g of t.grabs)if(g.c>b.c)b=g;v.push("*"+b.n);}
 function comboNames(t,v){const ht=t.ht,fl=t.flips,pipe=t.type!==0,deg=Math.abs(ht)*180;
   if(fl===-1&&ht===-1&&!pipe){v.push("Ninety Roll");return;}
   if(fl<0&&ht===4&&pipe){if(!t.sw)v.push("Fs");v.push("Haakon Flip");return;}
@@ -68,7 +68,7 @@ function comboNames(t,v){const ht=t.ht,fl=t.flips,pipe=t.type!==0,deg=Math.abs(h
     if(ht===-5&&pipe)v.push("Wetcat");else{if(ht!==-3)v.push(String(deg));v.push(pipe?"Mctwist":"Misty Flip");}return;}
   if(fl<0){v.push(ht<0?"Bs":"Fs");if(t.alley)v.push("Alley Oop");v.push(String(deg));v.push("Rodeo");return;}
   v.push(fsbs(t));if(t.alley)v.push("Alley Oop");v.push(String(deg));flipNames(t,v);}
-function nameOf(t,switchNow){const v=[];let air=false;const ht=t.ht,fl=t.flips,pipe=t.type!==0,ab=Math.abs(ht);
+function rawOf(t,switchNow){const v=[];let air=false;const ht=t.ht,fl=t.flips,pipe=t.type!==0,ab=Math.abs(ht);
   if(t.sw)v.push("Switch");
   if(ht===0&&fl!==0){flipNames(t,v);}
   else if(pipe&&ab===1&&fl!==0){v.push(fsbs(t));flipNames(t,v);}
@@ -77,11 +77,12 @@ function nameOf(t,switchNow){const v=[];let air=false;const ht=t.ht,fl=t.flips,p
       if(ht!==0&&fl===0){v.push(fsbs(t));if(t.alley)v.push("Alley Oop");v.push(String(ab*180));if(t.flipType!==0)v.push("Corkscrew");}
       else air=true;}
     else{
-      if(t.rev){grabName(t,v,true);v.push("To Fakie");return v.join(" ").replace(/\*/g,"");}
+      if(t.rev){grabName(t,v,true);v.push("To Fakie");return v.join(" ");}
       else{v.push(fsbs(t));if(t.alley)v.push("Alley Oop");air=true;}}}
   else comboNames(t,v);
   grabName(t,v,air);
-  return v.join(" ").replace(/\*/g,"");}
+  return v.join(" ");}
+function nameOf(t,sw){return rawOf(t,sw).replace(/\*/g,"");}   /* rawOf garde le "*" devant le grab : mot du commentateur qui prend la variante END_ en fin de phrase */
 
 /* atterrissage (FUN_100aa870). o = {landing (cosinus planche/vitesse, signe = sens), sw (true = roule dans le sens oppose a son pied de depart), kind: "pipe"|"big"} */
 J.land=function(o){const t=J.cur;if(!t||J.air<MIN_AIR||J.timer>=0)return null;
@@ -90,16 +91,17 @@ J.land=function(o){const t=J.cur;if(!t||J.air<MIN_AIR||J.timer>=0)return null;
   let ht=halfTurns(t.spin,t.type===0?!t.rev:t.rev);if(!t.flipped)ht=-ht;t.ht=ht;
   if(t.type!==0){let c=t.flipped;if(t.type!==1)c=!c;t.alley=false;if(ht!==0){if(ht>0)c=!c;t.alley=c;}}
   t.grabRatio=t.grabFrames/t.frames;t.done=true;
-  t.name=nameOf(t,o.sw)||"";t.tech=t.frames>=TECH_FRAMES&&t.landing>0.7&&t.grabRatio>0.7;
+  t.raw=rawOf(t,o.sw)||"";t.name=t.raw.replace(/\*/g,"");t.high=t.type!==0&&ampPts(J.cfg.ampPipe,t.maxH)>8;   /* END_high : half-pipe et amplitude > 8 points (DAT_10163a6c) */
+  t.tech=t.frames>=TECH_FRAMES&&t.landing>0.7&&t.grabRatio>0.7;
   return J.score(t);};
 
 /* score d'une figure : categorie (rotation / sans rotation / big air), amplitude, facteur de chute */
 J.score=function(t){const c=J.cfg,pipe=t.type!==0,f=t.fell?(pipe?c.pipeFall:c.bigFall):1;
   const cat=pipe?(nonRot(t)?c.non:c.rot):c.big,trick=trickPts(cat,t)*f,amp=ampPts(pipe?c.ampPipe:c.ampBig,t.maxH)*f;
-  return {name:t.name,trick,amp,total:trick+amp,rot:!nonRot(t),pipe,fell:t.fell,t};};
+  return {name:t.name,raw:t.raw,end:t.high?"END_high":t.tech?"END_technical":"END_normal",trick,amp,total:trick+amp,rot:!nonRot(t),pipe,fell:t.fell,t};};
 /* chute (FUN_100ac460) : dans les 2 s (big air) ou 5 s (pipe) suivant la figure, ou en l'air */
 J.fall=function(){const t=J.cur;if(!t||t.fell)return false;const lim=t.type===0?FALL_BIG:FALL_PIPE;if(J.timer<lim){t.fell=true;J.timer=Math.max(J.timer,0);return true;}return false;};
-J.abort=function(){/* chute en l'air : la figure reste dans la liste (marquee tombee), on peut repartir */J.fall();J.timer=0;J.air=0;J.cur=null;};
+J.abort=function(){/* chute en l'air : la figure reste dans la liste (marquee tombee), on peut repartir ; retourne true si le commentateur doit dire "falling" */const f=J.fall();J.timer=0;J.air=0;J.cur=null;return f;};
 
 /* note de l'epreuve : half-pipe (FUN_100ac5b0) = 4 composantes sur 10, seuils 20 / 31 ; big air (FUN_100aca60) = figure la plus longue + amplitude, seuils 12 / 18 */
 J.evaluate=function(kind){const c=J.cfg;
