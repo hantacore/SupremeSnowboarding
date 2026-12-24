@@ -30,6 +30,7 @@ function ui(){
   const b=document.createElement("div");b.id="edb";document.body.appendChild(b);
   panel.addEventListener("pointerdown",e=>e.stopPropagation());panel.addEventListener("wheel",e=>e.stopPropagation());
   panel.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(t)act(t.dataset.a,t,e);});
+  panel.addEventListener("change",e=>sndChange(e.target));panel.addEventListener("input",e=>{if(e.target.dataset&&e.target.dataset.sa&&e.target.type==="range")sndChange(e.target,true);});
   panel.addEventListener("input",e=>{const t=e.target;if(t.id==="edsz"){TB.size=+t.value;$("edszv").textContent=Math.round(TB.size)+" m";}else if(t.id==="edde"){DN.val=+t.value;$("eddv").textContent=DN.val+" %";}else if(t.id==="edw"){TR.width=+t.value;$("edwv").textContent=TR.width+" m";}else if(t.id==="edlsp"){$("edlspv").textContent=t.value+" m";}else if(t.id==="edlsd"){$("edlsdv").textContent=t.value+" m/s";}else if(t.id==="edlgp"){$("edlgpv").textContent=t.value+" m";}else if(t.id==="edfo"){TB[mode==="ter"?"force":"mforce"]=+t.value;$("edfov").textContent=(+t.value).toFixed(1);}});
   panel.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.sh){SH[t.dataset.sh]=+t.value;const v=$(t.id+"v");if(v)v.textContent=t.value+" m";}else if(t.id==="edch"){CM.hgt=+t.value;$("edchv").textContent=t.value+" m";}else if(t.id==="edcf"){CM.fov=+t.value;$("edcfv").textContent=t.value+"°";}});
   panel.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.fn){const v=$(t.id+"v");if(v)v.textContent=(+t.value).toFixed(2);}});
@@ -40,7 +41,7 @@ function f1(v){return (+v).toFixed(1);}
 function render(){
   if(!panel||!E.on)return;const L=A.L,gen=(L._gen||[]).length,o=sel;
   let h=`<h3>Éditeur</h3><div class="k">${L.name||L.id} — ${L.objects.length} objets${gen?` + ${gen} générés (masqués)`:""}${dirty?" — modifié":""}</div>`;
-  h+=`<div class="row tabs"><button data-a="m_obj" class="${mode==="obj"?"on":""}">Objets</button><button data-a="m_ter" class="${mode==="ter"?"on":""}">Relief</button><button data-a="m_mat" class="${mode==="mat"?"on":""}">Sol</button><button data-a="m_trk" class="${mode==="trk"?"on":""}">Piste</button><button data-a="m_dens" class="${mode==="dens"?"on":""}">Décor</button><button data-a="m_lft" class="${mode==="lft"?"on":""}">Télésiège</button><button data-a="m_shp" class="${mode==="shp"?"on":""}">Formes</button><button data-a="m_cam" class="${mode==="cam"?"on":""}">Caméras</button><button data-a="m_fnc" class="${mode==="fnc"?"on":""}">Clôtures</button></div>`;
+  h+=`<div class="row tabs"><button data-a="m_obj" class="${mode==="obj"?"on":""}">Objets</button><button data-a="m_ter" class="${mode==="ter"?"on":""}">Relief</button><button data-a="m_mat" class="${mode==="mat"?"on":""}">Sol</button><button data-a="m_trk" class="${mode==="trk"?"on":""}">Piste</button><button data-a="m_dens" class="${mode==="dens"?"on":""}">Décor</button><button data-a="m_lft" class="${mode==="lft"?"on":""}">Télésiège</button><button data-a="m_shp" class="${mode==="shp"?"on":""}">Formes</button><button data-a="m_cam" class="${mode==="cam"?"on":""}">Caméras</button><button data-a="m_fnc" class="${mode==="fnc"?"on":""}">Clôtures</button><button data-a="m_snd" class="${mode==="snd"?"on":""}">Sons</button></div>`;
   if(mode==="dens"){const P=A.L.pop;
     if(!P)h+=`<h4>Cartes de densité</h4><div class="k">Ce niveau utilise les règles automatiques de peuplement (pente, distance à la piste). Pour peindre le décor, ces règles sont converties en cartes de densité modifiables : une carte par famille (sapins, buissons, rochers). Le placement exact des arbres sera tiré à nouveau, avec une répartition équivalente.</div><div class="row"><button data-a="d_conv">Activer les cartes de densité</button></div>`;
     else{const ly=P.layers;if(DN.layer>=ly.length)DN.layer=0;
@@ -53,6 +54,7 @@ function render(){
       <div class="k">100 % = densité maximale, soit deux fois la densité standard ; 50 % = densité standard. Taille des arbres et buissons : 0,7x à 1,3x.</div>
       <div class="k">${(A.L._gen||[]).length} objets générés au total. Le décor se met à jour pendant que vous peignez ; l'arrangement exact est fixé par la carte et le niveau (même carte = même décor). Les objets posés à la main sont respectés. Le niveau est reconstruit en quittant l'éditeur.</div>`;}
   } else if(mode==="shp"){h+=shHtml();
+  } else if(mode==="snd"){h+=sndHtml();
   } else if(mode==="cam"){h+=camHtml();
   } else if(mode==="fnc"){h+=fnHtml();
   } else if(mode==="lft"){const ls=A.L.lifts||[],cur=LF.sel&&ls[LF.sel.i];
@@ -127,8 +129,8 @@ const b64=u=>{const b=new Uint8Array(u.buffer,u.byteOffset,u.byteLength);let s="
 const unb64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
 function terDiff(){const L=A.L;if(!L.hm)return null;const idx=[],val=[];for(let i=0;i<L.hm.length;i++)if(L.hm[i]!==L.hm0[i]){idx.push(i);val.push(L.hm[i]);}
   return idx.length?{n:idx.length,i:b64(new Int32Array(idx)),v:b64(new Float32Array(val))}:null;}
-function saveDraft(){try{const L=A.L;localStorage.setItem(dkey(),JSON.stringify({t:Date.now(),n:L.objects.length,objects:L.objects,lifts:L.lifts||[],cams:L.cams||[],shapes:L.shapes||[],noGen:!!L.noGen,ter:terDiff(),mat:matDiff(),trk:TR.edited?tsnap():null,dens:densDiff()}));lastSave=Date.now();dirty=false;}catch(e){A.toast("Brouillon trop gros pour le navigateur : pensez à exporter",2500);dirty=false;}}
-function findDraft(){draftInfo=null;try{const d=JSON.parse(localStorage.getItem(dkey())||"null");if(d&&d.objects)draftInfo={t:d.t,n:d.n,objects:d.objects,lifts:d.lifts,cams:d.cams,shapes:d.shapes,noGen:d.noGen,ter:d.ter,mat:d.mat,trk:d.trk,dens:d.dens};}catch(e){}}
+function saveDraft(){try{const L=A.L;localStorage.setItem(dkey(),JSON.stringify({t:Date.now(),n:L.objects.length,objects:L.objects,lifts:L.lifts||[],cams:L.cams||[],shapes:L.shapes||[],noGen:!!L.noGen,amb:L.ambiance||null,ter:terDiff(),mat:matDiff(),trk:TR.edited?tsnap():null,dens:densDiff()}));lastSave=Date.now();dirty=false;}catch(e){A.toast("Brouillon trop gros pour le navigateur : pensez à exporter",2500);dirty=false;}}
+function findDraft(){draftInfo=null;try{const d=JSON.parse(localStorage.getItem(dkey())||"null");if(d&&d.objects)draftInfo={t:d.t,n:d.n,objects:d.objects,lifts:d.lifts,cams:d.cams,shapes:d.shapes,noGen:d.noGen,amb:d.amb,ter:d.ter,mat:d.mat,trk:d.trk,dens:d.dens};}catch(e){}}
 function resetLevelState(){curL=A.L;LF.sel=null;LF.pend=null;sel=null;grab=null;undo=[];redo=[];dirty=false;exported=true;lastSave=0;findDraft();render();}
 
 /* ---------- caméra libre ---------- */
@@ -227,7 +229,7 @@ async function doExport(){
   catch(e){A.toast("Export impossible : "+e.message,3000);}
 }
 async function importFile(f){if(!f)return;try{const ab=await f.arrayBuffer();const L=await SB.io.importZip(ab);A.addLevel(L.id,L.name||L.id,L);leave(true);A.loadLevel(L.id);A.toast("Niveau importé : "+(L.name||L.id),2200);}catch(e){A.toast("Import impossible : "+e.message,3500);}}
-async function restore(){const d=draftInfo;if(!d)return;const L=A.L;L.objects=d.objects;if(d.lifts)L.lifts=d.lifts;if(d.cams)L.cams=d.cams;if(d.shapes)L.shapes=d.shapes;L.noGen=d.noGen;draftInfo=null;const id=L.id;
+async function restore(){const d=draftInfo;if(!d)return;const L=A.L;L.objects=d.objects;if(d.lifts)L.lifts=d.lifts;if(d.cams)L.cams=d.cams;if(d.shapes)L.shapes=d.shapes;L.noGen=d.noGen;if(d.amb)L.ambiance=d.amb;draftInfo=null;const id=L.id;
   if(d.ter&&A.ter.init()){const ix=new Int32Array(unb64(d.ter.i)),vl=new Float32Array(unb64(d.ter.v));for(let k=0;k<ix.length;k++)A.ter.write(ix[k],vl[k]);}
   if(d.mat)await applyMatDiff(d.mat);
   if(d.trk){tset(d.trk);}
@@ -442,6 +444,16 @@ function camMove(){const d=CM.drag,c=A.L.cams&&A.L.cams[CM.sel];if(!d||!c)return
   camRefresh();}
 function camUp(){const d=CM.drag;CM.drag=null;if(!d)return;if(d.moved||d.aim){camRec(d.before);}render();}
 function camDelete(){const i=CM.sel;if(i<0||!A.L.cams||!A.L.cams[i])return;const before=camSnap();A.L.cams.splice(i,1);CM.sel=-1;camRec(before);camRefresh();render();}
+/* sons d'ambiance du niveau : L.ambiance = [{s:son, v:volume 0..1, f:frequence}] ; f = 0 : boucle continue, sinon secondes moyennes entre deux lectures */
+function sndHtml(){const L=A.L,am=L.ambiance||[],names=(SB.snd&&SB.snd.ambList)||["ambiance1","ambiance2","ambiance3","ambiance4"];
+  let h=`<h4>Sons d'ambiance</h4><div class="k">Joués pendant le niveau (le son du jeu doit être actif). Fréquence : 0 = en boucle continue ; sinon intervalle moyen en secondes entre deux lectures (tirage aléatoire ±50 %). Enregistré dans le niveau (level.json, champ « ambiance »).</div>`;
+  am.forEach((e,i)=>{h+=`<div class="row" style="border-top:1px solid #fff2;padding-top:5px"><select data-sa="${i}:s" style="flex:1">${names.map(n=>`<option value="${n}"${e.s===n?" selected":""}>${n}</option>`).join("")}</select><button data-a="sa_del${i}" title="Supprimer">✕</button></div>
+    <div class="k">Volume <span class="v" id="sav${i}">${Math.round((e.v==null?0.5:e.v)*100)} %</span></div><input type="range" min="0" max="1" step="0.05" value="${e.v==null?0.5:e.v}" data-sa="${i}:v" id="sav_r${i}">
+    <div class="k">Fréquence (s, 0 = boucle) <input type="number" min="0" max="900" step="5" value="${e.f||0}" data-sa="${i}:f" style="width:70px;float:right"></div>`;});
+  h+=`<div class="row"><button data-a="sa_add">+ Ajouter un son d'ambiance</button></div><div class="row"><button data-a="sa_play">▶ Réappliquer / écouter</button></div>`;return h;}
+function sndChange(t,live){if(!t.dataset||!t.dataset.sa)return;const [i,k]=t.dataset.sa.split(":"),e=(A.L.ambiance||[])[+i];if(!e)return;
+  if(k==="s")e.s=t.value;else if(k==="v"){e.v=+t.value;const sp=$("sav"+i);if(sp)sp.textContent=Math.round(e.v*100)+" %";}else if(k==="f")e.f=Math.max(0,+t.value||0);
+  markDirty();if(!live&&SB.snd)SB.snd.ambSet(A.L.ambiance,true);}
 function camHtml(){const cs=A.L.cams||[],c=cs[CM.sel],n1=cs.filter(q=>q[0]===1).length,n2=cs.filter(q=>q[0]===2).length;
   let h=`<h4>Caméras de piste</h4><div class="k">${cs.length} caméras (${n1} suivent le joueur, ${n2} vues fixes). Clic sur le sol : poser une caméra ; glisser un marqueur : la déplacer ; Suppr : la supprimer. En jeu, la touche C (dernière vue) choisit la caméra la plus proche. <b>Suit le joueur</b> : l'orientation n'a pas de sens (elle vise le pilote). <b>Vue fixe</b> : tirer depuis la caméra jusqu'au point à viser (utile devant un kicker) ; elle n'est choisie que si le pilote est à moins de 80 m.</div>
   <div class="mats"><button data-a="cm_t1" class="${CM.type===1?"on":""}">Suit le joueur</button><button data-a="cm_t2" class="${CM.type===2?"on":""}">Vue fixe</button></div>
@@ -593,7 +605,7 @@ function setMode(m){if(mode===m)return;if(stroke)endStroke();if(mode==="trk"){tr
 function act(a,t,ev){
   if(a==='m_fnc'||a.startsWith('fn_')){fnAct(a);return;}
   if(a==="cprev"||a==="cnext"){const n=A.obj.models().sort(),i=Math.max(0,n.indexOf(E.cat||"Tree"))+(a==="cnext"?1:-1);E.cat=n[(i+n.length)%n.length];if($("edcat"))$("edcat").value=E.cat;prevCls=null;swapGrab();E.pvCat=true;return;}
-  if(a==="m_obj")setMode("obj");else if(a==="m_ter")setMode("ter");else if(a==="m_mat")setMode("mat");else if(a==="m_trk")setMode("trk");else if(a.startsWith("mt_")){TB.mat=a.slice(3);if(a==="mt_piste"||a==="mt_piste0")ensurePiste();render();}
+  if(a==="m_snd")setMode("snd");else if(a==="sa_add"){(A.L.ambiance=A.L.ambiance||[]).push({s:"ambiance1",v:0.5,f:0});markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}else if(a.startsWith("sa_del")){(A.L.ambiance||[]).splice(+a.slice(6),1);markDirty();if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);render();}else if(a==="sa_play"){if(SB.snd)SB.snd.ambSet(A.L.ambiance,true);}else if(a==="m_obj")setMode("obj");else if(a==="m_ter")setMode("ter");else if(a==="m_mat")setMode("mat");else if(a==="m_trk")setMode("trk");else if(a.startsWith("mt_")){TB.mat=a.slice(3);if(a==="mt_piste"||a==="mt_piste0")ensurePiste();render();}
   else if(a==="m_shp")setMode("shp");else if(a==="m_cam")setMode("cam");else if(a==="cm_t1"){CM.type=1;render();}else if(a==="cm_t2"){CM.type=2;render();}else if(a==="cm_del")camDelete();else if(a==="cm_apply")camApply();
   else if(a==="sh_pipe"||a==="sh_quarter"||a==="sh_kicker"){SH.tool=a.slice(3);render();}else if(a==="sh_sl"){SH.side=-1;render();}else if(a==="sh_sr"){SH.side=1;render();}else if(a==="sh_del")shDelete();else if(a.startsWith("shs_")){SH.sel=+a.slice(4);render();}
   else if(a==="m_lft")setMode("lft");else if(a==="lf_del")lfDelete();else if(a==="lfk_chair"||a==="lfk_gondola"){LF.kind=a==="lfk_gondola"?"gondola":"chair";render();}else if(a.startsWith("lf_")&&a!=="lf_del"){LF.sel={i:+a.slice(3),k:"b"};LF.pend=null;lfRefresh();render();}

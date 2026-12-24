@@ -55,6 +55,7 @@ put("Billboard_Curved",c-40,c-24,1.0,0.4)   # panneau triangle a ecrans incurves
 put("Billboard_Wide",c-30,c+12,1.0,1.2)   # panneau simple 8 x 4,5 m sur 2 poteaux
 L["objects"]=objs;L["fences"]=[];L["checkpoints"]=[];L["rivals"]=[];L["aiTimes"]=[];L["lights"]=[]
 L["start"]=[c,c+22];L["path"]=[[c,c+22],[c,c-30]]
+L["ambiance"]=[{"s":"ambiance2","v":0.35,"f":0},{"s":"ambiance1","v":0.4,"f":120},{"s":"ambiance3","v":0.45,"f":45},{"s":"ambiance4","v":0.4,"f":150}]   # sons d'ambiance : son, volume, frequence (0 = boucle ; sinon secondes moyennes entre deux lectures)
 L["lobby"]={"map":[c,c-26,0.0]}      # ski map : x, z, direction vers laquelle elle regarde (lacet, 0 = vers +z)
 L["cams"]=[[1,c+10,-(H0+8),c+30,60.0,[0,0,0],[0,0,0]]]
 L["noGen"]=True

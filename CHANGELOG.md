@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v160 (24/12/2026)
+- Animations : liste des « non mappées » de l'éditeur corrigée (références par nom de fichier .skl) : les poses menu_b1/b2_pose* sont référencées par menu_character_cnf de chaque personnage ; liste regroupée par catégorie.
+- Lobby, à pied : après 3 s d'immobilité, pose idle du menu d'origine propre au personnage (Akiko b1_pose2, Ulrika b1_pose1, Vincent b2_pose1, Keith b2_pose2, Karl b2_pose3, Mike b2_pose4), planche toujours tenue (rider.js : puppet({hold,hmix})). Fondu à l'entrée, retour à la marche dès qu'on bouge.
+- Pas dans la neige : les 3 sons fournis remplacent le son d'origine (tirage aléatoire sans répétition immédiate).
+- Sons d'ambiance par niveau (level.json « ambiance » : son, volume, fréquence), onglet « Sons » de l'éditeur ; 4 ambiances fournies, lobby configuré par défaut.
+
 ## v159 (24/12/2026)
 - Cabine de télépherique : texture générique « gondola/Cabine » (web/extras/textures/gondola__Cabine.png) + UV en projection planaire (1 tuile = 2 m), pour pouvoir la surcharger plus tard (remplacer le fichier, ou manifest). Version intégrée : teintée par les couleurs d'origine ; un fichier de remplacement s'affiche tel quel. Script : tools/gondola_uv.py.
 

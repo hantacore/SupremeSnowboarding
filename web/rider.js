@@ -391,6 +391,17 @@ function make(THREE,key,boardKey){
     // puppet(o) : o.tau (0 = en position de glisse, 1 = a pied avec la planche sous le bras ; entre les deux : sequence de (de)chaussage), o.ph (phase de marche), o.amp, o.mix + o.from (fondu depuis une pose de clips)
     anim.puppet=function(o){
       if(!wkOk)wkInit();
+      if(o.hold&&o.from){ /* v160 : pose de clips (menu / idle) avec la planche toujours tenue sous le bras (poignet porteur du clip) ; o.hmix = fondu depuis la pose a pied (0..1) */
+        const h=o.hmix==null?1:o.hmix,bl=h<0.999;
+        if(bl){anim.puppet({tau:1,ph:o.ph,amp:o.amp,run:0,dt:o.dt});SN.set(out);if(board){bp1.copy(board.position);bq1.copy(board.quaternion);}}
+        solve(o.from,{roll:1,dt:o.dt});skin();for(let v=0;v<nv;v++)out[v*3+1]+=lift;
+        const J=new Float64Array(NP*3);for(let i=0;i<NP;i++){const bn=RN[i];for(let c=0;c<3;c++)J[i*3+c]=Pw[bn*3+c];}
+        runK=0;
+        if(bl)for(let i=0;i<out.length;i++)out[i]=SN[i]*(1-h)+out[i]*h;
+        finish();
+        if(board){carryBoard(J,bp0,bq0);mesh.position.y=-0.01;board.position.set(0,mesh.position.y,0).add(bp0);board.quaternion.copy(bq0);if(bl){board.position.lerpVectors(bp1,board.position,h);q5.copy(bq1).slerp(board.quaternion,h);board.quaternion.copy(q5);}}else mesh.position.y=topY-0.01;
+        const mir=anim.root?anim.root.scale.z:-1,tw=mir<0?0:-Math.PI;if(anim.root)anim.root.rotation.y=-Math.PI/2+(tw+Math.PI/2);
+        return {turn:1,b:1};}
       const tau=o.tau==null?1:o.tau,ph=o.ph||0,amp=o.amp||0;
       let P;
       const A=baseP(),C=crouchP(Math.sin(tau*60)),Wk0=walkC(ph,amp,1),rl=1-Math.min(1,amp*4),Tm=Math.min(Lg.T[0],Lg.T[1]),

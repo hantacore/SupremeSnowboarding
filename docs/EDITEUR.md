@@ -46,3 +46,6 @@ Dans l'onglet Décor, 100 % = deux fois la densité standard (50 % = standard). 
 
 ## Clôtures (v143)
 Onglet « Clôtures » : « + Nouvelle clôture » puis clic sur le sol pour poser les points (Maj+clic : insérer un point sur le tracé, « Terminer » pour finir ; « + Ajouter des points » pour prolonger une clôture existante). Glisser un point pour le déplacer, Suppr pour le retirer (ou « Supprimer la clôture »). Le type (liste de toutes les pièces Fence_Mesh) et le motif (indices répétés le long de la clôture) se règlent dans le panneau, ainsi que hauteur, longueur des pièces et profondeur. Le rendu et les collisions sont reconstruits immédiatement ; annuler/refaire pris en charge ; exporté dans level.json (`fences`).
+
+## Onglet « Sons » (v160) : sons d'ambiance d'un niveau
+`level.json` : `"ambiance":[{"s":"ambiance1","v":0.5,"f":0}]`. `s` = son (ambiance1..4, fichiers `web/extras/snd/amb_<nom>.js`), `v` = volume 0..1, `f` = fréquence : 0 = boucle continue, sinon intervalle moyen en secondes entre deux lectures (tirage ±50 %). Le lobby en a quatre par défaut (ambiance2 en boucle, les autres par intermittence). Modifiable dans l'éditeur (onglet Sons), exporté avec le niveau. Les pas dans la neige (step_1..3) sont dans `extras/snd/steps.js`. Régénération : `tools/build_amb.py`.
