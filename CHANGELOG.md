@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v176 (2026-12-25)
+
+- **Editeur : selection des objets en vue 3D** : les objets « melt » (deformes pour epouser le relief : rochers, maisons, etc.) n'avaient plus d'instance cliquable (echelle 0) ; la selection teste maintenant leur maillage deforme, et le cadre de selection l'entoure aussi.
+- **Editeur : pose au niveau du sol** : un objet insere n'herite plus du decalage / enfoncement par defaut de sa classe (Hotel -4 m, Skyscraper -15 m, Workshop -7 m...) : il est pose sur le relief ; pour les classes a hauteur absolue (Airplane, Zeppelin, Helicopter...) la hauteur est celle du relief sous le curseur et suit pendant la pose. Duplication en serie et changement de classe pendant la pose conservent ces reglages.
+
 ## v175 (2026-12-25)
 
 - **Replays des ecrans (vitrine) en reportage tele** : la vitrine n'utilise plus que les cameras de piste (cameras fixes de bord de piste qui suivent le coureur, avec leur bascule automatique), plus de camera de suivi aleatoire. Repli sur la camera de suivi par defaut pour un niveau sans camera de piste.

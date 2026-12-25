@@ -193,12 +193,13 @@ function scale(o,f){modify(o,"sc",o=>{o[4]=Math.max(0.05,(o[4]||1)*f);});}
 function startGrab(o,isNew){if(!o)return;if(o._g){return;}grab={o,before:snap(o),isNew:!!isNew};select(o);bar("Cliquer pour poser — molette : tourner — clic droit ou Échap : annuler");}
 function endGrab(ok){if(!grab)return;const g=grab;grab=null;
   if(ok){A.obj.update(g.o,false);if(g.isNew)push({type:"add",o:g.o,s:snap(g.o)});else push({type:"mod",o:g.o,before:g.before,after:snap(g.o),key:"mv"+performance.now()});
-    if(g.isNew&&E.series){const n=g.o.slice(0,7);n[5]=Math.random()*6.283;const c=n;listAdd(c);A.obj.add(c);startGrab(c,true);return;}}
+    if(g.isNew&&E.series){const n=g.o.slice(0,9);n[5]=Math.random()*6.283;const c=n;listAdd(c);A.obj.add(c);startGrab(c,true);return;}}
   else{if(g.isNew){A.obj.remove(g.o);listDel(g.o);if(sel===g.o)sel=null;}else{setFrom(g.o,g.before);A.obj.update(g.o);}}
   bar("");render();}
 /* changement d'objet pendant la pose : l'objet en cours est remplace par un de la nouvelle classe (meme position / rotation) */
-function swapGrab(){if(!grab||!grab.isNew)return;const old=grab.o,name=E.cat||"Tree";if(old[0]===name||!A.obj.has(name))return;const o=[name,old[1],old[2],old[3],old[4],old[5],old[6]];A.obj.remove(old);listDel(old);listAdd(o);A.obj.add(o);grab={o,before:snap(o),isNew:true};select(o);}
-function newObject(series){const name=E.cat||"Tree",o=[name,pos.x,0,pos.z,1,Math.random()*6.283,(SB.classDef&&SB.classDef[name]?SB.classDef[name][1]:0),0,(SB.classDef&&SB.classDef[name]?SB.classDef[name][0]:null)];const h=terrainHit();if(h){o[1]=h.x;o[3]=h.z;}
+function swapGrab(){if(!grab||!grab.isNew)return;const old=grab.o,name=E.cat||"Tree";if(old[0]===name||!A.obj.has(name))return;const o=[name,old[1],old[2],old[3],old[4],old[5],0,0,0];A.obj.remove(old);listDel(old);listAdd(o);A.obj.add(o);grab={o,before:snap(o),isNew:true};select(o);}
+function newObject(series){const name=E.cat||"Tree",o=[name,pos.x,0,pos.z,1,Math.random()*6.283,0,0,0];   /* v176 : pose au niveau du sol (decalage et enfoncement de classe a 0 ; o[2] = relief pour les classes flottantes) */
+  const h=terrainHit();if(h){o[1]=h.x;o[3]=h.z;}o[2]=+A.height(o[1],o[3]).toFixed(2);
   if(!A.obj.has(name)){A.toast("Modèle indisponible : "+name,1600);return;}listAdd(o);A.obj.add(o);E.series=!!series;startGrab(o,true);}
 function dupObj(){if(!sel)return;if(sel._g){return;}const o=sel.slice(0,Math.max(7,sel.length));if(o[7])o[7]=o[7].slice();listAdd(o);A.obj.add(o);E.series=false;startGrab(o,true);}
 function reseat(x0,z0,x1,z1){const p=2*A.ter.C+2;for(const o of A.L.objects)if(o[1]>=x0-p&&o[1]<=x1+p&&o[3]>=z0-p&&o[3]<=z1+p)A.obj.update(o);}
@@ -695,7 +696,7 @@ E.frame=function(dt){
   let fx=0,fz=0,up=0;if(K.KeyW||K.KeyZ||K.ArrowUp)fx+=1;if(K.KeyS||K.ArrowDown)fx-=1;if(K.KeyA||K.KeyQ||K.ArrowLeft)fz-=1;if(K.KeyD||K.ArrowRight)fz+=1;if(K.Space||K.KeyE)up+=1;if(K.KeyC)up-=1;
   pos.x+=(-sy*cp*fx+cy*fz)*sp*dt;pos.z+=(-cy*cp*fx-sy*fz)*sp*dt;pos.y+=(sp2*fx+up)*sp*dt;
   const gx=Math.max(0,Math.min(A.XMAX,pos.x)),gz=Math.max(0,Math.min(A.ZMAX,pos.z));pos.y=Math.max(pos.y,A.height(gx,gz)+1.2);applyCam();
-  if(grab){const h=terrainHit();if(h){grab.o[1]=h.x;grab.o[3]=h.z;A.obj.update(grab.o,true);}}
+  if(grab){const h=terrainHit();if(h){grab.o[1]=h.x;grab.o[3]=h.z;if(grab.isNew)grab.o[2]=+A.height(h.x,h.z).toFixed(2);A.obj.update(grab.o,true);}}
   if(mode==="ter")terLast();
   if(mode==="ter"||mode==="mat"||mode==="dens"){const h=(sel=null,terrainHit());if(h){const col=mode==="mat"?MATS.find(q=>q.id===TB.mat).col:mode==="dens"?dcol(DN.layer):TCOL[TB.tool];setOverlay(h.x,h.z,TB.size,col);if(stroke)(mode==="mat"?paintMat:mode==="dens"?paintDens:paint)(Math.min(dt,0.05));}else hideOverlay();if(outline)outline.visible=false;}
   else if(mode==="trk"){if(outline)outline.visible=false;if(TR.drag)trkMove();}
