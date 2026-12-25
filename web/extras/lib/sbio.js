@@ -105,7 +105,7 @@ async function importZip(buf){
   const urlOf=n=>urls[n]||(urls[n]=URL.createObjectURL(new Blob([f[n]],{type:"image/png"})));
   return build(J,async n=>{if(!f[n])throw new Error(n+" absent du zip");return f[n];},urlOf);
 }
-const KEEP=["format","id","name","noGen","meta","objects","fences","checkpoints","start","startYaw","path","rivals","aiTimes","light","lights","lifts","cams","shapes","hpWalls","lobby","ambiance","gates"];
+const KEEP=["format","id","name","noGen","meta","objects","fences","checkpoints","start","startYaw","kind","path","rivals","aiTimes","light","lights","lifts","cams","shapes","hpWalls","lobby","ambiance","gates"];
 async function exportZip(L){
   const files={},J={};for(const k of KEEP)if(L[k]!==undefined)J[k]=L[k];if(L.objBase)J.objects=L.objBase;J.format=L.format||2;
   files[NAMES.height]=await encodePNG(L.hq,L.meta.w,L.meta.h,16);
@@ -127,5 +127,60 @@ async function exportZip(L){
   files["level.js"]=new TextEncoder().encode("(window.SB=window.SB||{levels:{}}).pack=window.SB.pack||{};SB.pack["+JSON.stringify(J.id)+"]={json:"+JSON.stringify(J)+",files:"+JSON.stringify(pf)+"};");
   return zipWrite(files);
 }
-SB.io={NAMES,crc32,decodePNG,encodePNG,zipRead,zipWrite,loadFolder,importZip,exportZip};
+
+/* ---- nouveau niveau vierge / redimensionnement de la grille (format normalise 3 : 1 texel = 1 m) ---- */
+const BLANK_LIGHT={"day":{"amb":[0.35,0.5,0.6],"ambI":1.0,"sun":[0.9,0.65,1.0],"sunI":1.25,"dir":[0.5,0.8,-0.25]},"sunset":{"amb":[0.25,0.25,0.35],"ambI":0.5,"sun":[1.0,0.35,0.1],"sunI":0.5,"dir":[0.65,0.85,0.2]},"night":{"amb":[0.05,0.1,0.3],"ambI":0.75,"sun":[0.2,0.4,0.6],"sunI":1.2,"dir":[0.5,0.55,0.0]},"cloudy":{"amb":[0.55,0.6,0.65],"ambI":1.0,"sun":[0.5,0.42,0.5],"sunI":1.0,"dir":[0.5,1.0,-0.25]}};
+const BLANK_MATS=[[1.0,1.0,1.2,0.0],[2.0,1.0,2.0,1.0],[0.3,0.3,0.3,0.0],[1.0,1.0,1.0,0.0],[3.0,3.0,1.2,0.0],[1.0,1.0,1.2,0.0]];
+const MAXCELLS=16e6;
+async function blankLevel(o){
+  const w=Math.round(o.w),h=Math.round(o.h);
+  if(!(w>=64&&h>=64&&w<=4096&&h<=4096&&w*h<=MAXCELLS))throw new Error("taille hors limites (64 a 4096 m par cote, 16 millions de cases au plus)");
+  const id=o.id,kind=o.kind||"descent",slope=Math.max(0,Math.min(60,+o.slope||0))/100,base=-100;
+  const rel=new Uint16Array(w*h);
+  for(let r=0;r<h;r++){const v=Math.max(0,Math.min(65535,Math.round((base-slope*r+2048)*16)));for(let c=0;c<w;c++)rel[r*w+c]=v;}
+  const fill=(nc,vals)=>{const a=new Uint8Array(w*h*nc);for(let i=0;i<w*h;i++)for(let c=0;c<nc;c++)a[i*nc+c]=vals[c];return a;};
+  const F={};
+  F[NAMES.height]=await encodePNG(rel,w,h,16);
+  F[NAMES.splat]=await encodePNG(fill(3,[0,0,0]),w,h,8,3);
+  F[NAMES.mask]=await encodePNG(fill(1,[0]),w,h,8,1);
+  F[NAMES.pw]=await encodePNG(fill(1,[0]),w,h,8,1);
+  F[NAMES.sh]=await encodePNG(fill(3,[0,0,0]),w,h,8,3);
+  F[NAMES.shc]=await encodePNG(fill(1,[0]),w,h,8,1);
+  F[NAMES.fr]=await encodePNG(fill(3,[0,0,255]),w,h,8,3);
+  const x=Math.round(w/2),z0=40,z1=h-40,path=[];for(let z=z0;z<z1;z+=8)path.push([x,z]);path.push([x,z1]);
+  const J={id,name:o.name||id,meta:{w,h,cell:1.0,hmin:-2048.0,hmax:2047.9375,norm:1,edge_walls:false,mirrored:true,gsh:[-0.5,0.5]},
+    objects:[],fences:[],checkpoints:[],start:[x,z0],path,rivals:[],aiTimes:[],light:BLANK_LIGHT,lights:[],cams:[],noGen:true,format:3,kind,
+    ground:{cw:w,ch:h,files:{splat:NAMES.splat,mask:NAMES.mask,pw:NAMES.pw,sh:NAMES.sh,shc:NAMES.shc,fr:NAMES.fr},mats:BLANK_MATS}};
+  const urls={},urlOf=n=>urls[n]||(urls[n]=URL.createObjectURL(new Blob([F[n]],{type:"image/png"})));
+  return build(J,async n=>F[n],urlOf);
+}
+/* o={l,r,t,b} en cases (meta.cell) : positif = ajoute, negatif = rogne ; les coordonnees du niveau sont decalees de l (x) et t (z) */
+async function resizeLevel(L,o){
+  if(L.snow||L.pop)throw new Error("ce niveau a des cartes de neige ou de densite : redimensionnement non pris en charge");
+  const M=L.meta,W0=M.w,H0=M.h,cell=M.cell||1,W1=W0+o.l+o.r,H1=H0+o.t+o.b;
+  if(!(W1>=64&&H1>=64&&W1<=4096&&H1<=4096&&W1*H1<=MAXCELLS))throw new Error("taille finale hors limites (64 a 4096 cases par cote)");
+  const blob=await exportZip(Object.assign({},L)),files=await zipRead(await blob.arrayBuffer()),dec=new TextDecoder();
+  const J=JSON.parse(dec.decode(files["level.json"])),F={};
+  for(const n in files){if(n==="level.json"||n==="level.js")continue;if(!n.endsWith(".png")){F[n]=files[n];continue;}
+    const im=await decodePNG(files[n]),sx=im.w/W0,sy=im.h/H0,nw=Math.max(1,Math.round(W1*sx)),nh=Math.max(1,Math.round(H1*sy)),dx=Math.round(o.l*sx),dy=Math.round(o.t*sy),nc=im.ch;
+    const dst=new im.data.constructor(nw*nh*nc);
+    for(let y=0;y<nh;y++){const yy=Math.min(im.h-1,Math.max(0,y-dy));for(let x=0;x<nw;x++){const xx=Math.min(im.w-1,Math.max(0,x-dx)),si=(yy*im.w+xx)*nc,di=(y*nw+x)*nc;for(let c=0;c<nc;c++)dst[di+c]=im.data[si+c];}}
+    F[n]=await encodePNG(dst,nw,nh,im.depth,nc);
+    if(J.ground&&J.ground.files&&Object.values(J.ground.files).includes(n)){J.ground.cw=nw;J.ground.ch=nh;}
+    if(J.piste&&J.piste.file===n){J.piste.w=nw;J.piste.h=nh;}}
+  J.meta.w=W1;J.meta.h=H1;
+  const ox=o.l*cell,oz=o.t*cell;
+  if(ox||oz){const P=a=>{if(a&&a.length>1){a[0]+=ox;a[1]+=oz;}},P2=a=>{if(a)for(const p of a)P(p);};
+    for(const q of J.objects||[]){q[1]+=ox;q[3]+=oz;}
+    for(const f of J.fences||[])P2(f.p);P2(J.checkpoints);P(J.start);P2(J.path);
+    for(const r of J.rivals||[])if(r.p)for(let i=0;i+1<r.p.length;i+=2){r.p[i]+=ox;r.p[i+1]+=oz;}
+    for(const q of J.lights||[]){q[1]+=ox;q[2]+=oz;}
+    for(const q of J.cams||[]){q[1]+=ox;q[3]+=oz;}
+    for(const l of J.lifts||[]){P(l.a);P(l.b);}
+    for(const s of J.shapes||[]){P(s.a);P(s.b);}
+    for(const q of J.hpWalls||[]){q[0]+=ox;q[1]+=oz;q[2]+=ox;q[3]+=oz;}}
+  const urls={},urlOf=n=>urls[n]||(urls[n]=URL.createObjectURL(new Blob([F[n]],{type:"image/png"})));
+  return build(J,async n=>{if(!F[n])throw new Error(n+" absent");return F[n];},urlOf);
+}
+SB.io={blankLevel,resizeLevel,NAMES,crc32,decodePNG,encodePNG,zipRead,zipWrite,loadFolder,importZip,exportZip};
 })();

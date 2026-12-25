@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v179 (2026-12-25)
+
+- **Type de niveau** (`kind` du level.json : `descent`, `pipe`, `ramp`) reglable dans l'onglet Piste de l'editeur (Auto / Descente / Half-pipe / Big air). Absent = comportement d'origine (deduit de l'identifiant `_pipe` / `_ramp`). Un niveau « pipe » ou « ramp » n'offre que freestyle et competition, avec notation de pipe / big air et commentateur. Pour un half-pipe pose avec l'outil Formes, l'axe du pipe est celui de la forme : le cote du mur (alley-oop) est detecte comme sur les pipes d'origine (teste : 2 / 1 de part et d'autre de l'axe, 0 hors du tube). Une piste classique propose deja freestyle et competition (score de figures) : le type n'est pas necessaire pour ca.
+- **Nouveau niveau** (Fichier > « Nouveau niveau… ») : niveau vierge en format normalise (grille de 1 m, relief en pente reguliere reglable, materiaux automatiques, aucun objet, depart en haut et arrivee en bas, tracé droit a ajuster), 64 a 4096 m par cote. `SB.io.blankLevel` (sbio.js).
+- **Taille de la grille** (Fichier > « Taille de la grille… ») : ajoute ou retire des cases a gauche, a droite, en haut (debut) et en bas (fin) ; relief et cartes prolonges par le bord, objets / trace / checkpoints / clotures / telesieges / formes / lumieres / cameras decales pour rester en place. Non pris en charge pour les niveaux a cartes de neige ou de densite. `SB.io.resizeLevel`. Le niveau redimensionne reste en memoire : l'exporter ensuite (le brouillon automatique est reinitialise).
+
 ## v178 (2026-12-25)
 
 - **Editeur, onglet Piste > Depart : orientation du depart.** Nouveau champ `startYaw` (radians) du level.json : direction du joueur au depart, independante du premier segment du trace (absent = comportement d'origine, suit le trace, donc les niveaux existants ne changent pas). Curseur 0-359 degres, bouton « Auto (suivre le trace) », Maj+clic = orienter vers le point clique, fleche verte dans la vue 3D, annuler/refaire pris en charge, exporte dans le zip (`sbio.js`). Les reapparitions apres chute restent sur le trace.

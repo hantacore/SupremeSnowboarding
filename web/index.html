@@ -409,10 +409,12 @@ function buildShapeWalls(L){
 }
 let PIPE=null;   // half-pipe : murs invisibles le long des bords (ledges), comme dans le jeu d'origine : on retombe dans la courbe au lieu de s'ejecter
 function buildPipe(L){
-  PIPE=null;if(!/_pipe$/.test(L.id))return;
+  PIPE=null;if(!(L.kind==="pipe"||(!L.kind&&/_pipe$/.test(L.id))))return;
   const plen=f=>{let t=0;for(let i=1;i<f.length;i++)t+=Math.hypot(f[i][0]-f[i-1][0],f[i][1]-f[i-1][1]);return t;};
   let ax=null;for(const f of L.fences)if(f.safe&&(!ax||plen(f.p)>plen(ax)))ax=f.p;   // l'axe du pipe = la "safety spline" la plus longue
-  const PA=ax&&plen(ax)>100?ax:null;if(!PA)return;   // pas d'axe fiable (ex. half-pipe Alpine, forme libre) : pas de mur
+  let PA=ax&&plen(ax)>100?ax:null;
+  if(!PA&&L.kind==='pipe'){let bs=null,bl=0;for(const q of L.shapes||[])if(q.t==='pipe'){const l=Math.hypot(q.b[0]-q.a[0],q.b[1]-q.a[1]);if(l>bl){bl=l;bs=q;}}if(bs)PA=[bs.a,bs.b];}   /* niveau cree dans l'editeur : l'axe est celui du half-pipe pose */
+  if(!PA)return;   // pas d'axe fiable (ex. half-pipe Alpine, forme libre) : pas de mur
   const pts=[];for(let i=0;i+1<PA.length;i++){const a=PA[i],b=PA[i+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let k=0;k<n;k++)pts.push([a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n]);}
   pts.push(PA[PA.length-1]);const P=[];
   for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)];let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
@@ -922,7 +924,7 @@ function walkStep(dt){
 }
 const sm01=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 /* reference_speed / reference_speed_factor (FUN_10098360, a chaque pas de 10 ms) : a la descente, hors chute, la vitesse est ramenee vers reference_speed : |v| <- |v| - f*(|v| - R). C'est une traînee supplementaire (0,1 /s) qui borne la vitesse de pointe ; elle pousse aussi vers 20 m/s quand on est plus lent. */
-function isPipeLv(){return !!(Lv&&/_pipe$/.test(Lv.id||''));}
+function isPipeLv(){return !!(Lv&&(Lv.kind?Lv.kind==='pipe':/_pipe$/.test(Lv.id||'')));}
 function refRelax(dt){const pp=isPipeLv(),rf=pp?P.refFactorPipe:P.refFactor,rs=pp?P.refSpeedPipe:P.refSpeed;if(S.fall>0||!(rf>0))return;const v=S.v,s=v.length();if(s<1e-3||v.y>=0)return;const f=1-Math.pow(1-rf,dt/0.01);v.multiplyScalar(Math.max(0,s-f*(s-rs))/s);}   /* half-pipe : halfpipe_reference_speed 16 / factor 0,002 */
 function step(dt){REFY=S.p.y;try{stepIn(dt);}finally{REFY=1e9;}}
 function stepIn(dt){
@@ -2014,7 +2016,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={endRun,crash,jdgPipeType,gatesApply,liftsRebuild,liftsTick,heliSpawn,heliTick,HEL,AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={modeUi:id=>{modeUi(id);buildModeButtons();},endRun,crash,jdgPipeType,gatesApply,liftsRebuild,liftsTick,heliSpawn,heliTick,HEL,AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){

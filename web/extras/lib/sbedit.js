@@ -67,6 +67,8 @@ function render(){
     <div class="row"><button data-a="lf_del" class="warn">Supprimer la ligne</button></div>`;}
   } else if(mode==="trk"){const c=ctrlOf(),n=c.length;let len=0;for(let i=1;i<n;i++)len+=Math.hypot(c[i][0]-c[i-1][0],c[i][1]-c[i-1][1]);
     h+=`<h4>Piste</h4><div class="row tabs"><button data-a="k_path" class="${TR.tool==="path"?"on":""}">Tracé</button><button data-a="k_cp" class="${TR.tool==="cp"?"on":""}">Checkpoints</button></div>
+    <h4>Type de niveau</h4><div class="row tabs"><button data-a="kd_auto" class="${!A.L.kind?"on":""}">Auto</button><button data-a="kd_descent" class="${A.L.kind==="descent"?"on":""}">Descente</button><button data-a="kd_pipe" class="${A.L.kind==="pipe"?"on":""}">Half-pipe</button><button data-a="kd_ramp" class="${A.L.kind==="ramp"?"on":""}">Big air</button></div>
+    <div class="k">Descente : course, essai, freestyle et compétition (score de figures dans les modes freestyle). Half-pipe / Big air : freestyle et compétition seulement, notation de pipe ou de big air, commentateur.${!A.L.kind?" Auto : déduit de l'identifiant (_pipe, _ramp) ; sinon descente.":""}</div>
     <div class="row"><label><input type="checkbox" id="edgt" ${A.L.gates===false?"":"checked"}> Portiques de départ / arrivée (barres du prototype)</label></div>
     <div class="row tabs"><button data-a="k_start" class="${TR.tool==="start"?"on":""}">Départ</button><button data-a="k_end" class="${TR.tool==="end"?"on":""}">Arrivée</button></div>
     ${TR.tool==="start"?`<div>Orientation du départ <span class="v" id="edyv">${yawDeg()}°</span> ${A.L.startYaw==null?"(auto : suit le tracé)":""}</div><input type="range" id="edyaw" min="0" max="359" step="1" value="${yawDeg()}"><div class="row"><button data-a="k_yauto">Auto (suivre le tracé)</button></div>`:""}
@@ -100,7 +102,7 @@ function render(){
   {const sg=A.sunGet?A.sunGet():null;if(sg)h+=`<h4>Soleil / lune (ambiance : ${({day:"jour",sunset:"coucher",night:"nuit",cloudy:"nuageux"})[sg.mood]||sg.mood})</h4><div class="k">Direction de la lumière : les ombres portées des objets et du relief sont recalculées automatiquement (ambiance courante : touches 1–4 en jeu).</div><div class="row">Azimut <input type="range" id="edsa" min="0" max="360" step="1" value="${Math.round(sg.az)}" style="flex:1"><span id="edsav">${Math.round(sg.az)}°</span></div><div class="row">Hauteur <input type="range" id="edse" min="5" max="85" step="1" value="${Math.max(5,Math.min(85,Math.round(sg.el)))}" style="flex:1"><span id="edsev">${Math.round(sg.el)}°</span></div>`;}
   if(gen)h+=`<h4>Décor généré</h4><div class="k">${gen} objets (arbres, buissons, rochers) sont gérés par les cartes de densité : masqués dans l'éditeur, visibles en jeu.</div>`;
   }
-  h+=`<h4>Fichier</h4><input type="text" id="edname" value="${(E.name||L.id).replace(/"/g,"")}" title="Identifiant du niveau (lettres, chiffres, _)"><div class="row"><button data-a="export">Exporter (.zip)</button><button data-a="import">Importer…</button></div><div class="row"><button data-a="savelocal" title="Enregistre le niveau dans ce navigateur (en plus de l'enregistrement automatique)">Sauvegarder (navigateur)</button><button data-a="servrev" title="Supprime le brouillon local et recharge le niveau tel que fourni par le serveur">Version serveur</button></div><input type="file" id="edfile" accept=".zip" style="display:none">`;
+  h+=`<h4>Fichier</h4><input type="text" id="edname" value="${(E.name||L.id).replace(/"/g,"")}" title="Identifiant du niveau (lettres, chiffres, _)"><div class="row"><button data-a="export">Exporter (.zip)</button><button data-a="import">Importer…</button></div><div class="row"><button data-a="nw_open" class="${E.dlg==="new"?"on":""}">Nouveau niveau…</button><button data-a="sz_open" class="${E.dlg==="size"?"on":""}">Taille de la grille…</button></div>${dlgHtml()}<div class="row"><button data-a="savelocal" title="Enregistre le niveau dans ce navigateur (en plus de l'enregistrement automatique)">Sauvegarder (navigateur)</button><button data-a="servrev" title="Supprime le brouillon local et recharge le niveau tel que fourni par le serveur">Version serveur</button></div><input type="file" id="edfile" accept=".zip" style="display:none">`;
   h+=`<div class="k">Brouillon enregistré automatiquement dans ce navigateur${lastSave?" (à "+new Date(lastSave).toLocaleTimeString()+")":""}.</div>`;
   if(draftInfo)h+=`<div class="sel">Brouillon trouvé (${new Date(draftInfo.t).toLocaleString()}, ${draftInfo.n} objets)<div class="row"><button data-a="restore">Restaurer</button><button data-a="dropdraft">Ignorer</button></div></div>`;
   h+=`<h4>Jouer</h4><div class="row"><button data-a="play">Jouer ici</button><button data-a="quit">Quitter (Tab)</button></div>`;
@@ -131,8 +133,32 @@ const b64=u=>{const b=new Uint8Array(u.buffer,u.byteOffset,u.byteLength);let s="
 const unb64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
 function terDiff(){const L=A.L;if(!L.hm)return null;const idx=[],val=[];for(let i=0;i<L.hm.length;i++)if(L.hm[i]!==L.hm0[i]){idx.push(i);val.push(L.hm[i]);}
   return idx.length?{n:idx.length,i:b64(new Int32Array(idx)),v:b64(new Float32Array(val))}:null;}
-function saveDraft(){try{const L=A.L;localStorage.setItem(dkey(),JSON.stringify({t:Date.now(),n:L.objects.length,objects:L.objects,lifts:L.lifts||[],cams:L.cams||[],shapes:L.shapes||[],noGen:!!L.noGen,amb:L.ambiance||null,ter:terDiff(),mat:matDiff(),trk:TR.edited?tsnap():null,dens:densDiff()}));lastSave=Date.now();dirty=false;}catch(e){A.toast("Brouillon trop gros pour le navigateur : pensez à exporter",2500);dirty=false;}}
-function findDraft(){draftInfo=null;try{const d=JSON.parse(localStorage.getItem(dkey())||"null");if(d&&d.objects)draftInfo={t:d.t,n:d.n,objects:d.objects,lifts:d.lifts,cams:d.cams,shapes:d.shapes,noGen:d.noGen,amb:d.amb,ter:d.ter,mat:d.mat,trk:d.trk,dens:d.dens};}catch(e){}}
+function dlgHtml(){const L=A.L;
+  if(E.dlg==="new")return `<div class="sel"><b>Nouveau niveau vierge</b> (grille de 1 m, relief en pente régulière, matériaux automatiques, aucun objet)
+    <div>Nom <input type="text" id="nwname" value="mon_niveau" style="width:60%"></div>
+    <div>Type <select id="nwkind"><option value="descent">Descente</option><option value="pipe">Half-pipe</option><option value="ramp">Big air</option></select></div>
+    <div>Largeur (m) <input type="number" id="nww" value="400" min="64" max="4096" step="16" style="width:5em"> Longueur (m) <input type="number" id="nwh" value="1200" min="64" max="4096" step="16" style="width:5em"></div>
+    <div>Pente (%) <input type="number" id="nwsl" value="12" min="0" max="60" step="1" style="width:4em"> 0 = plat</div>
+    <div class="row"><button data-a="nw_ok">Créer</button><button data-a="dlg_x">Annuler</button></div>
+    <div class="k">Le niveau courant n'est pas modifié : pense à l'exporter avant si besoin. Le départ est en haut, l'arrivée en bas ; ajuste le tracé dans l'onglet Piste.</div></div>`;
+  if(E.dlg==="size"){const M=L.meta,c=M.cell||1;return `<div class="sel"><b>Taille de la grille</b> : actuellement ${M.w} × ${M.h} cases (${Math.round(M.w*c)} × ${Math.round(M.h*c)} m)
+    <div class="k">Nombre de cases à ajouter (+) ou à retirer (−) de chaque côté. Le relief et les matériaux sont prolongés par le bord ; objets, tracé, clôtures… sont décalés pour rester à leur place.</div>
+    <div>Gauche <input type="number" id="szl" value="0" step="16" style="width:4.5em"> Droite <input type="number" id="szr" value="0" step="16" style="width:4.5em"></div>
+    <div>Haut (début) <input type="number" id="szt" value="0" step="16" style="width:4.5em"> Bas (fin) <input type="number" id="szb" value="0" step="16" style="width:4.5em"></div>
+    <div class="row"><button data-a="sz_ok">Appliquer</button><button data-a="dlg_x">Annuler</button></div>
+    <div class="k">Les modifications en cours sont conservées ; le niveau redimensionné reste en mémoire : exporte-le ensuite (le brouillon automatique est réinitialisé).</div></div>`;}
+  return "";}
+async function newLevelOk(){try{const g=id=>$(id);const name=(g("nwname").value||"").trim()||"mon_niveau",id=slug(name);
+    const L=await SB.io.blankLevel({id,name,kind:g("nwkind").value,w:+g("nww").value,h:+g("nwh").value,slope:+g("nwsl").value});
+    E.dlg=null;A.addLevel(L.id,L.name,L);leave(true);A.loadLevel(L.id);A.toast("Niveau créé : "+L.name+" — Tab pour l'éditer",3200);}
+  catch(e){console.error("create",e&&e.stack);A.toast("Création impossible : "+e.message,3500);}}
+async function sizeOk(){try{const g=id=>Math.round(+$(id).value||0),o={l:g("szl"),r:g("szr"),t:g("szt"),b:g("szb")};
+    if(!o.l&&!o.r&&!o.t&&!o.b){A.toast("Rien à changer",1200);return;}
+    A.ter.finalize();const L0=A.L,id=L0.id,L=await SB.io.resizeLevel(L0,o);
+    try{localStorage.removeItem(dkey());}catch(_){}E.dlg=null;A.addLevel(id,L.name||id,L);leave(true);A.loadLevel(id);A.toast("Grille redimensionnée : "+L.meta.w+" × "+L.meta.h+" — pense à exporter",3500);}
+  catch(e){console.error("resize",e&&e.stack);A.toast("Redimensionnement impossible : "+e.message,3500);}}
+function saveDraft(){try{const L=A.L;localStorage.setItem(dkey(),JSON.stringify({t:Date.now(),n:L.objects.length,objects:L.objects,lifts:L.lifts||[],cams:L.cams||[],shapes:L.shapes||[],noGen:!!L.noGen,kind:L.kind||null,amb:L.ambiance||null,ter:terDiff(),mat:matDiff(),trk:TR.edited?tsnap():null,dens:densDiff()}));lastSave=Date.now();dirty=false;}catch(e){A.toast("Brouillon trop gros pour le navigateur : pensez à exporter",2500);dirty=false;}}
+function findDraft(){draftInfo=null;try{const d=JSON.parse(localStorage.getItem(dkey())||"null");if(d&&d.objects)draftInfo={t:d.t,n:d.n,objects:d.objects,lifts:d.lifts,cams:d.cams,shapes:d.shapes,noGen:d.noGen,kind:d.kind,amb:d.amb,ter:d.ter,mat:d.mat,trk:d.trk,dens:d.dens};}catch(e){}}
 function resetLevelState(){curL=A.L;LF.sel=null;LF.pend=null;sel=null;grab=null;undo=[];redo=[];dirty=false;exported=true;lastSave=0;findDraft();render();}
 
 /* ---------- caméra libre ---------- */
@@ -232,7 +258,7 @@ async function doExport(){
   catch(e){A.toast("Export impossible : "+e.message,3000);}
 }
 async function importFile(f){if(!f)return;try{const ab=await f.arrayBuffer();const L=await SB.io.importZip(ab);A.addLevel(L.id,L.name||L.id,L);leave(true);A.loadLevel(L.id);A.toast("Niveau importé : "+(L.name||L.id),2200);}catch(e){A.toast("Import impossible : "+e.message,3500);}}
-async function restore(){const d=draftInfo;if(!d)return;const L=A.L;L.objects=d.objects;if(d.lifts)L.lifts=d.lifts;if(d.cams)L.cams=d.cams;if(d.shapes)L.shapes=d.shapes;L.noGen=d.noGen;if(d.amb)L.ambiance=d.amb;draftInfo=null;const id=L.id;
+async function restore(){const d=draftInfo;if(!d)return;const L=A.L;L.objects=d.objects;if(d.lifts)L.lifts=d.lifts;if(d.cams)L.cams=d.cams;if(d.shapes)L.shapes=d.shapes;L.noGen=d.noGen;if(d.kind)L.kind=d.kind;if(d.amb)L.ambiance=d.amb;draftInfo=null;const id=L.id;
   if(d.ter&&A.ter.init()){const ix=new Int32Array(unb64(d.ter.i)),vl=new Float32Array(unb64(d.ter.v));for(let k=0;k<ix.length;k++)A.ter.write(ix[k],vl[k]);}
   if(d.mat)await applyMatDiff(d.mat);
   if(d.trk){tset(d.trk);}
@@ -629,13 +655,14 @@ function act(a,t,ev){
   else if(a==="sh_pipe"||a==="sh_quarter"||a==="sh_kicker"){SH.tool=a.slice(3);render();}else if(a==="sh_sl"){SH.side=-1;render();}else if(a==="sh_sr"){SH.side=1;render();}else if(a==="sh_del")shDelete();else if(a.startsWith("shs_")){SH.sel=+a.slice(4);render();}
   else if(a==="m_lft")setMode("lft");else if(a==="lf_del")lfDelete();else if(a==="lfk_chair"||a==="lfk_gondola"){LF.kind=a==="lfk_gondola"?"gondola":"chair";render();}else if(a.startsWith("lf_")&&a!=="lf_del"){LF.sel={i:+a.slice(3),k:"b"};LF.pend=null;lfRefresh();render();}
   else if(a==="m_dens")setMode("dens");else if(a==="d_conv"){convPop();genShow(true);heatShow();render();}else if(a.startsWith("dl_")){DN.layer=+a.slice(3);heatShow();render();}else if(a.startsWith("dt_")){DN.tool=a.slice(3);render();}
+  else if(a.startsWith("kd_")){const k=a.slice(3);if(k==="auto")delete A.L.kind;else A.L.kind=k;markDirty();if(window.__sb&&__sb.modeUi)__sb.modeUi(A.L.id);A.toast(k==="auto"?"Type : automatique":"Type de niveau : "+(k==="descent"?"descente":k==="pipe"?"half-pipe":"big air")+" (pris en compte en quittant l'éditeur)",2200);render();}
   else if(a.startsWith("k_")){const k=a.slice(2);if(k==="gen"){genPiste();A.toast("Piste régénérée",1200);}else if(k==="clr"){clrPiste();}else if(k==="yauto"){setYaw(null,true);}else{TR.tool=k;TR.sel=null;trkRefresh();render();}}else if(a==="t_up"||a==="t_dn"||a==="t_sm"||a==="t_fl"){TB.tool=a.slice(2);if(TB.tool==="fl"&&TB.cut==null)TB.cut=TB.last==null?0:TB.last;render();}else if(a==="fl_pick"){if(TB.last!=null){TB.cut=TB.last;render();}}
   else if(a==="grab")startGrab(sel);else if(a==="dup")dupObj();else if(a==="del")doDelete(sel);
   else if(a==="rxm"&&sel)tiltObj(sel,0,-Math.PI/12);else if(a==="rxp"&&sel)tiltObj(sel,0,Math.PI/12);else if(a==="rzm"&&sel)tiltObj(sel,1,-Math.PI/12);else if(a==="rzp"&&sel)tiltObj(sel,1,Math.PI/12);else if(a==="rflat"&&sel)flatObj(sel);
   else if(a==="rotp"&&sel)rotate(sel,Math.PI/12);else if(a==="rotm"&&sel)rotate(sel,-Math.PI/12);
   else if(a==="up"&&sel)lift(sel,STEP(ev));else if(a==="dn"&&sel)lift(sel,-STEP(ev));else if(a==="alt0"&&sel)lift(sel,0,true);
   else if(a==="sp"&&sel)scale(sel,1.1);else if(a==="sm"&&sel)scale(sel,1/1.1);
-  else if(a==="add")newObject(!!(ev&&ev.shiftKey));else if(a==="export")doExport();
+  else if(a==="add")newObject(!!(ev&&ev.shiftKey));else if(a==="export")doExport();else if(a==="nw_open"){E.dlg=E.dlg==="new"?null:"new";render();}else if(a==="sz_open"){E.dlg=E.dlg==="size"?null:"size";render();}else if(a==="dlg_x"){E.dlg=null;render();}else if(a==="nw_ok")newLevelOk();else if(a==="sz_ok")sizeOk();
   else if(a==="import")$("edfile").click();else if(a==="restore")restore();else if(a==="savelocal"){saveDraft();exported=true;A.toast("Niveau sauvegardé dans le navigateur ("+A.L.objects.length+" objets)",1800);render();}else if(a==="servrev"){if(!confirm("Revenir à la version serveur de ce niveau ? Le brouillon enregistré dans le navigateur et les modifications en cours seront perdus."))return;try{localStorage.removeItem(dkey());}catch(e){}dirty=false;exported=true;draftInfo=null;location.reload();}else if(a==="dropdraft"){try{localStorage.removeItem(dkey());}catch(e){}draftInfo=null;render();}
   else if(a==="quit")leave();else if(a==="play"){const d=new TH.Vector3();A.camera.getWorldDirection(d);const sy=Math.atan2(d.x,d.z);let p={x:pos.x,z:pos.z};const h=terrainHit();if(h)p=h;leave();A.place(p.x,p.z,sy,0);A.camYawSet(sy);}
 }

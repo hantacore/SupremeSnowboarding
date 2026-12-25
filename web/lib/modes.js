@@ -16,7 +16,8 @@ const M={IDS,DEFS,cur:"race",
   limits:{descent:120,pipe:90,ramp:60},
   /* chute en competition : false = on garde le score des figures reussies avant la chute ; true = score annule */
   fallZero:false};
-M.kind=function(id){id=String(id||"").replace(/^n_/,"");return /_pipe$/.test(id)?"pipe":/_ramp$/.test(id)?"ramp":/^lobby/.test(id)?"lobby":"descent";};
+M.kind=function(id){const L0=window.SB&&SB.levels&&SB.levels[id];if(L0&&(L0.kind==="pipe"||L0.kind==="ramp"||L0.kind==="descent"))return L0.kind;   /* type fixe par le level.json (editeur) ; sinon deduit de l'identifiant */
+  id=String(id||"").replace(/^n_/,"");return /_pipe$/.test(id)?"pipe":/_ramp$/.test(id)?"ramp":/^lobby/.test(id)?"lobby":"descent";};
 M.avail=function(id){const k=M.kind(id);return k==="lobby"?[]:(k==="pipe"||k==="ramp")?["free","comp"]:IDS.slice();};
 M.limit=function(id){return M.limits[M.kind(id)]||M.limits.descent;};
 M.get=function(id){const a=M.avail(id||M.levelId);return a.indexOf(M.cur)>=0?M.cur:(a[0]||"race");};

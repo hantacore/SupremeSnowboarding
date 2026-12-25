@@ -185,5 +185,7 @@ SB.i18n.add("en",{
 "Fleches / stick : choisir   -   Saut / Entree / clic : continuer   -   Echap : retour":"Arrows / stick: choose   -   Jump / Enter / click: continue   -   Esc: back",
 "Competition : ":"Competition: ","Freestyle : ":"Freestyle: ","Temps : ":"Time: ","Arrivee ! ":"Finish! ",
 "NIVEAUX EXTRA":"EXTRA LEVELS",
+"Type de niveau":"Level type","Descente":"Downhill","Big air":"Big air","Nouveau niveau…":"New level…","Taille de la grille…":"Grid size…","Nouveau niveau vierge":"New blank level","Créer":"Create","Appliquer":"Apply","Annuler":"Cancel","Orientation du départ":"Start heading","Auto (suivre le tracé)":"Auto (follow the track)",
+
 "Saut : regarder les replays":"Jump: watch the replays","Saut / frein / Echap : retour":"Jump / brake / Esc: back"
 });

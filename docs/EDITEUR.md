@@ -49,3 +49,9 @@ Onglet « Clôtures » : « + Nouvelle clôture » puis clic sur le sol pour pos
 
 ## Onglet « Sons » (v160) : sons d'ambiance d'un niveau
 `level.json` : `"ambiance":[{"s":"ambiance1","v":0.5,"f":0}]`. `s` = son (ambiance1..4, fichiers `web/extras/snd/amb_<nom>.js`), `v` = volume 0..1, `f` = fréquence : 0 = boucle continue, sinon intervalle moyen en secondes entre deux lectures (tirage ±50 %). Le lobby en a quatre par défaut (ambiance2 en boucle, les autres par intermittence). Modifiable dans l'éditeur (onglet Sons), exporté avec le niveau. Les pas dans la neige (step_1..3) sont dans `extras/snd/steps.js`. Régénération : `tools/build_amb.py`.
+
+
+## Type de niveau, nouveau niveau, taille de la grille (v179)
+- Onglet Piste > *Type de niveau* : champ `kind` (`descent` / `pipe` / `ramp`) ; *Auto* le retire (le type vient alors de l'identifiant `_pipe` / `_ramp`, comme les niveaux d'origine).
+- Panneau Fichier > *Nouveau niveau…* : nom, type, largeur, longueur, pente ; cree un niveau vierge (format 3) charge aussitot. *Taille de la grille…* : cases a ajouter (+) ou retirer (−) sur chaque bord ; le niveau redimensionne remplace le courant en memoire, a exporter ensuite.
+- Pipes : poser un half-pipe avec l'onglet Formes sur un niveau de type *Half-pipe* pour obtenir la notation de pipe.
