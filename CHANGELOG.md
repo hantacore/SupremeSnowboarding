@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v180 (2026-12-25)
+
+- **Hall of fame en ligne (envoi)** : a la fin d'une epreuve, le resultat et le ghost sont envoyes au serveur (`cloud/`). Pseudo demande une fois (`?pseudo=` pour le changer). L'affichage dans le lobby reste a faire.
+
 ## v179 (2026-12-25)
 
 - **Type de niveau** (`kind` du level.json : `descent`, `pipe`, `ramp`) reglable dans l'onglet Piste de l'editeur (Auto / Descente / Half-pipe / Big air). Absent = comportement d'origine (deduit de l'identifiant `_pipe` / `_ramp`). Un niveau « pipe » ou « ramp » n'offre que freestyle et competition, avec notation de pipe / big air et commentateur. Pour un half-pipe pose avec l'outil Formes, l'axe du pipe est celui de la forme : le cote du mur (alley-oop) est detecte comme sur les pipes d'origine (teste : 2 / 1 de part et d'autre de l'axe, 0 hors du tube). Une piste classique propose deja freestyle et competition (score de figures) : le type n'est pas necessaire pour ca.

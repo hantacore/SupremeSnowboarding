@@ -141,6 +141,7 @@ body.touch #mini{top:8px}
 <script src="lib/modes.js"></script>
 <script src="extras/lib/sbshapes.js"></script>
 <script src="extras/lib/sbio.js"></script>
+<script src="extras/lib/sbnet.js"></script>
 <script src="extras/lib/sbpop.js"></script>
 <script src="extras/lib/sbbrushes.js"></script>
 <script src="extras/lib/sbedit.js"></script>
@@ -1283,6 +1284,8 @@ function endRun(why){
   const rec=M.record(Lv.id,m,S.score),best=M.fmtVal(m,M.best(Lv.id,m));
   sfx("finish");toast((m==='comp'?"Competition : ":"Freestyle : ")+S.score+" pts"+(why==='chute'?" (chute)":why==='temps'?" (temps ecoule)":"")+(rec?"\nNouveau record !":""),6000);
   S.jres={mode:m,why,score:S.score,time:S.t,note};
+  {const r=GH.rec;GH.rec=null;   /* hall of fame en ligne (freestyle / competition) : ghost envoye, pas garde en local */
+   if(SB.net&&!SHOW&&r&&r.f.length>=40&&!S.auto&&!S.walked)SB.net.arrivee(Lv.id,m,S.score,{id:Date.now().toString(36),T:Math.round(S.t*1000)/1000,date:Date.now(),char:r.char,board:r.board,hz:GH.HZ,cn:r.cn,on:true,f:r.f},toast);}
   resShow({why:WHY[why],score:S.score,time:S.t,fig,note,rec,best});
 }
 function modeUi(id){
@@ -1443,6 +1446,7 @@ function ghostSave(){
   const r=GH.rec;GH.rec=null;if(!r||r.f.length<40||S.t<5||S.auto||S.walked||!Lv)return;   /* une course avec marche (chrono en pause) n'est pas enregistree */
   const g={id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),T:Math.round(S.t*1000)/1000,date:Date.now(),char:r.char,board:r.board,hz:GH.HZ,cn:r.cn,on:true,f:r.f};
   const list=ghLoad(Lv.id);list.push(g);while(list.length>8)list.shift();GH.list=ghStore(Lv.id,list);ghostsRebuild();ghostsUi();toast("Ghost enregistre ("+fmt(g.T)+")",2500);
+  if(SB.net&&!SHOW)SB.net.arrivee(Lv.id,S.mode==="trial"?"trial":"race",g.T,g,toast);
 }
 function ghostsInit(L){GH.list=ghLoad(L.id);if(SB.modes.get(L.id)==='trial'&&GH.list.length){const bt=Math.min(...GH.list.map(g=>g.T));GH.list.forEach(g=>{g.on=g.T===bt;});}   /* contre la montre : seul le meilleur ghost est affiche (modifiable dans le menu) */
   GH.grp=new THREE.Group();world.add(GH.grp);GH.play=[];GH.rec=null;ghostsRebuild();ghostsUi();}
