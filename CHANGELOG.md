@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v173 (2026-12-25)
+
+- **Qualificatif « Sketchy »** : devant le nom de la figure quand, a la reception, la planche est desalignee de plus de 20 degres avec la vitesse (|cos| < cos 20 deg). Sans effet sur le score ni sur le commentateur (pas d'echantillon « sketchy » dans `snd/announcer`).
+
 ## v172 (2026-12-24)
 
 - **Commentateur d'origine** (`web/extras/lib/sbann.js`, sons `web/extras/snd/announcer.js` genere par `tools/build_announcer.py`) : 107 echantillons de `snd/announcer` et la grammaire de `lines.txt` (alternatives ponderees, mots-cles CHARACTER_NAME / TRICK_NAME / EVENT_NAME) mappes sur les evenements de la DLL : `END_normal` / `END_technical` / `END_high` a l'atterrissage (technical = vol >= 171 images, reception et grab > 0,7 ; high = half-pipe avec amplitude > 8 pts) avec les mots de la figure dans l'ordre du nom (switch, fs/bs, alley oop, degres, salto, grab final en variante `END_`), `falling` (chute dans les 2 s / 5 s apres une figure ou en l'air), `pipe_success` / `pipe_failure` / `big_air_success` / `big_air_failure` (note du juge), `welcome_to` + `next_up` a l'ouverture d'un half-pipe ou tremplin. Comme dans l'original, seuls les niveaux half-pipe et tremplin ont un commentateur (objet Speaker). Noms de grabs alignes sur la table de la DLL (Melanchollie, Japan Air, Roast Beef).
