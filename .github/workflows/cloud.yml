@@ -1,0 +1,39 @@
+name: Deploy serveur Cloudflare
+
+# Publie le Worker du dossier cloud/. Secrets requis (Settings > Secrets and variables > Actions) :
+#   CLOUDFLARE_API_TOKEN  (modele "Edit Cloudflare Workers")
+#   CLOUDFLARE_ACCOUNT_ID
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cloud/**"
+      - ".github/workflows/cloud.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloud
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CONFIGURE: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+    steps:
+      - name: Secrets manquants
+        if: env.CONFIGURE != 'true'
+        run: echo "::warning::Ajouter CLOUDFLARE_API_TOKEN et CLOUDFLARE_ACCOUNT_ID, puis relancer. Rien n'a ete deploye."
+      - uses: actions/checkout@v4
+        if: env.CONFIGURE == 'true'
+      - uses: cloudflare/wrangler-action@v3
+        if: env.CONFIGURE == 'true'
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cloud
+          command: deploy
