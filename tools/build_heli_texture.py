@@ -9,6 +9,7 @@ from PIL import Image,ImageDraw,ImageFont
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 H=json.load(open(R+"/tools/data/heli_palette_src.json"))
 PAL=np.array(Image.open(R+"/tools/data/heli_Palette.png").convert("RGB"))
+NAVY=(26,42,112);GOLD=(238,192,34);BRED=(206,34,34)   # livree v177 : bleu nuit / jaune / bison rouge
 S=128.0;W=2048;rng=np.random.default_rng(7)
 def dec(m,k,t):return np.frombuffer(base64.b64decode(m[k]),t)
 def tri_data(m):
@@ -78,7 +79,7 @@ noise=rng.normal(0,1,(W,W)).astype(np.float32);fine=cv2.GaussianBlur(noise,(0,0)
 img=np.zeros((W,W,3),np.float32)
 def put(mask,rgb):img[mask]=np.array(rgb,np.float32)
 red=(C==0);wht=(C==1);gls=(C==2);drk=(C==3)
-put(red,(214,36,32));put(wht,(228,231,234));put(gls,(22,32,44));put(drk,(48,50,55))
+put(red,NAVY);put(wht,GOLD);put(gls,(22,32,44));put(drk,(48,50,55))
 # eclats / degrade de peinture (plus clair vers le haut) et patine
 hgt=np.clip((Y-Y0)/(Y1-Y0),0,1)
 shade=(0.88+0.16*hgt)[...,None]
@@ -117,10 +118,19 @@ pil=Image.fromarray(img.astype(np.uint8));d=ImageDraw.Draw(pil)
 def txt(sheetname,z,y,text,size,fill,anchor="mm"):
     x0,y0,w,h,pr=SH[sheetname];u,v=pr(np.array([0.0,y,z]));d.text((x0+u,y0+v),text,font=fb(size),fill=fill,anchor=anchor)
 for sn in "RL":
-    txt(sn,-5.0,0.86,"SUPREME",44,(245,245,245))
-    txt(sn,-3.15,0.86,"SB",44,(214,36,32))            # sur la bande blanche
+    txt(sn,-5.0,0.86,"SUPREME",44,GOLD)
+    txt(sn,-3.15,0.86,"SB",44,BRED)                   # sur la bande jaune
     txt(sn,-2.55,-0.05,"H-27",30,(245,245,245))
-x0,y0,w,h,pr=SH["D"];u,v=pr(np.array([0.0,0.0,-0.6]));d.text((x0+u,y0+v),"H-27",font=fb(70),fill=(240,240,240),anchor="mm")
+x0,y0,w,h,pr=SH["D"];u,v=pr(np.array([0.0,0.0,-0.6]));d.text((x0+u,y0+v),"H-27",font=fb(70),fill=NAVY,anchor="mm")
+# bison rouge (dessin original : silhouette de profil, tete vers l'avant) sur le bas de cabine, cote droit et gauche
+BIS=[(0.00,0.28),(0.04,0.16),(0.16,0.14),(0.32,0.18),(0.46,0.06),(0.60,0.00),(0.72,0.08),(0.80,0.14),(0.90,0.12),(0.93,0.03),(0.955,0.14),(0.99,0.24),(0.97,0.36),(0.90,0.44),(0.86,0.58),(0.80,0.46),(0.74,0.44),(0.72,0.64),(0.67,0.64),(0.65,0.46),(0.50,0.46),(0.34,0.46),(0.32,0.64),(0.27,0.64),(0.25,0.44),(0.12,0.44),(0.10,0.62),(0.05,0.62),(0.04,0.38)]
+def bison(sn,zc,yc,wm,front_left):
+    x0,y0,w,h,pr=SH[sn];ss=4;bw=int(wm*S);bh=int(bw*0.66)
+    lay=Image.new("RGBA",(bw*ss,bh*ss),(0,0,0,0));dl=ImageDraw.Draw(lay)
+    pts=[((1-x) if front_left else x,y) for x,y in BIS];dl.polygon([(x*bw*ss,y*bw*ss) for x,y in pts],fill=BRED+(255,))
+    ex,ey=(0.84,0.20);ex=1-ex if front_left else ex;dl.ellipse([ex*bw*ss-5*ss,ey*bw*ss-5*ss,ex*bw*ss+5*ss,ey*bw*ss+5*ss],fill=(250,240,200,255))
+    lay=lay.resize((bw,bh),Image.LANCZOS);u,v=pr(np.array([0.0,yc,zc]));pil.paste(lay,(int(x0+u-bw/2),int(y0+v-bh/2)),lay)
+bison("R",0.15,-0.62,1.45,True);bison("L",0.15,-0.62,1.45,False)
 img=np.array(pil).astype(np.float32)
 # pales : patch circulaire (r normalise) : metal sombre, bout jaune/rouge-blanc
 px,py,pw,ph=PATCH;yy,xx=np.mgrid[0:ph,0:pw];r=np.hypot(xx-pw/2,yy-ph/2)/(pw/2)

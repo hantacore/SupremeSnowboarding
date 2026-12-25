@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v177 (2026-12-25)
+
+- **Helicoptere : nouvelle livree** bleu nuit et jaune, avec un bison rouge (dessin original, de profil) sur le bas de cabine, « SUPREME » et « SB » sur la poutre de queue. `tools/build_heli_texture.py` (couleurs NAVY / GOLD / BRED en tete de fichier), texture `web/extras/textures/heli__Livery.jpg`.
+
 ## v176 (2026-12-25)
 
 - **Editeur : selection des objets en vue 3D** : les objets « melt » (deformes pour epouser le relief : rochers, maisons, etc.) n'avaient plus d'instance cliquable (echelle 0) ; la selection teste maintenant leur maillage deforme, et le cadre de selection l'entoure aussi.
