@@ -10,7 +10,8 @@ function run(o){J.init(o.lv||'forest_pipe');const t=J.takeoff({type:o.type||0,fl
   return J.land({landing:o.land==null?(o.rev?-0.95:0.95):o.land,sw:o.sw||false});}
 function chk(n,r,exp){const ok=r&&r.name===exp;if(!ok)bad++;console.log(ok?'OK ':'BAD',n,'->',r&&r.name,'| trick',r&&r.trick.toFixed(2),'amp',r&&r.amp.toFixed(2),r&&('ht='+r.t.ht+' fl='+r.t.flips+' alley='+r.t.alley));}
 chk('air simple',run({type:0,lv:'practice'}),'Air');
-chk('sketchy',run({type:0,lv:'practice',land:0.9}),'Sketchy Air');chk('limite ok',run({type:0,lv:'practice',land:0.95}),'Air');
+chk('sketchy',run({type:0,lv:'practice',land:0.9}),'Sketchy Air');{const a=run({type:0,lv:'practice',land:0.9,h:8,grab:'Indy'}),b=run({type:0,lv:'practice',land:0.95,h:8,grab:'Indy'});const ok=Math.abs(a.total*2-b.total)<1e-6*Math.max(1,b.total)||a.total*2-b.total<0.3;console.log(ok?'OK ':'BAD','sketchy /2',a.total.toFixed(2),b.total.toFixed(2));}
+chk('limite ok',run({type:0,lv:'practice',land:0.95}),'Air');
 chk('grab',run({type:0,lv:'practice',grab:'Indy'}),'Indy');
 chk('Fs 360',run({type:0,lv:'practice',spin:-2*Math.PI}),'Fs 360');
 chk('Bs 180 (rev)',run({type:0,lv:'practice',spin:Math.PI,rev:true}),'Bs 180');

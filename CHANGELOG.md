@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v174 (2026-12-25)
+
+- **Sketchy divise les points par 2** : score de la figure et amplitude (le facteur se cumule avec celui de la chute), y compris dans la note d'epreuve half-pipe et big air.
+
 ## v173 (2026-12-25)
 
 - **Qualificatif « Sketchy »** : devant le nom de la figure quand, a la reception, la planche est desalignee de plus de 20 degres avec la vitesse (|cos| < cos 20 deg). Sans effet sur le score ni sur le commentateur (pas d'echantillon « sketchy » dans `snd/announcer`).

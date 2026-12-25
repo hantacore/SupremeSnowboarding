@@ -68,6 +68,7 @@ function comboNames(t,v){const ht=t.ht,fl=t.flips,pipe=t.type!==0,deg=Math.abs(h
     if(ht===-5&&pipe)v.push("Wetcat");else{if(ht!==-3)v.push(String(deg));v.push(pipe?"Mctwist":"Misty Flip");}return;}
   if(fl<0){v.push(ht<0?"Bs":"Fs");if(t.alley)v.push("Alley Oop");v.push(String(deg));v.push("Rodeo");return;}
   v.push(fsbs(t));if(t.alley)v.push("Alley Oop");v.push(String(deg));flipNames(t,v);}
+const sk=t=>t.sketchy?0.5:1;   /* Sketchy : points divises par 2 (v174) */
 const SKETCHY_COS=Math.cos(20*Math.PI/180);
 function rawOf(t,switchNow){const v=[];let air=false;const ht=t.ht,fl=t.flips,pipe=t.type!==0,ab=Math.abs(ht);
   if(t.sw)v.push("Switch");
@@ -98,7 +99,7 @@ J.land=function(o){const t=J.cur;if(!t||J.air<MIN_AIR||J.timer>=0)return null;
   return J.score(t);};
 
 /* score d'une figure : categorie (rotation / sans rotation / big air), amplitude, facteur de chute */
-J.score=function(t){const c=J.cfg,pipe=t.type!==0,f=t.fell?(pipe?c.pipeFall:c.bigFall):1;
+J.score=function(t){const c=J.cfg,pipe=t.type!==0,f=(t.fell?(pipe?c.pipeFall:c.bigFall):1)*sk(t);
   const cat=pipe?(nonRot(t)?c.non:c.rot):c.big,trick=trickPts(cat,t)*f,amp=ampPts(pipe?c.ampPipe:c.ampBig,t.maxH)*f;
   return {name:t.name,raw:t.raw,end:t.high?"END_high":t.tech?"END_technical":"END_normal",trick,amp,total:trick+amp,rot:!nonRot(t),pipe,fell:t.fell,t};};
 /* chute (FUN_100ac460) : dans les 2 s (big air) ou 5 s (pipe) suivant la figure, ou en l'air */
@@ -108,10 +109,10 @@ J.abort=function(){/* chute en l'air : la figure reste dans la liste (marquee to
 /* note de l'epreuve : half-pipe (FUN_100ac5b0) = 4 composantes sur 10, seuils 20 / 31 ; big air (FUN_100aca60) = figure la plus longue + amplitude, seuils 12 / 18 */
 J.evaluate=function(kind){const c=J.cfg;
   if(kind==="big"){let b=null;for(const t of J.tricks)if(!b||t.frames>b.frames)b=t;let tr=0,am=0;
-    if(b){const f=b.fell?c.bigFall:1;am=c.ampBig.max_points*Math.min(1,Math.max(0,(c.ampBig.height_offset+b.maxH)/c.ampBig.max_height))*f;tr=trickPts(c.big,b)*f;}
+    if(b){const f=(b.fell?c.bigFall:1)*sk(b);am=c.ampBig.max_points*Math.min(1,Math.max(0,(c.ampBig.height_offset+b.maxH)/c.ampBig.max_height))*f;tr=trickPts(c.big,b)*f;}
     const s=tr+am;return {kind,trick:tr,amp:am,sum:s,max:20,verdict:s<12?"failure":s>18?"success":"normal"};}
   let rot=0,non=0,rotN=0,nonN=0,tot=0,amp=0,ampN=0;
-  for(const t of J.tricks){if(t.type===0)continue;const f=t.fell?c.pipeFall:1;let sn=0,sr=0;
+  for(const t of J.tricks){if(t.type===0)continue;const f=(t.fell?c.pipeFall:1)*sk(t);let sn=0,sr=0;
     if(nonRot(t)){sn=trickPts(c.non,t)*f;if(sn>0){tot+=sn;nonN++;}}else{sr=trickPts(c.rot,t)*f;if(sr>0){tot+=sr;rotN++;}}
     amp+=ampPts(c.ampPipe,t.maxH)*f;ampN++;non+=sn;rot+=sr;}
   const den=Math.max(c.minRot,rotN)+Math.max(c.minNon,nonN),a=den>0?tot/den:0;
