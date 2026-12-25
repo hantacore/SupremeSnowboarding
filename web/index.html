@@ -897,7 +897,7 @@ function wkToggle(){
   wkUi();
 }
 function walkStep(dt){
-  const W=WK;if(SB.lobby&&SB.lobby.active){W.v*=Math.exp(-12*dt);W.amp*=Math.exp(-8*dt);S.v.set(0,0,0);return;}   /* carte des pistes ouverte : personnage fige */
+  const W=WK;if(SB.lobby&&(SB.lobby.active||SB.lobby.wide)){W.v*=Math.exp(-12*dt);W.amp*=Math.exp(-8*dt);S.v.set(0,0,0);return;}   /* carte des pistes ouverte : personnage fige */
   W.t+=dt;S.grounded=true;S.fall=0;S.push=false;S.pushing=false;S.charge=0;S.dwn=0;S.tuck=0;S.steer=0;S.trk=null;S.pivT+=dt;S.cl=0;
   if(W.st===1){W.tau=Math.min(1,W.t/WK_DUR);W.mix=sm01(W.t/0.25);S.v.multiplyScalar(Math.exp(-9*dt));if(W.tau>=1){W.st=2;W.t=0;W.mix=0;toast("A pied : fleches / ZQSD, Maj pour courir - U pour rechausser",3000);wkUi();}}
   else if(W.st===3){W.tau=Math.max(0,1-W.t/WK_DUR);W.mix=sm01(W.tau/0.13);W.mix=1-(1-W.mix);S.v.multiplyScalar(Math.exp(-9*dt));if(W.tau<=0){wkReset();S.v.set(0,0,0);return;}}
@@ -2030,15 +2030,17 @@ setRider();
 $("btex").onclick=e=>{if(e.altKey){SB.texClear().then(()=>{toast("Textures embarquees restaurees - rechargement...",1500);setTimeout(()=>location.reload(),600);});}else SB.texPick((m,ok)=>{toast(m,4000);if(ok)setTimeout(()=>location.reload(),1200);});$("btex").blur();};
 /* ---- mode vitrine ---- */
 const VIT={want:null,ok:false,t:0,camT:0,fr:0,sent:0,done:false};
+/* v175 : replays des ecrans = reportage tele : uniquement les cameras de piste (derniere vue), sinon la camera de suivi par defaut si le niveau n'en a pas */
+const vitCam=()=>camTV()?camList().length:Math.max(0,camList().findIndex(c=>c.camera_default));
 function vitSetup(){   /* demo auto d'un autre coureur, camera de piste au hasard */
   charIdx=Math.floor(Math.random()*SB.RIDERS.length);boardIdx=Math.floor(Math.random()*BOARDS.length);setRider();reset();S.auto=true;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;
-  const n=camCount();S.cam=Math.floor(Math.random()*Math.max(1,n));}
+  S.cam=vitCam();}
 function vitTick(now,dt){
   if(!VIT.want){if(now-(VIT.rt||0)>500){VIT.rt=now;parent.postMessage({sb:"vit-ready"},"*");}return;}if(!Lv)return;
   if(Lv.id!==VIT.want){if(!loading&&VIT.ok!==null){VIT.ok=false;loadLevel(VIT.want);}return;}
   if(!VIT.ok){vitSetup();return;}
   VIT.t+=dt;VIT.camT+=dt;S.auto=true;
-  if(VIT.camT>7+Math.random()*3){VIT.camT=0;S.cam=(S.cam+1+Math.floor(Math.random()*3))%Math.max(1,camCount());}   /* change de camera de piste de temps en temps */
+  S.cam=vitCam();
   if(!VIT.done&&(S.done||VIT.t>150||(S.running&&S.t>1&&S.v.length()<0.3&&VIT.t>40))){VIT.done=true;setTimeout(()=>parent.postMessage({sb:"vit-done"},"*"),1200);}
 }
 function vitShot(now){if(!VIT.ok||!VIT.want||now-VIT.sent<60||!window.createImageBitmap)return;VIT.sent=now;   /* capture juste apres le rendu (sinon le tampon est vide) */

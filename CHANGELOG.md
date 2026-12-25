@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v175 (2026-12-25)
+
+- **Replays des ecrans (vitrine) en reportage tele** : la vitrine n'utilise plus que les cameras de piste (cameras fixes de bord de piste qui suivent le coureur, avec leur bascule automatique), plus de camera de suivi aleatoire. Repli sur la camera de suivi par defaut pour un niveau sans camera de piste.
+- **Focus sur le grand ecran du lobby (Billboard_Wide)** : deboarde devant l'ecran, Saut = vue de face cadree sur l'ecran (meme fondu que la carte des pistes) ; Saut, frein ou Echap pour revenir. Personnage fige pendant le focus.
+
 ## v174 (2026-12-25)
 
 - **Sketchy divise les points par 2** : score de la figure et amplitude (le facteur se cumule avec celui de la chute), y compris dans la note d'epreuve half-pipe et big air.

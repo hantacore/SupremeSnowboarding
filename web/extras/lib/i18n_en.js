@@ -184,5 +184,6 @@ SB.i18n.add("en",{
 "Haut / bas : choisir le mode   -   Saut / Entree / clic : partir   -   Echap : retour aux pistes":"Up / down: pick the mode   -   Jump / Enter / click: start   -   Esc: back to the tracks",
 "Fleches / stick : choisir   -   Saut / Entree / clic : continuer   -   Echap : retour":"Arrows / stick: choose   -   Jump / Enter / click: continue   -   Esc: back",
 "Competition : ":"Competition: ","Freestyle : ":"Freestyle: ","Temps : ":"Time: ","Arrivee ! ":"Finish! ",
-"NIVEAUX EXTRA":"EXTRA LEVELS"
+"NIVEAUX EXTRA":"EXTRA LEVELS",
+"Saut : regarder les replays":"Jump: watch the replays","Saut / frein / Echap : retour":"Jump / brake / Esc: back"
 });

@@ -9,7 +9,8 @@ const KINDS=[["easy","Facile"],["medium","Moyen"],["hard","Difficile"],["pipe","
 const CW=1280,CH=864;let screen=null;
 let C=null,grp=null,face=null,cv=null,cx=null,tex=null,faceL=null,cvL=null,cxL=null,texL=null,hint=null,pos=null,yaw=0;
 const LW=640,ROWS=7,LP={c:[-1.353,1.681,-0.001],w:0.996,h:1.351};   /* ecran vertical isole a gauche du panneau : niveaux extra (v171) */
-const O={off:0,active:false,t:0,sel:[0,0],near:false,pj:false,rep:0,lastFy:0,lastSt:0,going:0,stage:0,msel:0,avail:[]};   /* stage 0 : choix de la piste ; stage 1 : choix du mode de jeu (v168) */
+let WD=null;   /* v175 : cible de focus "grand ecran" (Billboard_Wide) : {p,yaw,w,h,dist} */
+const O={wide:false,tw:0,off:0,active:false,t:0,sel:[0,0],near:false,pj:false,rep:0,lastFy:0,lastSt:0,going:0,stage:0,msel:0,avail:[]};   /* stage 0 : choix de la piste ; stage 1 : choix du mode de jeu (v168) */
 O.get=()=>O;
 SB.lobby=O;
 
@@ -132,17 +133,26 @@ O.init=function(ctx){
   const pick=e=>{if(!O.active||!face)return null;const r=el.getBoundingClientRect(),nx=((e.clientX-r.left)/r.width)*2-1,ny=-((e.clientY-r.top)/r.height)*2+1,rc=new C.THREE.Raycaster();rc.setFromCamera({x:nx,y:ny},C.camera);const h=rc.intersectObject(face)[0];if(h&&h.uv)return tileAt(h.uv.x,1-h.uv.y);const h2=faceL?rc.intersectObject(faceL)[0]:null;return h2&&h2.uv?tileAtL(h2.uv.x,1-h2.uv.y):null;};
   el.addEventListener("pointermove",e=>{const t=pick(e);if(O.stage===1){if(t&&t[1]!==O.msel){O.msel=t[1];draw();}}else if(t&&(t[0]!==O.sel[0]||t[1]!==O.sel[1])){O.sel=t;draw();}el.style.cursor=t?"pointer":"";});
   el.addEventListener("pointerdown",e=>{if(!O.active)return;const t=pick(e);if(t){if(O.stage===1)O.msel=t[1];else O.sel=t;draw();O.go();}});
-  addEventListener("keydown",e=>{if(!O.active)return;if(e.code==="Escape"){if(O.stage===1){O.stage=0;draw();}else O.close();e.preventDefault();}else if(e.code==="Enter"||e.code==="NumpadEnter"){O.go();e.preventDefault();}});
+  addEventListener("keydown",e=>{if(O.wide&&e.code==="Escape"){O.closeWide();e.preventDefault();return;}if(!O.active)return;if(e.code==="Escape"){if(O.stage===1){O.stage=0;draw();}else O.close();e.preventDefault();}else if(e.code==="Enter"||e.code==="NumpadEnter"){O.go();e.preventDefault();}});
 };
 O.onLevel=function(L,world){
   SB.vit.use("lobby",false);screen=null;if(grp&&grp.parent)grp.parent.remove(grp);grp=face=faceL=cxL=texL=null;O.active=false;document.body.classList.remove("lobmap");O.t=0;O.near=false;O.going=0;
   document.body.classList.toggle("lobby",!!(L&&L.lobby));if(hint)hint.style.display="none";
+  WD=null;O.wide=false;O.tw=0;
   if(!(L&&L.lobby))return;
+  {const bo=(L.objects||[]).find(v=>v[0]==="Billboard_Wide"),bm=SB.models&&SB.models.Billboard_Wide,sc=bm&&bm.screens&&bm.screens[0];
+   if(bo&&sc){const k=bo[4]||1,yw=bo[5]||0,V=C.THREE,y0=C.height(bo[1],bo[3])+(bo[6]||0);
+     const lx=sc.c[0]*k,lz=sc.c[2]*k,cs=Math.cos(yw),sn=Math.sin(yw);
+     const w=sc.w*k,h=sc.h*k,t20=Math.tan(20*Math.PI/180);
+     WD={p:new V.Vector3(bo[1]+lx*cs+lz*sn,y0+sc.c[1]*k,bo[3]-lx*sn+lz*cs),yaw:yw,w,h,dist:Math.max(h*1.15/(2*t20),4)};}}
   const o=(L.objects||[]).find(v=>v[0]==="Ski_Map"),mo=SB.models&&SB.models.Ski_Map;
   if(o&&mo)build(world,[o[1],o[3],o[5]||0,o[6]||0],mo,o[4]||1);
   else{const m=L.lobby.map;build(world,[m[0],m[1],m[2],0],mo,2.2);}   /* sans objet place : panneau virtuel a la position L.lobby.map */
 };
 O.open=function(){if(O.active||!grp)return;O.stage=0;O.active=true;O.pj=true;O.rep=0;draw();if(C.rider)C.rider.visible=false;};
+O.wd=()=>WD;
+O.openWide=function(){if(O.wide||O.active||!WD)return;O.wide=true;if(C.rider)C.rider.visible=false;};
+O.closeWide=function(){if(!O.wide)return;O.wide=false;if(C.rider)C.rider.visible=true;};
 O.close=function(){if(!O.active)return;O.active=false;if(C.rider)C.rider.visible=true;C.renderer.domElement.style.cursor="";};
 O.go=function(){
   const M=SB.modes;
@@ -154,9 +164,21 @@ O.go=function(){
 };
 /* appele a chaque image dans le lobby (apres la physique) */
 O.update=function(dt){
-  if(!grp)return;const S=C.S,INP=C.INP;
+  if(!grp&&!WD)return;const S=C.S,INP=C.INP;
   const jp=INP.jump&&!O.pj;O.pj=INP.jump;
-  document.body.classList.toggle("lobmap",O.active||O.t>0.05);
+  /* grand ecran de replays : meme principe que la carte (saut devant l'ecran = vue de face, saut / frein / Echap = retour) */
+  O.tw+=((O.wide?1:0)-O.tw)*Math.min(1,dt*5);if(!O.wide&&O.tw<0.003)O.tw=0;
+  if(WD&&!O.active){
+    const dx=S.p.x-WD.p.x,dz=S.p.z-WD.p.z,c=Math.cos(WD.yaw),sn=Math.sin(WD.yaw),lx=dx*c-dz*sn,lz=dx*sn+dz*c;
+    const nearW=!O.going&&Math.abs(lx)<WD.w*0.5+WD.dist*0.3&&lz>0.3&&lz<WD.dist+3;
+    if(O.wide){hint.textContent="Saut / frein / Echap : retour";hint.style.display="block";
+      if(jp||(INP.brake&&!O.bkw)){O.closeWide();}O.bkw=INP.brake;
+      document.body.classList.add("lobmap");return;}
+    O.bkw=INP.brake;
+    if(nearW&&!(grp&&O.near)){hint.textContent="Saut : regarder les replays";hint.style.display="block";if(jp){O.openWide();return;}}
+  }
+  if(!grp){if(O.tw<=0.05)document.body.classList.remove("lobmap");return;}
+  document.body.classList.toggle("lobmap",O.active||O.t>0.05||O.tw>0.05);
   O.t+=((O.active?1:0)-O.t)*Math.min(1,dt*5);if(!O.active&&O.t<0.003)O.t=0;
   /* proximite : devant la carte */
   const dx=S.p.x-pos.x,dz=S.p.z-pos.z,c=Math.cos(yaw),s=Math.sin(yaw),lx=dx*c-dz*s,lz=dx*s+dz*c;   /* repere de la carte : +z = devant */
@@ -171,10 +193,15 @@ O.update=function(dt){
     if(jp)O.go();
     if(INP.brake&&!O.bk){if(O.stage===1){O.stage=0;draw();}else O.close();}O.bk=INP.brake;
   }else if(O.near&&!O.going){hint.textContent="Saut : consulter la carte des pistes";hint.style.display="block";if(jp)O.open();}
-  else if(!O.going)hint.style.display="none";
+  else if(!O.going&&!(WD&&O.tw>0))hint.style.display="none";
 };
 /* apres updateCamera : fondu de la camera de jeu vers la vue de face de la carte */
 O.post=function(dt){
+  if(WD&&O.tw>0.002&&!(O.active||O.t>0.002)){const THREE=C.THREE,cam=C.camera,e=O.tw*O.tw*(3-2*O.tw),asp=cam.aspect||1.78,t20=Math.tan(20*Math.PI/180);
+    const dist=Math.max(WD.dist,WD.w*1.06/(2*t20*asp)),fx=Math.sin(WD.yaw),fz=Math.cos(WD.yaw);
+    O._p=O._p||new THREE.Vector3();O._q=O._q||new THREE.Quaternion();O._m=O._m||new THREE.Matrix4();O._d=O._d||new THREE.Object3D();
+    O._p.set(WD.p.x+fx*dist,WD.p.y,WD.p.z+fz*dist);O._m.lookAt(O._p,WD.p,O._d.up.set(0,1,0));O._q.setFromRotationMatrix(O._m);
+    cam.position.lerp(O._p,e);cam.quaternion.slerp(O._q,e);const f=cam.fov+(40-cam.fov)*e;if(Math.abs(f-cam.fov)>0.01){cam.fov=f;cam.updateProjectionMatrix();}return;}
   if(!grp||O.t<=0.002)return;const THREE=C.THREE,cam=C.camera,e=O.t*O.t*(3-2*O.t);
   const fx=Math.sin(yaw),fz=Math.cos(yaw);let dist=O.dist||7.2,tp=pos;
   if(O.span&&faceL){const sh=(O.span[0]+O.span[1])/2-face.position.x,wd=O.span[1]-O.span[0],asp=cam.aspect||1.78,need=wd*1.08/(2*Math.tan(20*Math.PI/180)*asp);   /* cadre aussi l'ecran extra a gauche */
