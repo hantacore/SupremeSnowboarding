@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v181 (2026-12-25)
+
+- **Comptes et joueurs en ligne** : bouton en haut a gauche ; creation de compte (pseudo reserve, mot de passe), liste des joueurs connectes avec leur piste.
+
 ## v180 (2026-12-25)
 
 - **Hall of fame en ligne (envoi)** : a la fin d'une epreuve, le resultat et le ghost sont envoyes au serveur (`cloud/`). Pseudo demande une fois (`?pseudo=` pour le changer). L'affichage dans le lobby reste a faire.

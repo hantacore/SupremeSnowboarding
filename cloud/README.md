@@ -11,5 +11,6 @@ Un Worker Cloudflare (offre gratuite) : hall of fame, replays (ghosts) et salles
 Ensuite chaque push sur `main` qui touche `cloud/` redeploie.
 
 ## Limites connues
-Le navigateur envoie son propre score : un joueur motive peut tricher. 20 entrees par piste et par mode, une par pseudo
-(le pseudo n'est pas protege).
+Le navigateur envoie son propre score : un joueur motive peut tricher. 20 entrees par piste et par mode, une par pseudo.
+Un compte reserve son pseudo (mot de passe hache PBKDF2, aucune recuperation ; blocage 15 min apres 5 echecs). Les pseudos
+non reserves restent libres. La liste des joueurs en ligne et leur piste est visible de tous.

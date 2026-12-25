@@ -6,11 +6,16 @@ const URL_SERVEUR="https://supreme-snowboarding.hantacore-21a.workers.dev";
 const N={url:URL_SERVEUR,get enabled(){return !!N.url;}};
 const qs=o=>new URLSearchParams(o).toString();
 const pipe=(data,T)=>new Response(new Blob([data]).stream().pipeThrough(new T("gzip")));
-async function api(path,opt){const r=await fetch(N.url+path,opt);if(!r.ok)throw new Error("serveur "+r.status);return r;}
+async function api(path,opt){const r=await fetch(N.url+path,opt);if(!r.ok){let m="";try{m=(await r.json()).error;}catch(e){}const err=new Error(m||"serveur "+r.status);err.status=r.status;throw err;}return r;}
+/* compte : {name,token} garde dans le navigateur (le mot de passe n'est jamais garde) */
+N.account=()=>{try{return JSON.parse(localStorage.getItem("sb_account")||"null");}catch(e){return null;}};
+N.logout=()=>{try{localStorage.removeItem("sb_account");}catch(e){}};
+N.auth=async(what,name,password)=>{const a=await (await api("/api/"+(what==="register"?"register":"login"),{method:"POST",body:JSON.stringify({name,password})})).json();
+  localStorage.setItem("sb_account",JSON.stringify(a));return a;};
 N.top=async(level,mode)=>(await api("/api/scores?"+qs({level,mode}))).json();
 /* ghost : objet au format sb_ghosts_<niveau> */
 N.submit=async(level,mode,name,value,ghost)=>{const body=await pipe(JSON.stringify(ghost),CompressionStream).arrayBuffer();
-  return (await api("/api/scores?"+qs({level,mode,name,value}),{method:"POST",headers:{"Content-Type":"application/gzip"},body})).json();};
+  return (await api("/api/scores?"+qs({level,mode,name,value}),{method:"POST",headers:Object.assign({"Content-Type":"application/gzip"},N.account()?{Authorization:"Bearer "+N.account().token}:{}),body})).json();};
 N.replay=async id=>{const buf=await (await api("/api/replays/"+encodeURIComponent(id))).arrayBuffer();return pipe(buf,DecompressionStream).json();};
 /* temps reel : onMsg({id,d}) ou onMsg({id,left:true}) ; envoyer au plus 10 fois par seconde */
 N.join=(level,onMsg)=>{const ws=new WebSocket(N.url.replace(/^http/,"ws")+"/salle/"+encodeURIComponent(level));let last=0;
@@ -21,8 +26,8 @@ N.pseudo=()=>{try{const q=new URLSearchParams(location.search).get("pseudo");if(
   let p=localStorage.getItem("sb_pseudo");if(p===null){p=(prompt(SB.t?SB.t("Pseudo pour le hall of fame en ligne (Annuler : ne pas envoyer)"):"Pseudo ?")||"").trim().slice(0,16);localStorage.setItem("sb_pseudo",p);}return p;}catch(e){return "";}};
 /* fin d'epreuve : envoi differe (laisse l'ecran d'arrivee s'afficher) ; une panne du serveur est sans effet sur le jeu */
 N.arrivee=(level,mode,value,ghost,toast)=>{const time=mode==="race"||mode==="trial";if(!N.enabled||value<(time?10:1))return;
-  setTimeout(async()=>{const name=N.pseudo();if(!name)return;
+  setTimeout(async()=>{const a=N.account(),name=a?a.name:N.pseudo();if(!name)return;
     try{const r=await N.submit(level,mode,name,value,ghost);const i=r.top?r.top.findIndex(s=>s.id===r.id):-1;if(i>=0&&toast)toast("Hall of fame : "+(i+1)+(i?"e":"er"),3500);}
-    catch(e){console.warn("sbnet",e);if(toast)toast("Hall of fame injoignable",2500);}},2500);};
+    catch(e){console.warn("sbnet",e);if(e.status===403&&a)N.logout();if(toast)toast(e.status===403?"Pseudo reserve : connectez-vous (bouton en haut a gauche)":"Hall of fame injoignable",3500);}},2500);};
 SB.net=N;
 })();
