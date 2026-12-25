@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v178 (2026-12-25)
+
+- **Editeur, onglet Piste > Depart : orientation du depart.** Nouveau champ `startYaw` (radians) du level.json : direction du joueur au depart, independante du premier segment du trace (absent = comportement d'origine, suit le trace, donc les niveaux existants ne changent pas). Curseur 0-359 degres, bouton « Auto (suivre le trace) », Maj+clic = orienter vers le point clique, fleche verte dans la vue 3D, annuler/refaire pris en charge, exporte dans le zip (`sbio.js`). Les reapparitions apres chute restent sur le trace.
+
 ## v177 (2026-12-25)
 
 - **Helicoptere : nouvelle livree** bleu nuit et jaune, avec un bison rouge (dessin original, de profil) sur le bas de cabine, « SUPREME » et « SB » sur la poutre de queue. `tools/build_heli_texture.py` (couleurs NAVY / GOLD / BRED en tete de fichier), texture `web/extras/textures/heli__Livery.jpg`.
