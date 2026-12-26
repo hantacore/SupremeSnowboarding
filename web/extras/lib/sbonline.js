@@ -7,7 +7,7 @@ const N=SB.net;let ws=null,players=[],you=-1,sent="",wait=2000,panel,btn,msg="",
 const T=(s,v)=>SB.t?SB.t(s,v):s;
 /* anglais (source : francais), messages du serveur compris. Les pseudos sont marques data-notr : jamais traduits. */
 if(SB.i18n)SB.i18n.add("en",{
-"En ligne":"Online","Connexion au serveur...":"Connecting to the server...","Hors ligne : le jeu reste jouable":"Offline: the game is still playable",
+"En ligne":"Online","Surfeurs du lobby : vous n'etes pas dans le lobby":"Lobby riders: you are not in the lobby","Surfeurs du lobby":"Lobby riders","salle connectee":"room connected","salle non connectee":"room not connected","messages recus":"messages received","affiches":"shown","Connexion au serveur...":"Connecting to the server...","Hors ligne : le jeu reste jouable":"Offline: the game is still playable",
 "Serveur indisponible : le jeu reste jouable":"Server unavailable: the game is still playable","Serveur indisponible : score non envoye au hall of fame":"Server unavailable: score not sent to the hall of fame",
 "Hors ligne : score non envoye au hall of fame":"Offline: score not sent to the hall of fame","Joueurs en ligne":"Players online","(vous)":"(you)","Invite":"Guest","Connecte :":"Signed in:",
 "Pseudo":"Nickname","Mot de passe (8 min.)":"Password (8 min.)","Confirmer le mot de passe":"Confirm password",
@@ -42,6 +42,7 @@ const el=(tag,text,css)=>{const e=document.createElement(tag);if(text!=null)e.te
 function render(){
   if(!btn)return;btn.textContent="\u{1F465}"+(players.length||"");btn.style.opacity=N.up===false?".45":"";
   if(panel.style.display==="none")return;
+  diagnostic();
   const list=panel.querySelector(".list");list.textContent="";
   if(!players.length)list.append(el("div",T(N.up!==false?"Connexion au serveur...":navigator.onLine===false?"Hors ligne : le jeu reste jouable":"Serveur indisponible : le jeu reste jouable"),"opacity:.7"));
   players.forEach((p,i)=>{const row=el("div",null,"display:flex;justify-content:space-between;gap:12px;padding:2px 0");
@@ -49,6 +50,8 @@ function render(){
     const nom=el("span",!p.account&&p.name==="Invite"?T("Invite"):p.name);nom.setAttribute("data-notr","");
     who.append("\u25CF ",nom,i===you?" "+T("(vous)"):"");row.append(who,el("span",levelName(p.level),"opacity:.75"));list.append(row);});
 }
+function diagnostic(){const d=panel.querySelector(".diag");d.textContent=(SB.peers?SB.peers.diag():"")+" \u00b7 v"+(SB.version||"?");}
+setInterval(()=>{if(panel&&panel.style.display!=="none")diagnostic();},1000);
 function account(){
   const box=panel.querySelector(".acc");box.textContent="";
   const a=N.account(),bs="margin:6px 6px 0 0;padding:5px 9px;border-radius:7px;cursor:pointer";
@@ -75,7 +78,8 @@ function init(){
   btn=el("button","\u{1F465}");btn.title="Joueurs en ligne";btn.setAttribute("aria-label","Joueurs en ligne");bar.append(btn);
   panel=el("div",null,"display:none;position:fixed;left:8px;top:58px;z-index:22;width:260px;max-height:70vh;overflow:auto;background:rgba(10,20,34,.92);color:#fff;border-radius:10px;padding:10px 12px;font:13px system-ui,sans-serif");
   const list=el("div");list.className="list";const acc=el("div",null,"margin-top:8px;border-top:1px solid rgba(255,255,255,.2);padding-top:6px");acc.className="acc";
-  panel.append(el("b","En ligne"),list,acc);document.body.append(panel);
+  const diag=el("div",null,"margin-top:8px;font-size:11px;opacity:.65");diag.className="diag";diag.setAttribute("data-notr","");
+  panel.append(el("b","En ligne"),list,acc,diag);document.body.append(panel);
   /* la saisie ne doit pas piloter le surfeur */
   ["keydown","keyup","pointerdown"].forEach(t=>panel.addEventListener(t,e=>{e.stopPropagation();if(t==="keydown"&&e.code==="Escape")panel.style.display="none";}));
   btn.onclick=()=>{btn.blur();const open=panel.style.display==="none";panel.style.display=open?"block":"none";if(open){account();render();}};

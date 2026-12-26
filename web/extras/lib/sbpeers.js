@@ -5,13 +5,17 @@
 const SB=window.SB;
 if(!SB||!SB.net||!SB.net.enabled||window.top!==window)return;
 const N=SB.net,DELAI=150,PERDU=10000,peers=new Map();
-let salle=null,grp=null,dernier="",envoye=null,tSend=0,tRetry=0,ctx=null;
+let salle=null,grp=null,dernier="",envoye=null,tSend=0,tRetry=0,ctx=null,recus=0,erreur="";
 const nom=()=>{const a=N.account();if(a)return a.name;try{return localStorage.getItem("sb_pseudo")||"";}catch(e){return "";}};
 function retirer(id){const p=peers.get(id);if(!p)return;peers.delete(id);if(grp)grp.remove(p.g);if(p.tag){p.tag.material.map.dispose();p.tag.material.dispose();}}
 function vider(){for(const id of [...peers.keys()])retirer(id);}
 function quitter(){if(salle){salle.close();salle=null;}vider();if(grp&&grp.parent)grp.parent.remove(grp);grp=null;}
 function recevoir(m){
+  try{traiter(m);}catch(e){erreur=String(e&&e.message||e).slice(0,120);console.error("sbpeers",e);}
+}
+function traiter(m){
   if(m.left){retirer(m.id);return;}
+  recus++;
   const d=m.d;if(!d||!Array.isArray(d.p)||d.p.length!==12||!d.p.every(Number.isFinite)||!(d.p[0]||d.p[1]||d.p[2])||!ctx||!grp)return;
   let p=peers.get(m.id);const look=d.c+"|"+d.b+"|"+d.n;
   if(p&&p.look!==look){retirer(m.id);p=null;}
@@ -59,5 +63,10 @@ function tick(dt,c){
   }
   for(const [id,p] of peers){if(p.s.length&&now-p.s[p.s.length-1].t>PERDU)retirer(id);else afficher(p,now,dt);}
 }
-SB.peers={tick,get count(){return peers.size;},list:()=>[...peers.values()]};
+/* diagnostic affiche dans le panneau en ligne */
+function diag(){const T=s=>SB.t?SB.t(s):s;
+  if(!ctx||!ctx.lobby)return T("Surfeurs du lobby : vous n'etes pas dans le lobby");
+  const etat=salle&&salle.open()?T("salle connectee"):T("salle non connectee");
+  return T("Surfeurs du lobby")+" : "+etat+", "+T("messages recus")+" "+recus+", "+T("affiches")+" "+peers.size+(erreur?" - "+erreur:"");}
+SB.peers={diag,tick,get count(){return peers.size;},list:()=>[...peers.values()]};
 })();

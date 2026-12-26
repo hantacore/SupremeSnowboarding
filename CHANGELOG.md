@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v189 (2026-12-26)
+
+- **Diagnostic du lobby** dans le panneau 👥 : etat de la salle, messages recus, surfeurs affiches, version.
+
 ## v188 (2026-12-26)
 
 - **Steam Deck** : choix de la bonne manette quand plusieurs peripheriques coexistent (manette virtuelle Steam, manette brute, clavier/souris virtuels) ; **profil Deck brut** (boutons 3-6, croix 16-19, gachettes axes 8/9, stick droit axes 2/3) applique automatiquement ; indicateur `[profil Deck]` / `[non standard]`.
