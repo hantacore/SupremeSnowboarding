@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v188 (2026-12-26)
+
+- **Steam Deck** : choix de la bonne manette quand plusieurs peripheriques coexistent (manette virtuelle Steam, manette brute, clavier/souris virtuels) ; **profil Deck brut** (boutons 3-6, croix 16-19, gachettes axes 8/9, stick droit axes 2/3) applique automatiquement ; indicateur `[profil Deck]` / `[non standard]`.
+- **Menus a la manette** : accueil et carte du lobby navigables (croix/stick, A = valider, B = retour).
+- Guide `docs/STEAMDECK.md` : disposition Steam "Manette" en mode Jeu, acces Flatpak (/run/udev), Chrome plutot que Firefox en mode Jeu.
+
 ## v187 (2026-12-26)
 
 - **Serveur indisponible** (panne, quota depasse, pas de reponse) : distingue de l'absence de reseau dans les messages ; la verification interroge aussi le stockage ; le formulaire de connexion est masque tant que le serveur ne repond pas.

@@ -1668,25 +1668,48 @@ function padCfgStep(g){
   padCfg.prev.b=on.slice();
   if(hit&&padCfg.i<PADACT.length){padCfg.map[PADACT[padCfg.i][0]]=hit;padCfg.i++;if(padCfg.i>=PADACT.length)setTimeout(()=>{if(padCfg)padCfgEnd(true);},900);}
 }
+/* v187 : Steam Deck / Steam Input. Plusieurs peripheriques peuvent coexister (manette virtuelle Steam standard + manette brute du Deck + clavier/souris virtuels) : on prefere une manette "standard", puis celle qui a le plus de boutons.
+   Profil brut du Deck (Firefox sur Linux sans Steam Input) : face A/B/X/Y = b3/b4/b5/b6, LB/RB = b7/b8, Back/Start = b11/b12, clics des sticks = b14/b15, croix = b16..b19 (haut/bas/gauche/droite), gachettes = axes 9 (L) / 8 (R), stick droit = axes 2/3. */
+function padPick(){
+  let best=null,sc=-1;try{const l=navigator.getGamepads?navigator.getGamepads():[];for(const x of l){if(!x||!x.connected)continue;
+    const v=(x.mapping==="standard"?1000:0)+(x.buttons?x.buttons.length:0)*2+(x.axes?x.axes.length:0)+(/steam virtual|xbox|x-box|dualsense|dualshock|wireless controller|pro controller/i.test(x.id)?100:0)-(/keyboard|mouse|touchpad|trackpad|consumer|system control/i.test(x.id)?2000:0);
+    if(v>sc){sc=v;best=x;}}}catch(e){}return best;}
+const DECKDEF={jump:"b3",alt1:"b5",alt2:"b6",alt3:"b4",brake:"a9+",pivot:"a8+",cam:"b6",reset:"b12",next:"b11"};
+function padIsDeck(g){return g.mapping!=="standard"&&g.buttons.length>=17&&g.axes.length>=10&&/28de|steam|valve/i.test(g.id);}
+/* navigation des menus a la manette (accueil, carte du lobby, panneaux) : la croix / le stick envoient des fleches, A = Entree, B = Echap */
+const _pnv={k:{},t:{}};
+function padMenuKeys(want){
+  const now=performance.now();for(const c of ["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter","Escape"]){const on=!!want[c],was=_pnv.k[c];
+    if(on&&(!was||(c[0]==="A"&&now-_pnv.t[c]>220))){window.dispatchEvent(new KeyboardEvent("keydown",{code:c,key:c,bubbles:true,cancelable:true,repeat:!!was}));_pnv.t[c]=now;_pnv.k[c]=1;}
+    else if(!on&&was){window.dispatchEvent(new KeyboardEvent("keyup",{code:c,key:c,bubbles:true}));_pnv.k[c]=0;}}}
+function menuOpen(){const h=document.getElementById("home");return(h&&getComputedStyle(h).display!=="none")||!!(SB.lobby&&SB.lobby.active);}
 function pollPad(){
-  let g=null;try{const l=navigator.getGamepads?navigator.getGamepads():[];for(const x of l)if(x&&x.connected){g=x;break;}}catch(e){}
+  let g=padPick();
   if(!g){if(pad.on){pad.on=false;$("pad").textContent="Manette : appuyez sur un bouton";}pad.steer=0;pad.fy=0;pad.down=0;pad.cx=pad.cy=0;pad.push=pad.tuck=pad.brake=pad.jump=pad.g1=pad.g2=pad.g3=false;return;}
-  if(!pad.on||pad.id!==g.id){pad.on=true;pad.id=g.id;padBase={id:g.id,axes:[...g.axes]};$("pad").textContent="Manette : "+g.id.replace(/\(.*?\)/g,"").trim().slice(0,32)+" (J = configurer)";}
+  if(!pad.on||pad.id!==g.id){pad.on=true;pad.id=g.id;padBase={id:g.id,axes:[...g.axes]};$("pad").textContent="Manette : "+g.id.replace(/\(.*?\)/g,"").trim().slice(0,32)+(padIsDeck(g)?" [profil Deck]":g.mapping==="standard"?"":" [non standard]")+" (J = configurer)";}
   if(padCfg){padCfgStep(g);pad.steer=0;pad.fy=0;pad.down=0;pad.cx=pad.cy=0;pad.push=pad.tuck=pad.brake=pad.jump=pad.g1=pad.g2=pad.g3=false;return;}
-  const std=g.mapping==="standard",hat=!std&&g.axes.length>=8,hx=hat?(g.axes[6]||0):0,hy=hat?(g.axes[7]||0):0;
+  const deck=padIsDeck(g),std=g.mapping==="standard",hat=!std&&!deck&&g.axes.length>=8,hx=hat?(g.axes[6]||0):0,hy=hat?(g.axes[7]||0):0;
+  const dU=deck?16:12,dD=deck?17:13,dL=deck?18:14,dR=deck?19:15,bL=deck?7:4,bR=deck?8:5,sL=deck?14:10,sR=deck?15:11;
   const M=Object.assign({},PADMAP);
-  if(!std&&!localStorage.getItem("sb_padmap")&&g.axes.length>=6){M.brake="a2+";M.pivot="a5+";}   // heuristique Firefox/Linux : gachettes sur les axes 2 et 5
+  if(deck&&!localStorage.getItem("sb_padmap"))Object.assign(M,DECKDEF);
+  else if(!std&&!deck&&!localStorage.getItem("sb_padmap")&&g.axes.length>=6){M.brake="a2+";M.pivot="a5+";}   // heuristique Firefox/Linux : gachettes sur les axes 2 et 5
   const b=i=>g.buttons[i]?g.buttons[i].value||(g.buttons[i].pressed?1:0):0,dz=v=>Math.abs(v)<0.15?0:(v-Math.sign(v)*0.15)/0.85;
-  let st=dz(g.axes[0]||0);if(b(14)||hx<-0.5)st=-1;if(b(15)||hx>0.5)st=1;
-  pad.cx=dz(std?(g.axes[2]||0):(g.axes.length>=5?(g.axes[3]||0):0));pad.cy=dz(std?(g.axes[3]||0):(g.axes.length>=5?(g.axes[4]||0):0));   /* second joystick : camera libre a pied */
-  pad.steer=clamp(st,-1,1);const sy=dz(g.axes[1]||0)||((b(12)||hy<-0.5)?-1:0)||((b(13)||hy>0.5)?1:0);pad.down=Math.max(0,sy);pad.fy=-sy;
+  let st=dz(g.axes[0]||0);if(b(dL)||hx<-0.5)st=-1;if(b(dR)||hx>0.5)st=1;
+  pad.cx=dz(std||deck?(g.axes[2]||0):(g.axes.length>=5?(g.axes[3]||0):0));pad.cy=dz(std||deck?(g.axes[3]||0):(g.axes.length>=5?(g.axes[4]||0):0));   /* second joystick : camera libre a pied */
+  pad.steer=clamp(st,-1,1);const sy=dz(g.axes[1]||0)||((b(dU)||hy<-0.5)?-1:0)||((b(dD)||hy>0.5)?1:0);pad.down=Math.max(0,sy);pad.fy=-sy;
+  const mo=menuOpen();
+  if(mo){const w={};w.ArrowLeft=g.axes[0]<-0.55||b(dL)>0.5||hx<-0.5;w.ArrowRight=g.axes[0]>0.55||b(dR)>0.5||hx>0.5;w.ArrowUp=g.axes[1]<-0.55||b(dU)>0.5||hy<-0.5;w.ArrowDown=g.axes[1]>0.55||b(dD)>0.5||hy>0.5;
+    const A=deck?3:0,B=deck?4:1;w.Enter=b(A)>0.5||b(deck?12:9)>0.5;w.Escape=b(B)>0.5;padMenuKeys(w);
+    pad.steer=0;pad.fy=0;pad.down=0;pad.cx=pad.cy=0;pad.push=pad.tuck=pad.brake=pad.jump=pad.g1=pad.g2=pad.g3=false;PADACT.forEach(([k])=>{pad.prev[k]=false;});for(let i=0;i<g.buttons.length;i++)pad.prev["b"+i]=b(i)>0.5;return;}
+  else if(_pnv.on){padMenuKeys({});}
+  _pnv.on=mo;
   const c=k=>ctl(g,M[k]),ground=padGround();
   pad.push=false;pad.brake=c("brake")>0.3||(c("alt3")>0.5&&ground);pad.tuck=c("alt1")>0.5&&ground;pad.jump=c("jump")>0.5;
   pad.g1=c("alt1")>0.5&&!ground;pad.g2=c("alt2")>0.5&&!ground;pad.g3=c("alt3")>0.5&&!ground;
   const pv=pad.prev,cur={};PADACT.forEach(([k])=>{cur[k]=c(k)>0.5;});
   const pressed=k=>cur[k]&&!pv[k];if(pressed("pivot"))S.pivReq=true;
   if(pressed("reset"))reset();if(pressed("next"))nextLevel();if(pressed("cam")&&ground)camNext();
-  const pr=i=>b(i)>0.5&&!pv["b"+i];if(std||true){if(pr(4))cycleMood(-1);if(pr(5))cycleMood(1);if(pr(10)){charIdx=(charIdx+1)%SB.RIDERS.length;setRider();}if(pr(11)){boardIdx=(boardIdx+1)%BOARDS.length;setRider();}}
+  const pr=i=>b(i)>0.5&&!pv["b"+i];if(std||true){if(pr(bL))cycleMood(-1);if(pr(bR))cycleMood(1);if(pr(sL)){charIdx=(charIdx+1)%SB.RIDERS.length;setRider();}if(pr(sR)){boardIdx=(boardIdx+1)%BOARDS.length;setRider();}}
   for(let i=0;i<g.buttons.length;i++)if(pr(i)){audioInit();break;}
   PADACT.forEach(([k])=>{pv[k]=cur[k];});for(let i=0;i<g.buttons.length;i++)pv["b"+i]=b(i)>0.5;
 }
