@@ -143,6 +143,7 @@ body.touch #mini{top:8px}
 <script src="extras/lib/sbio.js"></script>
 <script src="extras/lib/sbnet.js"></script>
 <script src="extras/lib/sbonline.js"></script>
+<script src="extras/lib/sbpeers.js"></script>
 <script src="extras/lib/sbpop.js"></script>
 <script src="extras/lib/sbbrushes.js"></script>
 <script src="extras/lib/sbedit.js"></script>
@@ -2031,7 +2032,7 @@ function frame(now){
   raceLogic();updateRivals(dt);if(Lv.lobby&&SB.lobby)SB.lobby.update(dt);
   for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pAge[i]=Math.min(1,1-pLife[i]/pMax[i]);pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;pVel[i*3+1]-=24*dt;if(pLife[i]<=0||(pVel[i*3+1]<0&&pPos[i*3+1]<height(pPos[i*3],pPos[i*3+2])+0.02))pPos[i*3+1]=-9999,pLife[i]=0;}}
   pg.attributes.position.needsUpdate=true;pg.attributes.aAge.needsUpdate=true;pg.attributes.aVel.needsUpdate=true;PU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];
-  if(!window.__hold){updateRider(dt);ghostRecord(dt);updateCamera(dt);if(Lv.lobby&&SB.lobby)SB.lobby.post(dt);}ghostsTick(dt);audioUpdate();hud();if(SHOW)vitTick(now,dt);
+  if(!window.__hold){updateRider(dt);ghostRecord(dt);updateCamera(dt);if(Lv.lobby&&SB.lobby)SB.lobby.post(dt);}ghostsTick(dt);if(SB.peers&&R)SB.peers.tick(dt,{lobby:!!Lv.lobby,THREE,world,rider,R,WK,char:SB.RIDERS[charIdx],board:BOARDS[boardIdx],boards:BOARDS});audioUpdate();hud();if(SHOW)vitTick(now,dt);
   if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);heliTick(now);liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);renderer.render(scene,camera);if(SHOW)vitShot(now);requestAnimationFrame(frame);
 }
 setRider();

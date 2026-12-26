@@ -20,7 +20,7 @@ N.replay=async id=>{const buf=await (await api("/api/replays/"+encodeURIComponen
 /* temps reel : onMsg({id,d}) ou onMsg({id,left:true}) ; envoyer au plus 10 fois par seconde */
 N.join=(level,onMsg)=>{const ws=new WebSocket(N.url.replace(/^http/,"ws")+"/salle/"+encodeURIComponent(level));let last=0;
   ws.onmessage=e=>{try{onMsg(JSON.parse(e.data));}catch(err){console.error("sbnet",err);}};
-  return{send(d){const t=performance.now();if(ws.readyState===1&&t-last>=100){last=t;ws.send(JSON.stringify(d));}},close(){ws.close();}};};
+  return{send(d){const t=performance.now();if(ws.readyState!==1||t-last<90)return false;last=t;ws.send(JSON.stringify(d));return true;},closed:()=>ws.readyState>1,close(){ws.onmessage=null;ws.close();}};};
 /* pseudo demande une seule fois ; annuler = ne plus envoyer. ?pseudo=xxx dans l'adresse pour le changer */
 N.pseudo=()=>{try{const q=new URLSearchParams(location.search).get("pseudo");if(q)localStorage.setItem("sb_pseudo",q.slice(0,16));
   let p=localStorage.getItem("sb_pseudo");if(p===null){p=(prompt(SB.t?SB.t("Pseudo pour le hall of fame en ligne (Annuler : ne pas envoyer)"):"Pseudo ?")||"").trim().slice(0,16);localStorage.setItem("sb_pseudo",p);}return p;}catch(e){return "";}};

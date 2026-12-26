@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v183 (2026-12-26)
+
+- **Lobby a plusieurs (preuve de concept)** : les autres joueurs connectes au lobby sont visibles (marche, course, pseudo au-dessus).
+
 ## v182 (2026-12-26)
 
 - **Comptes** : confirmation du mot de passe a la creation.
