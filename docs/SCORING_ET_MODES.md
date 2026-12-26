@@ -55,6 +55,7 @@ Orientation : "Switch" si pied inverse, "Corkscrew" (rotation + flip), "To Fakie
 | Contre-la-montre | meilleur temps, seul, ghost optionnel | ligne d'arrivee | temps (record local + ghost) |
 | Freestyle | meilleur score | ligne d'arrivee | score du juge (arcade + note) |
 | Freestyle competition | meilleur score en temps limite, sans chute | fin du chrono ; une chute = run termine (score conserve jusqu'a la chute, ou 0 : a trancher) | score |
+| Figure imposee (v186) | comme la competition ; une figure obligatoire (ex. 720 en half-pipe) doit etre reussie au moins une fois, sinon score = 0 | fin du chrono ou chute | score (0 si non reussie) |
 
 Parametres par niveau : `modes` autorises (ex. half-pipe/rampe : freestyle + competition seulement ; descente : course + CLM + freestyle), `timeLimit` pour la competition (defaut 90 s, 60 s rampe).
 

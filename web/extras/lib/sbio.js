@@ -105,7 +105,7 @@ async function importZip(buf){
   const urlOf=n=>urls[n]||(urls[n]=URL.createObjectURL(new Blob([f[n]],{type:"image/png"})));
   return build(J,async n=>{if(!f[n])throw new Error(n+" absent du zip");return f[n];},urlOf);
 }
-const KEEP=["format","id","name","noGen","meta","objects","fences","checkpoints","start","startYaw","kind","path","rivals","aiTimes","light","lights","lifts","cams","shapes","hpWalls","lobby","ambiance","gates"];
+const KEEP=["format","id","name","noGen","meta","objects","fences","checkpoints","start","startYaw","kind","imposed","path","rivals","aiTimes","light","lights","lifts","cams","shapes","hpWalls","lobby","ambiance","gates"];
 async function exportZip(L){
   const files={},J={};for(const k of KEEP)if(L[k]!==undefined)J[k]=L[k];if(L.objBase)J.objects=L.objBase;J.format=L.format||2;
   files[NAMES.height]=await encodePNG(L.hq,L.meta.w,L.meta.h,16);

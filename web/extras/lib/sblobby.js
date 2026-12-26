@@ -72,7 +72,7 @@ function drawModes(){
     if(sel){g.strokeStyle="#ffd84a";g.lineWidth=5;rr(g,80,y,W-160,rh-14,14);g.stroke();}
     g.fillStyle=sel?"#ffd84a":"#3d6fa5";g.beginPath();g.arc(150,y+(rh-14)/2,34,0,7);g.fill();g.fillStyle="#10202f";g.font="800 34px system-ui,sans-serif";g.fillText(d.i,150,y+(rh-14)/2+12);
     g.textAlign="left";g.fillStyle="#fff";g.font="700 34px system-ui,sans-serif";g.fillText(SB.t(d.n),210,y+(rh-14)/2-6);
-    g.font="22px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.7)";g.fillText(SB.t(d.d)+(m==="comp"?" ("+M.limit(id)+" s)":""),210,y+(rh-14)/2+28);
+    g.font="22px system-ui,sans-serif";g.fillStyle="rgba(255,255,255,.7)";g.fillText(SB.t(d.d)+(m==="comp"?" ("+M.limit(id)+" s)":m==="imp"?" ("+M.limit(id)+" s) : "+M.imposedLabel(M.imposed(id)):""),210,y+(rh-14)/2+28);
     const bv=M.best(id,m);g.textAlign="right";g.fillStyle=bv?"#ffe27a":"rgba(255,255,255,.4)";g.font="24px system-ui,sans-serif";g.fillText(bv?SB.t("Record")+" "+M.fmtVal(m,bv):SB.t("Pas encore couru"),W-110,y+(rh-14)/2+8);g.textAlign="center";});
   if(tex)tex.needsUpdate=true;
 }

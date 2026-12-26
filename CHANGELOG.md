@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v186 (2026-12-26)
+
+- **Nouveau mode « Figure imposée »** (half-pipe, rampe et descentes) : comme la compétition (temps limité, la première chute termine l'épreuve), mais une figure obligatoire doit avoir été réussie (reçue sans chute) au moins une fois, sinon le **score tombe à 0** (message dedie sur l'ecran de resultats). Par défaut : half-pipe = 720°, rampe = 1 salto, descente = 360°.
+- Contrainte personnalisable par niveau (`level.json` : `"imposed": {"spin":720, "flip":1, "grab":true|"nom", "alley":true, "switch":true, "exact":true, "noSketchy":true}`) ; champ absent = valeur par defaut ci-dessus, aucun changement pour les modes existants.
+- HUD : ligne « Imposee : 720° ✓/✗ », notification a la reussite ; record separe (`sb_imp_<id>`) ; pas de ghost ni de classement en ligne pour ce mode. `J.meets(t,spec)` dans judge.js.
+
 ## v185 (2026-12-26)
 
 - **Controle du reseau** : le jeu detecte s'il est hors ligne ou si le serveur est injoignable ; les fonctions en ligne sont alors mises en pause (bouton 👥 grise, pas de demande de pseudo en fin de course) et reprennent toutes seules au retour du reseau.

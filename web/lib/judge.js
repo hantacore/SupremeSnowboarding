@@ -98,6 +98,12 @@ J.land=function(o){const t=J.cur;if(!t||J.air<MIN_AIR||J.timer>=0)return null;
   t.tech=t.frames>=TECH_FRAMES&&t.landing>0.7&&t.grabRatio>0.7;
   return J.score(t);};
 
+/* figure imposee (v186) : la figure t (retour de J.land) respecte-t-elle la contrainte spec ? {spin degres, flip saltos, grab true|"nom", alley, switch, exact, noSketchy} ; une figure ratee (chute) ne compte jamais */
+J.meets=function(t,s){if(!t||!t.done||t.fell||!s)return false;
+  const deg=Math.abs(t.ht)*180,fl=Math.abs(t.flips),ge=(v,n)=>s.exact?v===n:v>=n;
+  if(s.spin&&!ge(deg,s.spin))return false;if(s.flip&&!ge(fl,s.flip))return false;
+  if(s.grab){if(!t.grabs.length)return false;if(typeof s.grab==="string"&&!t.grabs.some(g=>String(g.n).toLowerCase()===s.grab.toLowerCase()))return false;}
+  if(s.alley&&!t.alley)return false;if(s.switch&&!t.sw)return false;if(s.noSketchy&&t.sketchy)return false;return true;};
 /* score d'une figure : categorie (rotation / sans rotation / big air), amplitude, facteur de chute */
 J.score=function(t){const c=J.cfg,pipe=t.type!==0,f=(t.fell?(pipe?c.pipeFall:c.bigFall):1)*sk(t);
   const cat=pipe?(nonRot(t)?c.non:c.rot):c.big,trick=trickPts(cat,t)*f,amp=ampPts(pipe?c.ampPipe:c.ampBig,t.maxH)*f;

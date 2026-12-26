@@ -871,7 +871,7 @@ function place(x,z,yaw,speed){try{camReset();}catch(e){}
   normal(x,z,n);f.set(Math.sin(yaw),0,Math.cos(yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();S.v.copy(hd).multiplyScalar(speed);
 }
 function reset(){
-  wkReset();S.walked=false;GH.rec=null;pidx=0;place(Lv.start[0],Lv.start[1],Lv.startYaw!=null?Lv.startYaw:pathYaw(0),0);S.sw=!!(SB.home&&SB.home.stance==='goofy');S.dg=S.sw;   /* v150 : pied avant par defaut (enregistre) ; "switch" = pied avant different du defaut */S.t=0;S.running=false;S.done=false;S.cp=0;S.cpOk=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;S.lastFigure='';S.jres=null;S.mode=SB.modes.get(Lv&&Lv.id);S.limit=SB.modes.limit(Lv&&Lv.id);resHide();if(SB.judge)SB.judge.init(Lv&&Lv.id);
+  wkReset();S.walked=false;GH.rec=null;pidx=0;place(Lv.start[0],Lv.start[1],Lv.startYaw!=null?Lv.startYaw:pathYaw(0),0);S.sw=!!(SB.home&&SB.home.stance==='goofy');S.dg=S.sw;   /* v150 : pied avant par defaut (enregistre) ; "switch" = pied avant different du defaut */S.t=0;S.running=false;S.done=false;S.cp=0;S.cpOk=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;S.lastFigure='';S.jres=null;S.mode=SB.modes.get(Lv&&Lv.id);S.limit=SB.modes.limit(Lv&&Lv.id);S.imp=SB.modes.imposed(Lv&&Lv.id);S.impOk=false;resHide();if(SB.judge)SB.judge.init(Lv&&Lv.id);
   rider.rotation.set(0,0,0);if(R)R.mesh.rotation.set(0,0,0);camYaw=S.yaw;camera.position.set(S.p.x-Math.sin(S.yaw)*8,S.p.y+3,S.p.z-Math.cos(S.yaw)*8);
   if(SB.snd){const am=(Lv.ambiance||[]).map(e=>e.x!=null&&e.y==null?Object.assign({},e,{y:height(clamp(e.x,0,XMAX),clamp(e.z,0,ZMAX))+(e.h==null?3:e.h)}):e);
     for(const d of (Lv.lifts||[])){if(d.motor===false||!d.a)continue;const y=height(clamp(d.a[0],0,XMAX),clamp(d.a[1],0,ZMAX))+5;am.push({s:"moteur",v:d.mv==null?0.5:d.mv,f:0,x:d.a[0],y:y,z:d.a[1],r:12});}   /* moteur de chaque remontee : son 3D a la gare de depart */
@@ -883,7 +883,7 @@ function respawn(){const i=Math.min(pidx+1,path.length-2);place(path[i][0],path[
 let toastT=0;
 function toast(m,ms=1600){const e=$("msg");e.textContent=m;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),ms);}
 const fmt=t=>Math.floor(t/60)+":"+(t%60).toFixed(1).padStart(4,"0");
-function crash(why,stop){if(S.fall>0)return;if(SB.judge&&SB.judge.abort()&&SB.ann&&SB.ann.active(Lv.id))SB.ann.say("falling");S.crashed=(S.crashed||0)+1;if(S.mode==='comp'&&S.running&&!S.done)setTimeout(()=>{if(!S.done)endRun('chute');},0);if(SB.snd&&SB.snd.ready)SB.snd.crash(why,HIT,S.v.length());S.tumb=0;LOG.push([+S.t.toFixed(1),why,S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),HIT]);HIT=null;S.fall=P.fallWait;S.grounded=true;S.jumped=false;S.rb=false;S.charge=0;S.gH=S.gV=0;if(stop)S.v.set(0,0,0);else S.v.multiplyScalar(0.55);toast(why);sfx("crash");rumble(.9,.6,350);}
+function crash(why,stop){if(S.fall>0)return;if(SB.judge&&SB.judge.abort()&&SB.ann&&SB.ann.active(Lv.id))SB.ann.say("falling");S.crashed=(S.crashed||0)+1;if((S.mode==='comp'||S.mode==='imp')&&S.running&&!S.done)setTimeout(()=>{if(!S.done)endRun('chute');},0);if(SB.snd&&SB.snd.ready)SB.snd.crash(why,HIT,S.v.length());S.tumb=0;LOG.push([+S.t.toFixed(1),why,S.p.x|0,S.p.z|0,Math.round(S.v.length()*3.6),HIT]);HIT=null;S.fall=P.fallWait;S.grounded=true;S.jumped=false;S.rb=false;S.charge=0;S.gH=S.gV=0;if(stop)S.v.set(0,0,0);else S.v.multiplyScalar(0.55);toast(why);sfx("crash");rumble(.9,.6,350);}
 
 /* ================= a pied : on dechausse (planche sous le bras), on marche en vue TPS, on rechausse. Le chrono est en pause. Aucun clip d'origine : poses generees par le rider (R.puppet) ================= */
 const WK={rb:0,req:false,reqT:0,st:0,t:0,tau:0,mix:0,ph:0,amp:0,v:0,cb:0,key:null};   /* st : 0 chausse, 1 dechausse (sequence), 2 a pied, 3 rechausse (sequence) */
@@ -957,7 +957,7 @@ function stepIn(dt){
   }
   if(!S.running&&(push||speed>1))S.running=true;
   if(S.running&&!S.done)S.t+=dt;
-  if(S.mode==='comp'&&S.running&&!S.done&&S.t>=S.limit){S.t=S.limit;endRun('temps');}
+  if((S.mode==='comp'||S.mode==='imp')&&S.running&&!S.done&&S.t>=S.limit){S.t=S.limit;endRun('temps');}
   if(S.running&&!S.done&&S.fall<=0&&S.grounded){const c=cum[pidx];if(c>S.bestP+3)S.bestP=c;}
     if(S.grounded){
     f.set(Math.sin(S.yaw),0,Math.cos(S.yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();lat.crossVectors(n,hd);
@@ -1065,7 +1065,7 @@ function stepIn(dt){
       if(-vn>PX.atterrissageDur){S.p.y=g2;crash("Atterrissage trop dur !");return;}
       {const TP=Math.PI*2,r=Math.abs(S.flip)%TP,fe=S.rb?Math.acos(clamp(S.tiltUp.dot(n),-1,1)):Math.min(r,TP-r);if(Math.abs(S.flip)>1.2&&fe>PX.saltoRate){S.p.y=g2;crash("Salto rate !");S.flip=0;return;}}
       const deg=Math.abs(S.spin)*57.3,jr=S.jumped?jdgLand(jlc):null;   // pas de figure ni de grab si le saut n'etait pas voulu (decollage a la vitesse) ; le juge ignore aussi les vols < 0,5 s
-      if(jr){S.score+=jr.pts;S.lastFigure=jr.name;S.lastPts=jr.pts;toast(jr.name+"  +"+jr.pts,2200);if(SB.ann&&SB.ann.active(Lv.id))SB.ann.say(jr.end,{raw:jr.raw});}
+      if(jr){if(S.mode==='imp'&&!S.impOk&&SB.judge.meets(jr.t,S.imp)){S.impOk=true;toast(SB.t("Figure imposee reussie")+" : "+jr.name,2600);sfx("finish");}S.score+=jr.pts;S.lastFigure=jr.name;S.lastPts=jr.pts;toast(jr.name+"  +"+jr.pts,2200);if(SB.ann&&SB.ann.active(Lv.id))SB.ann.say(jr.end,{raw:jr.raw});}
       if(-vn>5){sfx("land");if(SB.snd)SB.snd.land(-vn,S.mw);rumble(.3,.5,120);}
     }
     if(RG){S.air=0;S.p.addScaledVector(n,CPUSH*0.8);S.v.addScaledVector(n,CPUSH*0.8/dt);}else{S.p.y=g2;if(vn<0)S.v.addScaledVector(n,-vn);}S.grounded=true;S.gl=[];S.curG=null;S.spin=0;S.flip=0;S.flipV=0;S.grabT=0;S.grab=0;S.trk=null;S.lastTrk=null;S.wYaw=0;S.wFlip=0;S.jumped=false;S.rb=false;S.lF=S.lH=S.lV=0;
@@ -1293,6 +1293,7 @@ function resShow(o){
   if(o.score!=null)L.push("Score : <b>"+o.score+"</b>");
   if(o.fig)L.push("Meilleure figure : "+o.fig);
   if(o.note)L.push("Note du juge : <b>"+o.note.sum.toFixed(1)+" / "+o.note.max+"</b> ("+({failure:"echec",normal:"correct",success:"reussi"}[o.note.verdict])+")");
+  if(o.imp)L.push(o.imp.ok?"<span style='color:#8be28b'>Figure imposee reussie : "+o.imp.label+"</span>":"<span style='color:#ff8a80'>Figure imposee non reussie ("+o.imp.label+") : score annule</span>");
   if(o.rec)L.push("<span style='color:#ffd84a'>Nouveau record !</span>");else if(o.best)L.push("<span style='opacity:.75'>Record : "+o.best+"</span>");
   L.push("<span style='opacity:.7;font-size:14px'>R : rejouer - bouton : retour au lobby</span>");
   e.innerHTML=L.join("<br>");e.style.display="block";}
@@ -1300,16 +1301,17 @@ function resHide(){const e=document.getElementById("res");if(e)e.style.display="
 function endRun(why){
   if(S.done||!Lv)return;const M=SB.modes,J=SB.judge,m=S.mode;S.done=true;
   const WHY={arrivee:"arrivee",temps:"temps ecoule",chute:"chute"};
-  if(m==='comp'&&why==='chute'&&M.fallZero)S.score=0;
+  if((m==='comp'||m==='imp')&&why==='chute'&&M.fallZero)S.score=0;
+  let impFail=false;if(m==='imp'&&!S.impOk){impFail=true;S.score=0;}   /* figure imposee non reussie : score nul */
   let note=null;const k=M.kind(Lv.id);if(J&&(k==="pipe"||k==="ramp"))note=J.evaluate(k==="pipe"?"pipe":"big");
   if(note&&SB.ann&&note.verdict!=="normal")SB.ann.say((k==="pipe"?"pipe_":"big_air_")+(note.verdict==="success"?"success":"failure"));
   let fig=null,bt=-1;if(J)for(const t of J.tricks)if(t.done){const r=J.score(t);if(r.total>bt){bt=r.total;fig=r.name+" (+"+Math.round(r.total*J.ptsScale)+")";}}
   const rec=M.record(Lv.id,m,S.score),best=M.fmtVal(m,M.best(Lv.id,m));
-  sfx("finish");toast((m==='comp'?"Competition : ":"Freestyle : ")+S.score+" pts"+(why==='chute'?" (chute)":why==='temps'?" (temps ecoule)":"")+(rec?"\nNouveau record !":""),6000);
-  S.jres={mode:m,why,score:S.score,time:S.t,note};
+  sfx("finish");toast((m==='imp'?"Figure imposee : ":m==='comp'?"Competition : ":"Freestyle : ")+S.score+" pts"+(why==='chute'?" (chute)":why==='temps'?" (temps ecoule)":"")+(impFail?"\nFigure imposee ("+M.imposedLabel(S.imp)+") non reussie : score annule":"")+(rec?"\nNouveau record !":""),6000);
+  S.jres={mode:m,why,score:S.score,time:S.t,note,imp:m==='imp'?{label:M.imposedLabel(S.imp),ok:!!S.impOk}:null};
   {const r=GH.rec;GH.rec=null;   /* hall of fame en ligne (freestyle / competition) : ghost envoye, pas garde en local */
-   if(SB.net&&!SHOW&&r&&r.f.length>=40&&!S.auto&&!S.walked)SB.net.arrivee(Lv.id,m,S.score,{id:Date.now().toString(36),T:Math.round(S.t*1000)/1000,date:Date.now(),char:r.char,board:r.board,hz:GH.HZ,cn:r.cn,on:true,f:r.f},toast);}
-  resShow({why:WHY[why],score:S.score,time:S.t,fig,note,rec,best});
+   if(SB.net&&!SHOW&&m!=='imp'&&r&&r.f.length>=40&&!S.auto&&!S.walked)SB.net.arrivee(Lv.id,m,S.score,{id:Date.now().toString(36),T:Math.round(S.t*1000)/1000,date:Date.now(),char:r.char,board:r.board,hz:GH.HZ,cn:r.cn,on:true,f:r.f},toast);}
+  resShow({why:WHY[why],score:S.score,time:S.t,fig,note,rec,best,imp:S.jres.imp});
 }
 function modeUi(id){
   if(SB.ann&&SB.ann.active(id))setTimeout(()=>{if(Lv&&Lv.id===id)SB.ann.intro(id);},1200);   /* v172 : "Welcome to the half pipe. Next up : ..." */
@@ -1474,7 +1476,7 @@ function ghostSave(){
 function ghostsInit(L){GH.list=ghLoad(L.id);if(SB.modes.get(L.id)==='trial'&&GH.list.length){const bt=Math.min(...GH.list.map(g=>g.T));GH.list.forEach(g=>{g.on=g.T===bt;});}   /* contre la montre : seul le meilleur ghost est affiche (modifiable dans le menu) */
   GH.grp=new THREE.Group();world.add(GH.grp);GH.play=[];GH.rec=null;ghostsRebuild();ghostsUi();}
 function ghostsRebuild(){
-  for(const p of GH.play){GH.grp.remove(p.g);}GH.play=[];if(!GH.grp)return;const gm=SB.modes.get(Lv&&Lv.id);if(gm==='free'||gm==='comp')return;   /* pas de ghost en freestyle ni en competition */
+  for(const p of GH.play){GH.grp.remove(p.g);}GH.play=[];if(!GH.grp)return;const gm=SB.modes.get(Lv&&Lv.id);if(gm==='free'||gm==='comp'||gm==='imp')return;   /* pas de ghost en freestyle ni en competition */
   GH.list.forEach((g,k)=>{if(!g.on||!g.f||g.f.length<2)return;
     const ch=SB.RIDERS.includes(g.char)?g.char:SB.RIDERS[0],bd=BOARDS.includes(g.board)?g.board:BOARDS[0],RG=SB.makeRider(THREE,ch,bd),grp=new THREE.Group(),col=GHCOL[k%GHCOL.length];
     RG.root.rotation.y=-Math.PI/2;RG.mesh.material.transparent=true;RG.mesh.material.opacity=.5;RG.mesh.material.depthWrite=false;if(RG.board){RG.board.material.transparent=true;RG.board.material.opacity=.5;}
@@ -1758,11 +1760,11 @@ function gauges(){ // jauges de preparation de saut : rotation verticale (anneau
 function hud(){
   $("blobby").style.display=(S.done&&!Lv.lobby)?"block":"none";gauges();$("sw").style.display=((S.sw!==!!S.dg)&&S.grounded&&S.fall<=0)?"block":"none";
   $("kmh").textContent=Math.round(S.v.length()*3.6);$("alt").textContent=Math.round(S.p.y-M.hmin);
-  $("dist").textContent=Math.max(0,Math.round(ptotal-cum[pidx]));$("prog").style.width=clamp(cum[pidx]/ptotal*100,0,100)+"%";$("tm").textContent=S.mode==="comp"&&!S.done?fmt(Math.max(0,S.limit-S.t)):fmt(S.t);
+  $("dist").textContent=Math.max(0,Math.round(ptotal-cum[pidx]));$("prog").style.width=clamp(cum[pidx]/ptotal*100,0,100)+"%";$("tm").textContent=(S.mode==="comp"||S.mode==="imp")&&!S.done?fmt(Math.max(0,S.limit-S.t)):fmt(S.t);
   $("ts").textContent=WK.st?"A pied - chrono en pause (U : rechausser)":S.done?"Termine":S.fall>0?"Chute...":S.charge>0?"Saut "+Math.round(S.charge/P.jumpLoad*100)+"%":S.auto?"Demo auto (T pour reprendre)":S.running?(cpIdx.length?S.cpOk+"/"+cpIdx.length+" checkpoints":"En course"):"Pret";
-  const fs=S.mode==='free'||S.mode==='comp',rk=$("rank");rk.style.display=rivals.length||S.score||fs?"block":"none";
+  const fs=S.mode==='free'||S.mode==='comp'||S.mode==='imp',rk=$("rank");rk.style.display=rivals.length||S.score||fs?"block":"none";
   $("rk").textContent=rivals.length?S.rank+"/"+(rivals.length+1):"-";$("rk").parentNode.style.display=rivals.length?"":"none";
-  $("sc").textContent=(fs?"Score : ":"Score figures : ")+S.score+(S.lastFigure&&S.score?"\n"+S.lastFigure:"");$("sc").style.whiteSpace="pre-line";
+  $("sc").textContent=(fs?"Score : ":"Score figures : ")+S.score+(S.lastFigure&&S.score?"\n"+S.lastFigure:"")+(S.mode==='imp'&&S.imp?"\n"+SB.t("Imposee")+" : "+SB.modes.imposedLabel(S.imp)+(S.impOk?" \u2713":" \u2717 ("+SB.t("score nul sinon")+")"):"");$("sc").style.whiteSpace="pre-line";
   {const bm=fs?S.mode:S.mode==='trial'?'trial':'race',bv=SB.modes.best(Lv.id,bm);$("bst").textContent=bv?"Record : "+SB.modes.fmtVal(bm,bv):"";}
   const mm=$("mm");mctx.drawImage(mbg,0,0);
   rivals.forEach((r,i)=>{mctx.fillStyle="#"+r.col.toString(16).padStart(6,"0");mctx.fillRect(r.g.position.x/XMAX*mm.width-1.5,r.g.position.z/ZMAX*mm.height-1.5,3,3);});
