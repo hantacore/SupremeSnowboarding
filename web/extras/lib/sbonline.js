@@ -3,7 +3,22 @@
 (function(){
 const SB=window.SB;
 if(!SB||!SB.net||!SB.net.enabled||window.top!==window)return;   /* pas dans la vitrine (iframe) */
-const N=SB.net;let ws=null,players=[],you=-1,sent="",wait=2000,panel,btn,msg="";
+const N=SB.net;let ws=null,players=[],you=-1,sent="",wait=2000,panel,btn,msg="",creer=false;
+const T=(s,v)=>SB.t?SB.t(s,v):s;
+/* anglais (source : francais), messages du serveur compris. Les pseudos sont marques data-notr : jamais traduits. */
+if(SB.i18n)SB.i18n.add("en",{
+"En ligne":"Online","Joueurs en ligne":"Players online","Hors ligne":"Offline","(vous)":"(you)","Invite":"Guest","Connecte :":"Signed in:",
+"Pseudo":"Nickname","Mot de passe (8 min.)":"Password (8 min.)","Confirmer le mot de passe":"Confirm password",
+"Connexion":"Sign in","Creer un compte":"Create an account","Creer le compte":"Create account","J'ai deja un compte":"I already have an account","Se deconnecter":"Sign out",
+"Les deux mots de passe sont differents":"The two passwords do not match",
+"Choisissez un mot de passe propre au jeu : il ne peut pas etre recupere.":"Use a password just for this game: it cannot be recovered.",
+"Serveur injoignable":"Server unreachable","Hall of fame injoignable":"Hall of fame unreachable",
+"Pseudo reserve : connectez-vous (bouton en haut a gauche)":"Reserved nickname: sign in (top left button)",
+"Pseudo pour le hall of fame en ligne (Annuler : ne pas envoyer)":"Nickname for the online hall of fame (Cancel: do not send)",
+"Hall of fame : {n}er":"Hall of fame: #{n}","Hall of fame : {n}e":"Hall of fame: #{n}",
+"requete invalide":"invalid request","pseudo : 2 a 16 lettres, chiffres, espaces . _ -":"nickname: 2 to 16 letters, digits, spaces . _ -",
+"mot de passe : 8 caracteres minimum":"password: at least 8 characters","pseudo deja reserve":"nickname already taken","pseudo reserve":"reserved nickname",
+"inscriptions fermees":"sign-up is closed","trop d'essais, reessayer dans 15 minutes":"too many attempts, try again in 15 minutes","pseudo ou mot de passe incorrect":"wrong nickname or password"});
 const level=()=>SB.modes&&SB.modes.levelId;
 const levelName=id=>{const L=SB.levels&&SB.levels[id];return L&&L.name?(SB.t?SB.t(L.name):L.name):id;};
 const guest=()=>{try{return localStorage.getItem("sb_pseudo")||"";}catch(e){return "";}};
@@ -22,23 +37,31 @@ function render(){
   if(!btn)return;btn.textContent="\u{1F465}"+(players.length||"");
   if(panel.style.display==="none")return;
   const list=panel.querySelector(".list");list.textContent="";
-  if(!players.length)list.append(el("div","Hors ligne","opacity:.7"));
+  if(!players.length)list.append(el("div",T("Hors ligne"),"opacity:.7"));
   players.forEach((p,i)=>{const row=el("div",null,"display:flex;justify-content:space-between;gap:12px;padding:2px 0");
-    row.append(el("span","\u25CF "+p.name+(i===you?" (vous)":""),"color:"+(p.account?"#7ee08a":"#ddd")),el("span",levelName(p.level),"opacity:.75"));list.append(row);});
+    const who=el("span",null,"color:"+(p.account?"#7ee08a":"#ddd"));
+    const nom=el("span",!p.account&&p.name==="Invite"?T("Invite"):p.name);nom.setAttribute("data-notr","");
+    who.append("\u25CF ",nom,i===you?" "+T("(vous)"):"");row.append(who,el("span",levelName(p.level),"opacity:.75"));list.append(row);});
 }
 function account(){
   const box=panel.querySelector(".acc");box.textContent="";
   const a=N.account(),bs="margin:6px 6px 0 0;padding:5px 9px;border-radius:7px;cursor:pointer";
-  if(a){const out=el("button","Se deconnecter",bs);out.onclick=()=>{N.logout();msg="";account();ws&&ws.close();};box.append(el("div","Connecte : "+a.name),out);return;}
-  const form=el("form"),name=el("input"),pass=el("input"),is="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:5px";
-  name.placeholder="Pseudo";name.maxLength=16;name.value=guest();name.autocomplete="username";name.style.cssText=is;
-  pass.placeholder="Mot de passe (8 min.)";pass.type="password";pass.autocomplete="current-password";pass.style.cssText=is;
-  const login=el("button","Connexion",bs),reg=el("button","Creer le compte",bs);login.type="submit";reg.type="button";
-  const go=async what=>{msg="...";note.textContent=msg;
-    try{await N.auth(what,name.value,pass.value);msg="";account();ws&&ws.close();}catch(e){msg=e.status?e.message:"Serveur injoignable";note.textContent=msg;}};
-  form.onsubmit=e=>{e.preventDefault();go("login");};reg.onclick=()=>go("register");
-  const note=el("div",msg,"color:#ffd24a;margin-top:5px");
-  form.append(name,pass,login,reg,note,el("div","Choisissez un mot de passe propre au jeu : il ne peut pas etre recupere.","opacity:.6;font-size:11px;margin-top:5px"));box.append(form);
+  if(a){const out=el("button",T("Se deconnecter"),bs);out.onclick=()=>{N.logout();msg="";account();ws&&ws.close();};
+    const who=el("div"),nom=el("b",a.name);nom.setAttribute("data-notr","");who.append(T("Connecte :")+" ",nom);box.append(who,out);return;}
+  const form=el("form"),is="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:5px";
+  const champ=(type,ph,auto)=>{const i=el("input");i.type=type;i.placeholder=T(ph);i.autocomplete=auto;i.style.cssText=is;return i;};
+  const name=champ("text","Pseudo","username"),pass=champ("password","Mot de passe (8 min.)",creer?"new-password":"current-password"),pass2=champ("password","Confirmer le mot de passe","new-password");
+  name.maxLength=16;name.value=guest();
+  const ok=el("button",T(creer?"Creer le compte":"Connexion"),bs),other=el("button",T(creer?"J'ai deja un compte":"Creer un compte"),bs);ok.type="submit";other.type="button";
+  const note=el("div",T(msg),"color:#ffd24a;margin-top:5px");
+  other.onclick=()=>{creer=!creer;msg="";const n=name.value;account();panel.querySelector(".acc input").value=n;};
+  form.onsubmit=async e=>{e.preventDefault();
+    if(creer&&pass.value!==pass2.value){note.textContent=T("Les deux mots de passe sont differents");return;}
+    note.textContent="...";
+    try{await N.auth(creer?"register":"login",name.value,pass.value);msg="";creer=false;account();ws&&ws.close();}
+    catch(err){msg=err.status?err.message:"Serveur injoignable";note.textContent=T(msg);}};
+  form.append(name,pass);if(creer)form.append(pass2);
+  form.append(ok,other,note);if(creer)form.append(el("div",T("Choisissez un mot de passe propre au jeu : il ne peut pas etre recupere."),"opacity:.6;font-size:11px;margin-top:5px"));box.append(form);
 }
 function init(){
   const bar=document.getElementById("topbar");if(!bar)return;

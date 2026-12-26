@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v182 (2026-12-26)
+
+- **Comptes** : confirmation du mot de passe a la creation.
+- **Traductions** : panneau des joueurs en ligne et messages du hall of fame en anglais.
+
 ## v181 (2026-12-25)
 
 - **Comptes et joueurs en ligne** : bouton en haut a gauche ; creation de compte (pseudo reserve, mot de passe), liste des joueurs connectes avec leur piste.
