@@ -47,7 +47,7 @@ setInterval(()=>{if(document.hidden&&salle&&envoye)salle.send(envoye);},2000);
 /* appele a chaque image par le jeu */
 function tick(dt,c){
   ctx=c;
-  if(!c.lobby){quitter();return;}
+  if(!c.lobby||N.up!==true){quitter();return;}
   const now=performance.now();
   if(!grp||grp.parent!==c.world){quitter();grp=new c.THREE.Group();c.world.add(grp);}
   if((!salle||salle.closed())&&now>=tRetry){if(salle)vider();tRetry=now+10000;salle=N.join("lobby",recevoir);}

@@ -7,7 +7,8 @@ const N=SB.net;let ws=null,players=[],you=-1,sent="",wait=2000,panel,btn,msg="",
 const T=(s,v)=>SB.t?SB.t(s,v):s;
 /* anglais (source : francais), messages du serveur compris. Les pseudos sont marques data-notr : jamais traduits. */
 if(SB.i18n)SB.i18n.add("en",{
-"En ligne":"Online","Joueurs en ligne":"Players online","Hors ligne":"Offline","(vous)":"(you)","Invite":"Guest","Connecte :":"Signed in:",
+"En ligne":"Online","Connexion au serveur...":"Connecting to the server...","Hors ligne : le jeu reste jouable":"Offline: the game is still playable",
+"Hors ligne : score non envoye au hall of fame":"Offline: score not sent to the hall of fame","Joueurs en ligne":"Players online","(vous)":"(you)","Invite":"Guest","Connecte :":"Signed in:",
 "Pseudo":"Nickname","Mot de passe (8 min.)":"Password (8 min.)","Confirmer le mot de passe":"Confirm password",
 "Connexion":"Sign in","Creer un compte":"Create an account","Creer le compte":"Create account","J'ai deja un compte":"I already have an account","Se deconnecter":"Sign out",
 "Les deux mots de passe sont differents":"The two passwords do not match",
@@ -24,20 +25,24 @@ const levelName=id=>{const L=SB.levels&&SB.levels[id];return L&&L.name?(SB.t?SB.
 const guest=()=>{try{return localStorage.getItem("sb_pseudo")||"";}catch(e){return "";}};
 function hello(full){const l=level();if(!ws||ws.readyState!==1||!l)return;const d={level:l};
   if(full){const a=N.account();if(a)d.token=a.token;d.name=guest();}ws.send(JSON.stringify(d));sent=l;}
+let attente=0,pingSansReponse=false;
+function couper(){clearTimeout(attente);if(!ws)return;ws.onopen=ws.onmessage=ws.onclose=null;try{ws.close();}catch(e){}ws=null;players=[];sent="";render();}
 function connect(){
+  couper();if(N.up!==true)return;pingSansReponse=false;
   ws=new WebSocket(N.url.replace(/^http/,"ws")+"/presence");sent="";
   ws.onopen=()=>{wait=2000;hello(true);};
-  ws.onmessage=e=>{if(e.data==="pong")return;try{const d=JSON.parse(e.data);players=d.players;you=d.you;}catch(err){return;}render();};
-  ws.onclose=()=>{players=[];render();setTimeout(connect,wait);wait=Math.min(60000,wait*2);};
+  ws.onmessage=e=>{if(e.data==="pong"){pingSansReponse=false;return;}try{const d=JSON.parse(e.data);players=d.players;you=d.you;}catch(err){return;}render();};
+  ws.onclose=()=>{players=[];render();N.check();attente=setTimeout(connect,wait);wait=Math.min(60000,wait*2);};
 }
 setInterval(()=>{const l=level();if(l&&l!==sent)hello(!sent);},1000);
-setInterval(()=>{if(ws&&ws.readyState===1)ws.send("ping");},30000);
+/* coupure silencieuse (wifi sans internet) : pas de reponse au ping precedent = on reprend la connexion */
+setInterval(()=>{if(!ws||ws.readyState!==1)return;if(pingSansReponse){N.check();connect();return;}pingSansReponse=true;ws.send("ping");},30000);
 const el=(tag,text,css)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(css)e.style.cssText=css;return e;};
 function render(){
-  if(!btn)return;btn.textContent="\u{1F465}"+(players.length||"");
+  if(!btn)return;btn.textContent="\u{1F465}"+(players.length||"");btn.style.opacity=N.up===false?".45":"";
   if(panel.style.display==="none")return;
   const list=panel.querySelector(".list");list.textContent="";
-  if(!players.length)list.append(el("div",T("Hors ligne"),"opacity:.7"));
+  if(!players.length)list.append(el("div",T(N.up===false?"Hors ligne : le jeu reste jouable":"Connexion au serveur..."),"opacity:.7"));
   players.forEach((p,i)=>{const row=el("div",null,"display:flex;justify-content:space-between;gap:12px;padding:2px 0");
     const who=el("span",null,"color:"+(p.account?"#7ee08a":"#ddd"));
     const nom=el("span",!p.account&&p.name==="Invite"?T("Invite"):p.name);nom.setAttribute("data-notr","");
@@ -72,7 +77,7 @@ function init(){
   /* la saisie ne doit pas piloter le surfeur */
   ["keydown","keyup","pointerdown"].forEach(t=>panel.addEventListener(t,e=>{e.stopPropagation();if(t==="keydown"&&e.code==="Escape")panel.style.display="none";}));
   btn.onclick=()=>{btn.blur();const open=panel.style.display==="none";panel.style.display=open?"block":"none";if(open){account();render();}};
-  connect();
+  N.onState(up=>{if(up){wait=2000;connect();}else couper();render();});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();
