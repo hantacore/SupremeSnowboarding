@@ -744,8 +744,10 @@ function buildWorld(L){
     if(RG.hasAnim)RG.anim([{c:'canting_down0',t:13*.04,w:.55},{c:'canting_down1',t:13*.04,w:.45}]);else RG.pose({crouch:.5,lean:.45});RG.root.rotation.y=-Math.PI/2;RG.mesh.material.transparent=true;RG.mesh.material.opacity=.55;RG.mesh.material.depthWrite=false;
     if(RG.board){RG.board.material.transparent=true;RG.board.material.opacity=.55;}
     const tag=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,8).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:COL[k%COL.length]}));tag.position.y=2.45;g.add(RG.root,tag);rivalGroup.add(g);
-    rivals.push({g,tr:mkTrail(rivalGroup),col:COL[k%COL.length],p:r.p,n,dt:r.t/(n-1),T:r.t,cum:rc,tot:Math.max(1,rc[n-1]),frac:0});
+    const mir=(k%4===3)?1:-1;RG.root.scale.z=mir;   /* v184 : 1 rival sur 4 est goofy (comme le joueur : scale.z -1 = regular) */
+    rivals.push({g,RG,mir,a:0,dn:0,hd:null,tr:mkTrail(rivalGroup),col:COL[k%COL.length],p:r.p,n,dt:r.t/(n-1),T:r.t,cum:rc,tot:Math.max(1,rc[n-1]),frac:0});
   });
+  if(window.__sb)window.__sb.rivals=rivals;   /* acces pour les tests */
   // minimap
   const mm=$("mm");mm.width=110;mm.height=Math.round(clamp(110*ZMAX/XMAX,90,300));
   const g=mbg.getContext("2d");mbg.width=mm.width;mbg.height=mm.height;const im=g.createImageData(mm.width,mm.height);
@@ -1156,14 +1158,33 @@ function raceLogic(){ // une fois par image : progression, checkpoints, arrivee
     }else endRun('arrivee');
   }
 }
+const _rvN=new THREE.Vector3(),_rvX=new THREE.Vector3(),_rvZ=new THREE.Vector3(),_rvM=new THREE.Matrix4(),_rvQ=new THREE.Quaternion();
+const wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
+/* v184 : animations des rivaux. Les trajectoires n'ont que (x,z) toutes les ~0,46 s : le cap est lisse (le cap de chaque segment est place en son milieu, interpole entre les milieux), la vitesse de rotation donne la direction effective (meme loi que animRider : steer = -omega/omega_max, a = mir*steer*(0,3+0,7*v/22)), l'accroupi (canting_squat) vient en ligne droite rapide. */
+function rivalAnim(r,dt,u,i,sp,moving){
+  const n=r.n,h=j=>{j=clamp(j,0,n-2);return Math.atan2(r.p[j*2+2]-r.p[j*2],r.p[j*2+3]-r.p[j*2+1]);};
+  const v=u-0.5,j=Math.floor(v),f=v-j,h0=h(j),dh=wrapA(h(j+1)-h0),th=h0+dh*f,om=moving?dh/r.dt:0;
+  if(r.hd===null)r.hd=th;r.hd+=wrapA(th-r.hd)*Math.min(1,dt*14);
+  const steer=clamp(-om/0.8,-1,1),ta=moving?clamp(r.mir*steer*(0.3+0.7*clamp(sp/22,0,1)),-1,1):0;
+  r.a+=(ta-r.a)*Math.min(1,dt*6);r.dn+=((moving&&Math.abs(ta)<0.22&&sp>14?1:0)-r.dn)*Math.min(1,dt*5);
+  return th;}
+function rivalPose(r,dt,px,pz){
+  _rvN.set(0,1,0);normal(px,pz,_rvN);const hx=Math.sin(r.hd),hz=Math.cos(r.hd);
+  _rvZ.set(hx,0,hz);_rvZ.addScaledVector(_rvN,-_rvZ.dot(_rvN)).normalize();_rvX.crossVectors(_rvN,_rvZ);
+  _rvM.makeBasis(_rvX,_rvN,_rvZ);_rvQ.setFromRotationMatrix(_rvM);if(r.qInit)r.g.quaternion.slerp(_rvQ,Math.min(1,dt*10));else{r.g.quaternion.copy(_rvQ);r.qInit=true;}
+  if(!r.RG.hasAnim)return;
+  if(Math.hypot(px-camera.position.x,pz-camera.position.z)>260)return;   /* trop loin : pose non recalculee */
+  const wSq=clamp(r.dn,0,1),fr=(13+12*r.a)*0.04;
+  r.RG.anim([{c:"canting_down0",t:fr,w:1-wSq},{c:"canting_squat",t:fr,w:wSq}].filter(l=>l.w>0.002),{roll:1,dt});}
 function updateRivals(dt){
   const t=S.running?S.t:0;
   rivals.forEach(r=>{
     const x=clamp(t/r.dt,0,r.n-1),i=Math.min(r.n-2,Math.floor(x)),fr=x-i;
     const x0=r.p[i*2],z0=r.p[i*2+1],x1=r.p[i*2+2],z1=r.p[i*2+3],px=x0+(x1-x0)*fr,pz=z0+(z1-z0)*fr;
-    r.g.position.set(px,height(px,pz),pz);const dx=x1-x0,dz=z1-z0;if(dx*dx+dz*dz>1e-4)r.g.rotation.y=Math.atan2(dx,dz);
+    r.g.position.set(px,height(px,pz),pz);const dx=x1-x0,dz=z1-z0,sp=Math.hypot(dx,dz)/r.dt,moving=S.running&&t>0.05&&t<r.T;
+    rivalAnim(r,dt||1/60,x,i,sp,moving);rivalPose(r,dt||1/60,px,pz);
     r.frac=(r.cum[i]+(r.cum[i+1]-r.cum[i])*fr)/r.tot;
-    npcTrail(r.tr,dt||1/60,px,pz,S.running&&t>0.05&&t<r.T&&Math.hypot(dx,dz)/r.dt>1.5,true);
+    npcTrail(r.tr,dt||1/60,px,pz,moving&&sp>1.5,true);
   });
   if(S.running&&!S.done){const me=cum[pidx]/ptotal;S.rank=1+rivals.filter(r=>r.frac>me).length;}
 }
@@ -2022,7 +2043,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={modeUi:id=>{modeUi(id);buildModeButtons();},endRun,crash,jdgPipeType,gatesApply,liftsRebuild,liftsTick,heliSpawn,heliTick,HEL,AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={updateRivals,modeUi:id=>{modeUi(id);buildModeButtons();},endRun,crash,jdgPipeType,gatesApply,liftsRebuild,liftsTick,heliSpawn,heliTick,HEL,AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){

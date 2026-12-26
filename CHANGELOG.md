@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v184 (2026-12-26)
+
+- **Rivaux animes** (mode Course). Les trajectoires d'origine n'ont que (x, z) toutes les ~0,46 s : le cap est maintenant lisse (cap de chaque segment place a son milieu, interpole entre les milieux) et la vitesse de rotation donne la direction du virage, avec la loi de l'animation du joueur (`canting_down0` jusqu'a `canting_squat` en ligne droite rapide, penche de la carre selon le virage). Le rival suit la pente du terrain (planche alignee sur la normale) au lieu de rester vertical, et 1 rival sur 4 est goofy (personnage en miroir). Pose non recalculee au-dela de 260 m de la camera ; avant le depart et apres l'arrivee, pose neutre. Pas de sauts ni de figures : les trajectoires n'ont pas de hauteur.
+
 ## v183 (2026-12-26)
 
 - **Lobby a plusieurs (preuve de concept)** : les autres joueurs connectes au lobby sont visibles (marche, course, pseudo au-dessus).
