@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v187 (2026-12-26)
+
+- **Serveur indisponible** (panne, quota depasse, pas de reponse) : distingue de l'absence de reseau dans les messages ; la verification interroge aussi le stockage ; le formulaire de connexion est masque tant que le serveur ne repond pas.
+
 ## v186 (2026-12-26)
 
 - **Nouveau mode « Figure imposée »** (half-pipe, rampe et descentes) : comme la compétition (temps limité, la première chute termine l'épreuve), mais une figure obligatoire doit avoir été réussie (reçue sans chute) au moins une fois, sinon le **score tombe à 0** (message dedie sur l'ecran de resultats). Par défaut : half-pipe = 720°, rampe = 1 salto, descente = 360°.

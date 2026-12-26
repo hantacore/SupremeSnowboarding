@@ -8,6 +8,7 @@ const T=(s,v)=>SB.t?SB.t(s,v):s;
 /* anglais (source : francais), messages du serveur compris. Les pseudos sont marques data-notr : jamais traduits. */
 if(SB.i18n)SB.i18n.add("en",{
 "En ligne":"Online","Connexion au serveur...":"Connecting to the server...","Hors ligne : le jeu reste jouable":"Offline: the game is still playable",
+"Serveur indisponible : le jeu reste jouable":"Server unavailable: the game is still playable","Serveur indisponible : score non envoye au hall of fame":"Server unavailable: score not sent to the hall of fame",
 "Hors ligne : score non envoye au hall of fame":"Offline: score not sent to the hall of fame","Joueurs en ligne":"Players online","(vous)":"(you)","Invite":"Guest","Connecte :":"Signed in:",
 "Pseudo":"Nickname","Mot de passe (8 min.)":"Password (8 min.)","Confirmer le mot de passe":"Confirm password",
 "Connexion":"Sign in","Creer un compte":"Create an account","Creer le compte":"Create account","J'ai deja un compte":"I already have an account","Se deconnecter":"Sign out",
@@ -42,7 +43,7 @@ function render(){
   if(!btn)return;btn.textContent="\u{1F465}"+(players.length||"");btn.style.opacity=N.up===false?".45":"";
   if(panel.style.display==="none")return;
   const list=panel.querySelector(".list");list.textContent="";
-  if(!players.length)list.append(el("div",T(N.up===false?"Hors ligne : le jeu reste jouable":"Connexion au serveur..."),"opacity:.7"));
+  if(!players.length)list.append(el("div",T(N.up!==false?"Connexion au serveur...":navigator.onLine===false?"Hors ligne : le jeu reste jouable":"Serveur indisponible : le jeu reste jouable"),"opacity:.7"));
   players.forEach((p,i)=>{const row=el("div",null,"display:flex;justify-content:space-between;gap:12px;padding:2px 0");
     const who=el("span",null,"color:"+(p.account?"#7ee08a":"#ddd"));
     const nom=el("span",!p.account&&p.name==="Invite"?T("Invite"):p.name);nom.setAttribute("data-notr","");
@@ -53,6 +54,7 @@ function account(){
   const a=N.account(),bs="margin:6px 6px 0 0;padding:5px 9px;border-radius:7px;cursor:pointer";
   if(a){const out=el("button",T("Se deconnecter"),bs);out.onclick=()=>{N.logout();msg="";account();ws&&ws.close();};
     const who=el("div"),nom=el("b",a.name);nom.setAttribute("data-notr","");who.append(T("Connecte :")+" ",nom);box.append(who,out);return;}
+  if(N.up===false)return;   /* sans serveur, pas de formulaire de connexion */
   const form=el("form"),is="display:block;width:100%;box-sizing:border-box;margin-top:5px;padding:5px";
   const champ=(type,ph,auto)=>{const i=el("input");i.type=type;i.placeholder=T(ph);i.autocomplete=auto;i.style.cssText=is;return i;};
   const name=champ("text","Pseudo","username"),pass=champ("password","Mot de passe (8 min.)",creer?"new-password":"current-password"),pass2=champ("password","Confirmer le mot de passe","new-password");
@@ -77,7 +79,7 @@ function init(){
   /* la saisie ne doit pas piloter le surfeur */
   ["keydown","keyup","pointerdown"].forEach(t=>panel.addEventListener(t,e=>{e.stopPropagation();if(t==="keydown"&&e.code==="Escape")panel.style.display="none";}));
   btn.onclick=()=>{btn.blur();const open=panel.style.display==="none";panel.style.display=open?"block":"none";if(open){account();render();}};
-  N.onState(up=>{if(up){wait=2000;connect();}else couper();render();});
+  N.onState(up=>{if(up){wait=2000;connect();}else couper();if(panel.style.display!=="none")account();render();});
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
 })();

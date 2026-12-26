@@ -18,7 +18,7 @@ function etat(up){clearTimeout(minuterie);
 const delai=ms=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;};
 N.check=()=>{
   if(!N.enabled||navigator.onLine===false){etat(false);return Promise.resolve(false);}
-  return enCours||(enCours=fetch(N.url+"/",{cache:"no-store",signal:delai(5000)}).then(r=>r.ok,()=>false).then(up=>{enCours=null;up=up&&navigator.onLine!==false;etat(up);return up;}));};
+  return enCours||(enCours=fetch(N.url+"/api/scores?level=n_lobby&mode=race",{cache:"no-store",signal:delai(5000)}).then(r=>r.ok,()=>false).then(up=>{enCours=null;up=up&&navigator.onLine!==false;etat(up);return up;}));};
 addEventListener("online",()=>{retard=5000;N.check();});
 addEventListener("offline",()=>etat(false));
 async function api(path,opt){let r;try{r=await fetch(N.url+path,Object.assign({signal:delai(20000)},opt));}catch(e){N.check();throw e;}if(!r.ok){let m="";try{m=(await r.json()).error;}catch(e){}const err=new Error(m||"serveur "+r.status);err.status=r.status;throw err;}return r;}
@@ -43,7 +43,7 @@ N.pseudo=()=>{try{const q=new URLSearchParams(location.search).get("pseudo");if(
 N.arrivee=(level,mode,value,ghost,toast)=>{const time=mode==="race"||mode==="trial";if(!N.enabled||value<(time?10:1))return;
   setTimeout(async()=>{
     if(!await N.check()){let connu=!!N.account();try{connu=connu||!!localStorage.getItem("sb_pseudo");}catch(e){}   /* hors ligne : ni question ni attente */
-      if(connu&&toast)toast("Hors ligne : score non envoye au hall of fame",3500);return;}
+      if(connu&&toast)toast(navigator.onLine===false?"Hors ligne : score non envoye au hall of fame":"Serveur indisponible : score non envoye au hall of fame",3500);return;}
     const a=N.account(),name=a?a.name:N.pseudo();if(!name)return;
     try{const r=await N.submit(level,mode,name,value,ghost);const i=r.top?r.top.findIndex(s=>s.id===r.id):-1;if(i>=0&&toast)toast("Hall of fame : "+(i+1)+(i?"e":"er"),3500);}
     catch(e){console.warn("sbnet",e);if(e.status===403&&a)N.logout();if(toast)toast(e.status===403?"Pseudo reserve : connectez-vous (bouton en haut a gauche)":"Hall of fame injoignable",3500);}},2500);};
