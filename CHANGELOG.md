@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v195 (2026-12-27)
+- Sélection du personnage : deux niveaux. « Personnage » (6 persos, ◀▶ / flèches gauche-droite) puis « Habillage » (Original + ses skins, flèches haut-bas ou boutons ◀▶). `SB.riderGroups` / `SB.RIDERS` rangés par personnage (la touche V en jeu suit le même ordre). Ids sauvegardés inchangés.
+
 ## v194 (2026-12-27)
 
 - **Course en ligne** : au depart d'une course, les autres joueurs connectes sont invites pendant 10 s ; ceux qui rejoignent sont places sur la ligne de depart, decompte commun, surfeurs animes et classement en direct. Sans autre joueur, course contre l'IA comme avant.

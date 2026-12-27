@@ -597,6 +597,9 @@ SB.twoSided=function(THREE,g){
   for(const gr of g.groups){out.addGroup(gr.start,gr.count,gr.materialIndex);out.addGroup(n+gr.start,gr.count,gr.materialIndex);}
   return g._two=out;};
 SB.makeRider=make;SB.propGeo=propGeo;SB.propMat=propMat;SB.RIDERS=["mike","akiko","karl","keith","ulrika","vincent"].concat(Object.keys(SB.skins||{}));SB.RIDERS_CORE=SB.RIDERS.filter(k=>!(SB.skins&&SB.skins[k]&&SB.skins[k].after));   /* ordre d'origine, sans les habillages extras (choix des rivaux) */
-for(const k of SB.RIDERS.slice()){const a=SB.skins&&SB.skins[k]&&SB.skins[k].after;if(a&&SB.RIDERS.includes(a)){SB.RIDERS.splice(SB.RIDERS.indexOf(k),1);SB.RIDERS.splice(SB.RIDERS.indexOf(a)+1,0,k);}}   /* habillage extra range juste apres son personnage */
+/* v195 : habillages ranges par personnage : SB.RIDERS = [mike, ses habillages, akiko, ses habillages...] (les habillages extras d'abord), SB.riderGroups = [{base,list:[base,...habillages]}] */
+{const B=["mike","akiko","karl","keith","ulrika","vincent"],sk=SB.skins||{},ks=Object.keys(sk);SB.riderGroups=B.map(b=>{const mine=ks.filter(k=>sk[k].base===b);return {base:b,list:[b].concat(mine.filter(k=>sk[k].after),mine.filter(k=>!sk[k].after))};});
+  for(const k of ks)if(!SB.riderGroups.some(g=>g.list.includes(k))){const g=SB.riderGroups.find(g=>g.base===sk[k].base)||SB.riderGroups[0];g.list.push(k);}
+  SB.RIDERS=[].concat(...SB.riderGroups.map(g=>g.list));SB.riderBase=k=>(sk[k]&&sk[k].base)||k;}
 SB.registerRiderModels();
 })();

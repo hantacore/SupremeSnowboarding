@@ -37,7 +37,7 @@ SB.i18n.add("en",{
 "recommencer -":"restart -","demo auto -":"auto demo -","camera -":"camera -","niveau suivant -":"next level -","personnage -":"character -","planche -":"board -","ambiance -":"mood -","son -":"sound -",
 "trace de piste,":"track trail,","neige -":"snow -","ligne IA -":"AI line -","barrieres -":"barriers -",
 /* --- accueil --- */
-"Choisissez votre rider":"Choose your rider","Personnage":"Character","Planche":"Board","Pied avant":"Front foot","Regular (gauche)":"Regular (left)","Goofy (droit)":"Goofy (right)","Jouer":"Play",
+"Choisissez votre rider":"Choose your rider","Personnage":"Character","Habillage":"Skin","Original":"Original","Planche":"Board","Pied avant":"Front foot","Regular (gauche)":"Regular (left)","Goofy (droit)":"Goofy (right)","Jouer":"Play",
 "Les choix sont gardés pour la prochaine fois. En jeu : V change de personnage, K de planche, X change de pied.":"Your choices are kept for next time. In game: V changes character, K the board, X switches stance.",
 /* --- niveaux --- */
 "Facile":"Easy","Moyen":"Medium","Difficile":"Hard","Tremplin":"Ramp","Half-pipe":"Half-pipe","Entrainement (sans IA)":"Practice (no AI)","Entrainement (converti)":"Practice (converted)","Lobby":"Lobby",
