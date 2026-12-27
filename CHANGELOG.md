@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v197 (2026-12-27)
+- Queue de cheval uniquement sur les habillages qui en déclarent une (`hair`). Akiko d'origine et ses Bulk classiques n'ont plus de queue. Nouvel habillage « Akiko (queue basse) » (textures d'origine). Ordre : Original, queue basse, queue haute, puis Bulk 1-5.
+
 ## v196 (2026-12-27)
 - Écran d'accueil adapté au téléphone : aperçu réduit (1/3 de la hauteur), titre et lignes compactes, tout tient sans défilement ; le haut de l'aperçu n'est plus coupé (mode portrait et paysage).
 
