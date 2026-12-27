@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v200 (2026-12-27)
+- Ulrika (tresses) : tresses raccourcies de moitié environ.
+
 ## v199 (2026-12-27)
 - Ulrika (carré) : départ des mèches abaissé sous le bord du chapeau (ne dépasse plus au-dessus).
 - Nouvel habillage « Ulrika (tresses) » : deux grosses tresses animées derrière la tête, à l'emplacement des couettes, jusqu'aux omoplates (bandes claires/sombres, attache rouge au bout). sbhair.js gagne les options `n`, `side`, `zin`, `thick`, `band`, `tieEnd` et les habillages peuvent déclarer plusieurs chaînes (`hairs`).
