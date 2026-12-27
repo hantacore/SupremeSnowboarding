@@ -52,6 +52,7 @@ function render(){
 }
 function diagnostic(){const d=panel.querySelector(".diag");d.textContent=(SB.peers?SB.peers.diag():"")+" \u00b7 v"+(SB.version||"?");}
 setInterval(()=>{if(panel&&panel.style.display!=="none")diagnostic();},1000);
+SB.online={count:()=>players.length};
 function account(){
   const box=panel.querySelector(".acc");box.textContent="";
   const a=N.account(),bs="margin:6px 6px 0 0;padding:5px 9px;border-radius:7px;cursor:pointer";

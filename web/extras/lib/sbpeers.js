@@ -68,5 +68,5 @@ function diag(){const T=s=>SB.t?SB.t(s):s;
   if(!ctx||!ctx.lobby)return T("Surfeurs du lobby : vous n'etes pas dans le lobby");
   const etat=salle&&salle.open()?T("salle connectee"):T("salle non connectee");
   return T("Surfeurs du lobby")+" : "+etat+", "+T("messages recus")+" "+recus+", "+T("affiches")+" "+peers.size+(erreur?" - "+erreur:"");}
-SB.peers={diag,tick,get count(){return peers.size;},list:()=>[...peers.values()]};
+SB.peers={etiquette,diag,tick,get count(){return peers.size;},list:()=>[...peers.values()]};
 })();

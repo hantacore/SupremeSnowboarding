@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v194 (2026-12-27)
+
+- **Course en ligne** : au depart d'une course, les autres joueurs connectes sont invites pendant 10 s ; ceux qui rejoignent sont places sur la ligne de depart, decompte commun, surfeurs animes et classement en direct. Sans autre joueur, course contre l'IA comme avant.
+
 ## v193 (2026-12-27)
 
 - **Selection du personnage** : « Akiko (queue haute) » est maintenant rangee juste apres Akiko (champ `after` d'un habillage ; l'ordre d'origine reste utilise pour les rivaux, `SB.RIDERS_CORE`), et la queue de cheval est animee dans l'ecran de selection (`hairStep()` a chaque image).
