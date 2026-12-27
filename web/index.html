@@ -747,7 +747,7 @@ function buildWorld(L){
   const COL=[0xe63946,0x2a9d8f,0xf4a261,0x8e5ee6,0xe9c46a,0x4cc9f0,0xff6fb5,0x9bde59];
   (SB.modes.get(L.id)==='race'?(L.rivals||[]):[]).forEach((r,k)=>{
     const n=r.p.length/2,rc=new Float32Array(n);for(let i=1;i<n;i++)rc[i]=rc[i-1]+Math.hypot(r.p[i*2]-r.p[i*2-2],r.p[i*2+1]-r.p[i*2-1]);
-    const g=new THREE.Group(),RG=SB.makeRider(THREE,SB.RIDERS[(k+1)%SB.RIDERS.length],BOARDS[(k*3+2)%BOARDS.length]);
+    const g=new THREE.Group(),RG=SB.makeRider(THREE,SB.RIDERS_CORE[(k+1)%SB.RIDERS_CORE.length],BOARDS[(k*3+2)%BOARDS.length]);
     if(RG.hasAnim)RG.anim([{c:'canting_down0',t:13*.04,w:.55},{c:'canting_down1',t:13*.04,w:.45}]);else RG.pose({crouch:.5,lean:.45});RG.root.rotation.y=-Math.PI/2;RG.mesh.material.transparent=true;RG.mesh.material.opacity=.55;RG.mesh.material.depthWrite=false;
     if(RG.board){RG.board.material.transparent=true;RG.board.material.opacity=.55;}
     const tag=new THREE.Mesh(new THREE.ConeGeometry(.22,.5,8).rotateX(Math.PI),new THREE.MeshBasicMaterial({color:COL[k%COL.length]}));tag.position.y=2.45;g.add(RG.root,tag);rivalGroup.add(g);

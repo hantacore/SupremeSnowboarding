@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v193 (2026-12-27)
+
+- **Selection du personnage** : « Akiko (queue haute) » est maintenant rangee juste apres Akiko (champ `after` d'un habillage ; l'ordre d'origine reste utilise pour les rivaux, `SB.RIDERS_CORE`), et la queue de cheval est animee dans l'ecran de selection (`hairStep()` a chaque image).
+- Queue de cheval : plus de reinitialisation de la chaine sur une image lente (elle restait rigide, en pointe, sur les machines lentes) ; le pas de temps est simplement borne.
+
 ## v192 (2026-12-27)
 
 - **Nouvel habillage « Akiko (queue haute) »** : meme maillage et memes animations qu'Akiko, bonnet recolore (bandes vert/jaune -> brun-noir / brun chocolat, relief du tricot conserve) et queue de cheval haute attachee a l'arriere du bonnet (rappel plus raide, un peu plus longue, elastique rouge sombre). Reglages par habillage : `SB.skins.<id>.hair` (`y` hauteur d'ancrage, `dir` direction de repos, `stiff`, `len`, `color`, `tie`). Extra : `web/extras/models/skin_akiko_queue.js` + `tools/build_akiko_queue.py`.

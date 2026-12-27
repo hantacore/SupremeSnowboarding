@@ -36,7 +36,7 @@ function load(){if(R){grp.remove(R.root);R.dispose&&R.dispose();R=null;}
   try{R=SB.makeRider(TH,SB.RIDERS[ci],SB.BOARDS[bi]);}catch(e){console.error(e);return;}
   if(R.hasAnim&&R.has&&R.has("stance_simple"))R.anim([{c:"stance_simple",t:0,w:1}]);else if(R.hasAnim&&R.has&&R.has("canting_down0"))R.anim([{c:"canting_down0",t:0.52,w:1}]);
   R.root.rotation.y=-Math.PI/2;grp.add(R.root);mirror();ui();}
-function tick(now){raf=requestAnimationFrame(tick);if(!ov||ov.style.display==="none")return;grp.rotation.y=0.55+0.5*Math.sin((now-t0)/1800);ren.render(scene,cam);}
+function tick(now){raf=requestAnimationFrame(tick);if(!ov||ov.style.display==="none")return;grp.rotation.y=0.55+0.5*Math.sin((now-t0)/1800);if(R&&R.hairStep)R.hairStep();ren.render(scene,cam);}
 function play(){try{localStorage.setItem("sb_char",SB.RIDERS[ci]);localStorage.setItem("sb_board",SB.BOARDS[bi]);localStorage.setItem("sb_stance",stance);}catch(e){}
   close();if(onPlay)onPlay(SB.RIDERS[ci],SB.BOARDS[bi],stance);}
 function close(){if(ov)ov.style.display="none";cancelAnimationFrame(raf);if(R){grp.remove(R.root);R.dispose&&R.dispose();R=null;}}

@@ -466,7 +466,7 @@ function make(THREE,key,boardKey){
   mesh.position.y=topY-0.01;
   pose({});
   if(bk0==="akiko"&&SB.hair&&SB.hair.enabled)try{HAIR=SB.hair.attach(THREE,Object.assign({mesh,out,rest,BI,BW,nv,fwd:-1},skin&&skin.hair));}catch(e){console.warn("queue de cheval",e);}
-  return {setSusp:v=>{susp=v;},root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,puppet:anim?anim.puppet:null,bakePuppet:anim?anim.bakePuppet:null,stand:anim?anim.stand:null,wkCycle:anim?anim.wkCycle:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,skel:anim?anim.skel:null,sample:anim?anim.sample:null,restPose:anim?anim.restPose:null,joints:anim?anim.joints:null,clipInfo:anim?anim.clipInfo:null,getLift:anim?anim.getLift:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
+  return {hairStep:()=>{if(HAIR)HAIR.step();},setSusp:v=>{susp=v;},root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,puppet:anim?anim.puppet:null,bakePuppet:anim?anim.bakePuppet:null,stand:anim?anim.stand:null,wkCycle:anim?anim.wkCycle:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,skel:anim?anim.skel:null,sample:anim?anim.sample:null,restPose:anim?anim.restPose:null,joints:anim?anim.joints:null,clipInfo:anim?anim.clipInfo:null,getLift:anim?anim.getLift:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
 }
 /* Normales lissees : l'eclairage du jeu d'origine est interpole entre sommets (Gouraud) alors que la geometrie non indexee donnait une
    normale par face (aspect facette). On moyenne les normales des faces qui partagent un meme sommet d'origine, sauf si l'angle entre
@@ -596,5 +596,7 @@ SB.twoSided=function(THREE,g){
   out.setAttribute("position",new THREE.BufferAttribute(P,3));out.setAttribute("normal",new THREE.BufferAttribute(N,3));if(U)out.setAttribute("uv",new THREE.BufferAttribute(U,2));if(C)out.setAttribute("color",new THREE.BufferAttribute(C,3));
   for(const gr of g.groups){out.addGroup(gr.start,gr.count,gr.materialIndex);out.addGroup(n+gr.start,gr.count,gr.materialIndex);}
   return g._two=out;};
-SB.makeRider=make;SB.propGeo=propGeo;SB.propMat=propMat;SB.RIDERS=["mike","akiko","karl","keith","ulrika","vincent"].concat(Object.keys(SB.skins||{}));SB.registerRiderModels();
+SB.makeRider=make;SB.propGeo=propGeo;SB.propMat=propMat;SB.RIDERS=["mike","akiko","karl","keith","ulrika","vincent"].concat(Object.keys(SB.skins||{}));SB.RIDERS_CORE=SB.RIDERS.filter(k=>!(SB.skins&&SB.skins[k]&&SB.skins[k].after));   /* ordre d'origine, sans les habillages extras (choix des rivaux) */
+for(const k of SB.RIDERS.slice()){const a=SB.skins&&SB.skins[k]&&SB.skins[k].after;if(a&&SB.RIDERS.includes(a)){SB.RIDERS.splice(SB.RIDERS.indexOf(k),1);SB.RIDERS.splice(SB.RIDERS.indexOf(a)+1,0,k);}}   /* habillage extra range juste apres son personnage */
+SB.registerRiderModels();
 })();

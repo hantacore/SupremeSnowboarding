@@ -49,8 +49,8 @@ function attach(THREE,c){
     let tx=0,ty=0,tz=0,tn=0,tymax=-1e9;for(const v of TV)tymax=Math.max(tymax,out[v*3+1]);
     for(const v of TV)if(out[v*3+1]>tymax-0.55*H){tx+=out[v*3];ty+=out[v*3+1];tz+=out[v*3+2];tn++;}
     const tc=tn?new THREE.Vector3(tx/tn,ty/tn,tz/tn).applyMatrix4(Mw):null;
-    if(!ready||dt>0.25||dt<0||P[0].distanceTo(aW)>hwd*6){for(let i=0;i<N;i++){P[i].copy(aW).addScaledVector(dW,seg*i);P[i].y-=0.0;Q[i].copy(P[i]);}ready=true;dt=0;}
-    acc+=Math.min(dt,0.05);let n=0;const ns=Math.max(1,Math.min(5,Math.floor(acc/SUB))),a0=aPrev.clone();if(!aHas){a0.copy(aW);aHas=true;}
+    if(!ready||P[0].distanceTo(aW)>hwd*8){for(let i=0;i<N;i++){P[i].copy(aW).addScaledVector(dW,seg*i);P[i].y-=0.0;Q[i].copy(P[i]);}ready=true;dt=0;}
+    acc+=Math.max(0,Math.min(dt,0.05));let n=0;const ns=Math.max(1,Math.min(5,Math.floor(acc/SUB))),a0=aPrev.clone();if(!aHas){a0.copy(aW);aHas=true;}
     while(acc>=SUB&&n<5){acc-=SUB;n++;const d2=SUB*SUB;
       aS.copy(a0).lerp(aW,n/ns);P[0].copy(aS);   /* l'ancre avance par petits pas : pas d'etirement a grande vitesse */
       for(let i=1;i<N;i++){const p=P[i],q=Q[i];tmp.copy(p).sub(q).multiplyScalar(Math.exp(-2.2*SUB));   /* inertie amortie */

@@ -21,7 +21,7 @@ p = os.path.join(R, "extras/textures/akiko_q_peau.jpg"); res.save(p, quality=90)
 b = io.BytesIO(); res.save(b, "JPEG", quality=90)
 open(os.path.join(R, "extras/models/skin_akiko_queue.js"), "w").write('''/* Habillage "Akiko (queue haute)" (v192, extra) : meme maillage/animations qu'Akiko, bonnet recolore en brun, queue de cheval haute. Genere par tools/build_akiko_queue.py */
 (function(){const SB=window.SB=window.SB||{levels:{}};SB.skins=SB.skins||{};SB.tex=SB.tex||{};
-SB.skins.akiko_q={base:"akiko",name:"Akiko (queue haute)",hair:{y:0.66,dir:[0,0.55,1],stiff:1.8,len:1.05,color:0x1b130f,tie:0x7a1f1f}};
+SB.skins.akiko_q={base:"akiko",after:"akiko",name:"Akiko (queue haute)",hair:{y:0.66,dir:[0,0.55,1],stiff:1.8,len:1.05,color:0x1b130f,tie:0x7a1f1f}};
 SB.tex.akiko_q_peau="data:image/jpeg;base64,%s";})();
 ''' % base64.b64encode(b.getvalue()).decode())
 res.resize((512, 512)).save("/tmp/ak_q.png")
