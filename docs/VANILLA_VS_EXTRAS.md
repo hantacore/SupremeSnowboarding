@@ -39,3 +39,6 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - v155 : extras/models/billboard_curved.js, billboard_wide.js ; tools/build_billboards2.py (extras ; seul n_lobby gagne 2 objets).
 
 - v156 : tools/rebuild_unmodded.py ; les 9 niveaux de piste vanilla sont regeneres depuis LevelsUnmodded (objets, clotures, cameras, lumieres, rivaux). Correction de physique de la prise de carre (physique.js : carreInstant, angleCarre, carveAngle).
+
+## Rendu (v190)
+- Bump des personnages (`textures/bump/`, `models/bump.js`) et lissage des arbres (`SB.treeAngle`, `SB.treeSub`) : rendu seulement, aucune incidence sur la physique, les collisions ou le comportement des niveaux. `?cbump=0` et `?tsmooth=55&tsub=0` redonnent l'ancien aspect.

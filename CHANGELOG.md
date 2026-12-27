@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v190 (2026-12-27)
+
+- **Bump mapping des personnages** : une carte de relief par texture de personnage (27 fichiers `textures/bump/<perso>_<piece>.jpg`, declares dans `textures/manifest.json`, groupe `bump`), generees a partir du detail des textures ; relief de tissu sur vestes/pantalons/bottes, tres discret sur la peau. Les fichiers sont remplacables a la main (bouton TEX ou serveur) ; les habillages utilisent la carte du personnage de base. Version embarquee dans `models/bump.js` pour le double-clic. Reglage `?cbump=0.03` (0 = desactive). Outil : `tools/build_bump.py`.
+- **Sapins et arbres moins facettes** : normales lissees sans limite d'angle (`?tsmooth=180`, 55 = ancien rendu) et subdivision PN 1->4 (deux fois pour les modeles de moins de 160 faces ; `?tsub=0|1|2`), silhouettes arrondies ; desactive sur mobile et par `?notess=1`.
+
 ## v189 (2026-12-26)
 
 - **Diagnostic du lobby** dans le panneau 👥 : etat de la salle, messages recus, surfeurs affiches, version.

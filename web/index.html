@@ -103,6 +103,7 @@ body.touch #mini{top:8px}
 <script src="models/chars.js"></script>
 <script src="models/walkcycle.js"></script>
 <script src="models/textures.js"></script>
+<script src="models/bump.js"></script>
 <script src="models/skins.js"></script>
 <script src="models/particle.js"></script>
 <script src="models/fire.js"></script>
@@ -121,7 +122,7 @@ body.touch #mini{top:8px}
 <script>/* textures externes : si le jeu est servi en http(s) et que textures/manifest.json existe (export_textures.py), les fichiers de textures/ remplacent les versions embarquees (remplacables a la main) */
 (function(){if(!/^https?:/.test(location.protocol))return;try{const x=new XMLHttpRequest();x.open("GET","textures/manifest.json?"+Date.now(),false);x.send();if(x.status!==200)return;
   const M=JSON.parse(x.responseText),r="?r="+Date.now(),SB=window.SB;SB.tex=SB.tex||{};SB.ptex=SB.ptex||{};
-  for(const k in M.tex)SB.tex[k]="textures/"+M.tex[k].f+r;for(const k in M.ptex)SB.ptex[k]="textures/"+M.ptex[k].f+r;
+  SB.bump=SB.bump||{};for(const k in (M.bump||{}))SB.bump[k]="textures/"+M.bump[k].f+r;for(const k in M.tex)SB.tex[k]="textures/"+M.tex[k].f+r;for(const k in M.ptex)SB.ptex[k]="textures/"+M.ptex[k].f+r;
   for(const k in M.boards)if(SB.boards&&SB.boards[k])SB.boards[k].tex="textures/"+M.boards[k].f+r;SB.skyExt={};for(const w in (M.sky||{}))SB.skyExt[w]=["pz","px","nx","nz","py","ny"].map(n=>M.sky[w][n].f?M.sky[w][n].f+r:null);SB.extTex=true;}catch(e){}})();
 (function(){if(!/^https?:/.test(location.protocol))return;try{const y=new XMLHttpRequest();y.open("GET","extras/textures/manifest.json?"+Date.now(),false);y.send();if(y.status===200){window.SB.ptex=window.SB.ptex||{};const E=JSON.parse(y.responseText),r="?r="+Date.now();for(const k in E.ptex)window.SB.ptex[k]="extras/textures/"+E.ptex[k].f+r;}}catch(e){}   /* textures des modeles ajoutes (extras/models : cabine, helicoptere, panneaux, plan des pistes) */})();</script>
 <script src="models/override.js"></script>
@@ -149,7 +150,7 @@ body.touch #mini{top:8px}
 <script src="extras/lib/sbedit.js"></script>
 <script src="extras/lib/sbhome.js"></script>
 <script src="extras/lib/sbtexlocal.js"></script>
-<script>(window.SB=window.SB||{levels:{}}).flatProps=/[?&]flat=1/.test(location.search);SB.propAngle=+((location.search.match(/[?&]smooth=(\d+)/)||[])[1]||55);SB.propColorSmooth=/[?&]csmooth=1/.test(location.search);SB.riderAngle=+((location.search.match(/[?&]rsmooth=(\d+)/)||[])[1]||60);</script>
+<script>(window.SB=window.SB||{levels:{}}).flatProps=/[?&]flat=1/.test(location.search);SB.propAngle=+((location.search.match(/[?&]smooth=(\d+)/)||[])[1]||55);SB.propColorSmooth=/[?&]csmooth=1/.test(location.search);SB.treeAngle=+((location.search.match(/[?&]tsmooth=(\d+)/)||[])[1]||180);SB.treeSub=(location.search.match(/[?&]tsub=(\d)/)||[])[1];SB.bumpScale=(()=>{const m=location.search.match(/[?&]cbump=([0-9.]+)/);return m?+m[1]:0.03;})();SB.riderAngle=+((location.search.match(/[?&]rsmooth=(\d+)/)||[])[1]||60);</script>
 <script src="rider.js"></script>
 <script>
 (function(){
@@ -615,7 +616,7 @@ function buildWorld(L){
     const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));
     for(const k of Object.keys(g0.attributes))if(k!=="position"&&k!=="normal")g.setAttribute(k,g0.attributes[k]);
     for(const gr of g0.groups)g.addGroup(gr.start,gr.count,gr.materialIndex);
-    g.computeVertexNormals();if(!SB.flatProps)SB.smoothGeo(g,SB.propAngle);const me=new THREE.Mesh(g,C.mat);me.frustumCulled=false;world.add(me);o._dm=me;}
+    g.computeVertexNormals();if(!SB.flatProps)SB.smoothGeo(g,TREEK2.test(C.cls)?SB.treeAngle:SB.propAngle);const me=new THREE.Mesh(g,C.mat);me.frustumCulled=false;world.add(me);o._dm=me;}
   function instSet(C,o,i,noCol){
     if(RAMPS.size)RAMPS.delete(o);
     const cls=C.cls,m=C.m,x=o[1],z=o[3],s=o[4]||1,r=o[5],Q=o[7],y=instY(o,cls,m,x,z,s,r,Q);
@@ -627,10 +628,14 @@ function buildWorld(L){
     else if(BRIDGE.test(cls))sliceColliders(C.geo,x,y,z,s,qq,cls,0.8,0.55,true);
     else if(!/^(Bush|Ramp_)/.test(cls))for(const c of m.cc){tv.set(c[0],1,c[1]).multiplyScalar(s).applyQuaternion(qq);addCircle(x+tv.x,z+tv.z,c[2]*s*(/^Tree/.test(cls)?0.85:1),cls);}
     curOwn=null;}
+  /* v189 : sapins et arbres tres peu detailles (100-250 faces) : normales lissees jusqu a 180 deg (lissage complet) (?tsmooth=) et subdivision PN 1 -> 4 (deux fois pour les plus pauvres, ?tsub=0|1|2) : silhouettes arrondies, plus de facettage ; ignore sur mobile */
+  const TREEK2=/^Tree(_Fir_[12]|_Fir_New|_Alpine|_Snow|_Old)?$/;
+  const TREESUB=(cls,m)=>TREEK2.test(cls)&&!QP.has("notess")&&!SB.flatProps&&!MOBQ&&m&&m.n>=30&&SB.treeSub!=="0"&&m.n<=900;
+  const treeTess=(geo,m)=>{let g=SB.tessGeo(THREE,geo);if(SB.treeSub==="2"||(SB.treeSub!=="1"&&m.n<=160))g=SB.tessGeo(THREE,g);return g;};
   const TESSOK=(cls,m)=>!QP.has("notess")&&!SB.flatProps&&!MOBQ&&m&&m.n<=700&&!/^(Banner|Fence|Sign|Light|Camera|Tree|Bush|Slab|Lift|Zeppelin|Airplane|Helicopter|Rider|Varoitus|Valo)/.test(cls);   /* v144 : subdivision PN du decor (rendu seulement) */
   function makeClass(cls,cap){
-    const m=MODELS[cls],geo=cls.startsWith("Banner_")?SB.twoSided(THREE,SB.propGeo(THREE,m)):SB.propGeo(THREE,m);
-    const mat=SB.propMat(THREE,m),rgeo=TESSOK(cls,m)?SB.tessGeo(THREE,geo):geo;
+    const m=MODELS[cls];if(TREEK2.test(cls))m._ang=SB.treeAngle;const geo=cls.startsWith("Banner_")?SB.twoSided(THREE,SB.propGeo(THREE,m)):SB.propGeo(THREE,m);
+    const mat=SB.propMat(THREE,m),rgeo=TESSOK(cls,m)?SB.tessGeo(THREE,geo):TREESUB(cls,m)?treeTess(geo,m):geo;
     const im=new THREE.InstancedMesh(rgeo,mat,cap);im.count=0;im.frustumCulled=false;world.add(im);
     const C={cls,m,geo,rgeo,mat,im,items:[],cap};im.userData.C=C;OBJC.set(cls,C);return C;}
   function growClass(C){const cap=C.cap*2,im=new THREE.InstancedMesh(C.rgeo||C.geo,C.mat,cap);im.frustumCulled=false;im.instanceMatrix.array.set(C.im.instanceMatrix.array);im.count=C.items.length;im.instanceMatrix.needsUpdate=true;

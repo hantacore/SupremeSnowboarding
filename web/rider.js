@@ -33,7 +33,8 @@ function make(THREE,key,boardKey){
   if(hasTex){g.setAttribute("uv",new THREE.BufferAttribute(UV,2));
     const ld=(role)=>{const u=TX[key+"_"+role]||TX[bk0+"_"+role];if(!u)return null;SB._tc=SB._tc||{};if(SB._tc[u])return SB._tc[u];const t=new THREE.TextureLoader().load(u);t.anisotropy=4;return SB._tc[u]=t;};
     const ids=[...new Set(groups.map(x=>x.m))];
-    for(const gr of groups){const role=C.roles[gr.m],map=ld(role);mats.push(map?new THREE.MeshPhongMaterial({map,shininess:6,specular:0x111111,flatShading:false}):new THREE.MeshPhongMaterial({vertexColors:true,shininess:5,specular:0x111111}));g.addGroup(gr.s*3,gr.n*3,mats.length-1);}}
+    const ldb=(role)=>{const BM=SB.bump,u=BM&&(BM[key+"_"+role]||BM[bk0+"_"+role]);if(!u||!(SB.bumpScale>0))return null;SB._bc=SB._bc||{};if(SB._bc[u])return SB._bc[u];const t=new THREE.TextureLoader().load(u);t.anisotropy=4;return SB._bc[u]=t;};
+    for(const gr of groups){const role=C.roles[gr.m],map=ld(role),bm=map?ldb(role):null;mats.push(map?new THREE.MeshPhongMaterial({map,shininess:6,specular:0x111111,flatShading:false,bumpMap:bm,bumpScale:bm?SB.bumpScale*(role==="peau"?0.35:1):0}):new THREE.MeshPhongMaterial({vertexColors:true,shininess:5,specular:0x111111}));g.addGroup(gr.s*3,gr.n*3,mats.length-1);}}
   const mesh=new THREE.Mesh(g,hasTex?mats:new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:5,specular:0x111111}));mesh.frustumCulled=false;
   const root=new THREE.Group(),inner=new THREE.Group();root.add(inner);root.scale.z=-1;inner.add(mesh);
   // planche
@@ -468,14 +469,14 @@ function make(THREE,key,boardKey){
 /* Normales lissees : l'eclairage du jeu d'origine est interpole entre sommets (Gouraud) alors que la geometrie non indexee donnait une
    normale par face (aspect facette). On moyenne les normales des faces qui partagent un meme sommet d'origine, sauf si l'angle entre
    les deux faces depasse ~55 deg (aretes vives : toits, caisses, rochers anguleux). ?flat=1 dans l'adresse : ancien aspect facette. */
-function smoothNormals(g,idx,n,nvert){
+function smoothNormals(g,idx,n,nvert,ang){
   const CA=g.attributes.color?g.attributes.color.array:null,C0=CA&&SB.propColorSmooth?CA.slice():null;
   const P=g.attributes.position.array,N=g.attributes.normal.array,fn=new Float32Array(n*3),lists=new Array(nvert);
   for(let f=0;f<n;f++){const a=f*9,ux=P[a+3]-P[a],uy=P[a+4]-P[a+1],uz=P[a+5]-P[a+2],vx=P[a+6]-P[a],vy=P[a+7]-P[a+1],vz=P[a+8]-P[a+2];
     // normale non normalisee = pondération par l'aire
     fn[f*3]=uy*vz-uz*vy;fn[f*3+1]=uz*vx-ux*vz;fn[f*3+2]=ux*vy-uy*vx;
     for(let k=0;k<3;k++){const v=idx[f*3+k];(lists[v]||(lists[v]=[])).push(f);}}
-  const cosT=Math.cos((SB.propAngle||55)*Math.PI/180);
+  const cosT=Math.cos((ang||SB.propAngle||55)*Math.PI/180);
   for(let f=0;f<n;f++){let lx=fn[f*3],ly=fn[f*3+1],lz=fn[f*3+2];const ll=Math.hypot(lx,ly,lz)||1;lx/=ll;ly/=ll;lz/=ll;
     for(let k=0;k<3;k++){let sx=0,sy=0,sz=0;for(const h of lists[idx[f*3+k]]){const hx=fn[h*3],hy=fn[h*3+1],hz=fn[h*3+2],hl=Math.hypot(hx,hy,hz)||1;
         if((hx*lx+hy*ly+hz*lz)/hl>=cosT){sx+=hx;sy+=hy;sz+=hz;}}
@@ -528,7 +529,7 @@ function propGeo(THREE,m){
   const p=dec(m.p,Int16Array),i=dec(m.i,Uint16Array),c=dec(m.c,Uint8Array),n=m.n,P=new Float32Array(n*9),C=new Float32Array(n*9);
   for(let f=0;f<n;f++){for(let k=0;k<3;k++){const v=i[f*3+k]*3;for(let a=0;a<3;a++){P[f*9+k*3+a]=p[v+a]/100;C[f*9+k*3+a]=c[f*3+a]/255;}}}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(P,3));g.setAttribute("color",new THREE.BufferAttribute(C,3));g.computeVertexNormals();
-  if(!SB.flatProps)smoothNormals(g,i,n,p.length/3);
+  if(!SB.flatProps)smoothNormals(g,i,n,p.length/3,m._ang);
   if(m.uv&&SB.ptex){ // textures d'origine : UV par coin de face, un groupe par materiau
     const u=dec(m.uv,Int16Array),U=new Float32Array(n*6);for(let k=0;k<n*6;k++)U[k]=u[k]/(m.us||2048);
     g.setAttribute("uv",new THREE.BufferAttribute(U,2));for(const [mi,st,cnt] of m.g)g.addGroup(st*3,cnt*3,mi);}
