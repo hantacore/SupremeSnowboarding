@@ -465,7 +465,7 @@ function make(THREE,key,boardKey){
   }
   mesh.position.y=topY-0.01;
   pose({});
-  if(bk0==="akiko"&&SB.hair&&SB.hair.enabled)try{HAIR=SB.hair.attach(THREE,{mesh,out,rest,BI,BW,nv,fwd:-1});}catch(e){console.warn("queue de cheval",e);}
+  if(bk0==="akiko"&&SB.hair&&SB.hair.enabled)try{HAIR=SB.hair.attach(THREE,Object.assign({mesh,out,rest,BI,BW,nv,fwd:-1},skin&&skin.hair));}catch(e){console.warn("queue de cheval",e);}
   return {setSusp:v=>{susp=v;},root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,puppet:anim?anim.puppet:null,bakePuppet:anim?anim.bakePuppet:null,stand:anim?anim.stand:null,wkCycle:anim?anim.wkCycle:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,skel:anim?anim.skel:null,sample:anim?anim.sample:null,restPose:anim?anim.restPose:null,joints:anim?anim.joints:null,clipInfo:anim?anim.clipInfo:null,getLift:anim?anim.getLift:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
 }
 /* Normales lissees : l'eclairage du jeu d'origine est interpole entre sommets (Gouraud) alors que la geometrie non indexee donnait une

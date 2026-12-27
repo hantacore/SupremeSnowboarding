@@ -13,7 +13,7 @@ function attach(THREE,c){
   let y0=1e9,y1=-1e9,cx=0,cy=0,cz=0;for(const v of HV){const y=rest[v*3+1];y0=Math.min(y0,y);y1=Math.max(y1,y);cx+=rest[v*3];cy+=y;cz+=rest[v*3+2];}
   cx/=HV.length;cy/=HV.length;cz/=HV.length;const H=y1-y0;
   /* ancre : surface arriere du crane (cote opposé au visage), a ~30 % de la hauteur de la tete */
-  const ay=y0+0.30*H;let zb=fwd>0?1e9:-1e9;for(const v of HV)if(Math.abs(rest[v*3+1]-ay)<0.08*H)zb=fwd>0?Math.min(zb,rest[v*3+2]):Math.max(zb,rest[v*3+2]);
+  const ay=y0+(c.y!=null?c.y:0.30)*H;let zb=fwd>0?1e9:-1e9;for(const v of HV)if(Math.abs(rest[v*3+1]-ay)<0.08*H)zb=fwd>0?Math.min(zb,rest[v*3+2]):Math.max(zb,rest[v*3+2]);
   const anchR=[cx,ay,zb+fwd*0.03*H];
   /* repere de la tete : 3 sommets (haut, gauche, droite) suivis dans la pose courante */
   let ia=HV[0],ib=HV[0],ic=HV[0];for(const v of HV){if(rest[v*3+1]>rest[ia*3+1])ia=v;if(rest[v*3]<rest[ib*3])ib=v;if(rest[v*3]>rest[ic*3])ic=v;}
@@ -21,7 +21,7 @@ function attach(THREE,c){
     const ex=cc.clone().sub(b).normalize(),m=b.clone().add(cc).multiplyScalar(0.5),ey=a.clone().sub(m);ey.sub(ex.clone().multiplyScalar(ey.dot(ex))).normalize();const ez=new THREE.Vector3().crossVectors(ex,ey);
     o.o=m;o.m=new THREE.Matrix4().makeBasis(ex,ey,ez);return o;};
   const F0=frame(rest,{}),inv0=F0.m.clone().invert(),aLoc=new THREE.Vector3(...anchR).sub(F0.o).applyMatrix4(inv0.clone().setPosition(0,0,0));   /* ancre dans le repere de la tete */
-  const dirLoc=new THREE.Vector3(0,-0.45,-fwd).normalize();   /* direction de repos : vers l'arriere et un peu vers le bas, dans le repere de la tete */
+  const dd=c.dir||[0,-0.45,1],dirLoc=new THREE.Vector3(dd[0],dd[1],dd[2]*-fwd).normalize(),STF=c.stiff||1,LEN=c.len||1;   /* direction de repos : vers l'arriere et un peu vers le bas, dans le repere de la tete */
   const col=new THREE.Color(c.color!=null?c.color:0x1e1713),tie=new THREE.Color(c.tie!=null?c.tie:0x56701f);
   /* particules */
   const P=[],Q=[];for(let i=0;i<N;i++){P.push(new THREE.Vector3());Q.push(new THREE.Vector3());}
@@ -41,7 +41,7 @@ function attach(THREE,c){
     const aCur=new THREE.Vector3().copy(aLoc).applyMatrix4(F.clone().setPosition(0,0,0)).add(fr.o);          /* ancre (espace du maillage) */
     const dirCur=dirLoc.clone().applyMatrix4(F.clone().setPosition(0,0,0)).normalize();
     mesh.updateWorldMatrix(true,false);Mw.copy(mesh.matrixWorld);Mi.copy(Mw).invert();
-    const s=Mw.getMaxScaleOnAxis(),hwd=H*s,gs=hwd/0.23,seg=hwd*0.19,g=9.81*gs;
+    const s=Mw.getMaxScaleOnAxis(),hwd=H*s,gs=hwd/0.23,seg=hwd*0.19*LEN,g=9.81*gs;
     const aW=aCur.clone().applyMatrix4(Mw),dW=dirCur.clone().transformDirection(Mw);
     /* spheres de collision (monde) : tete et haut du dos */
     let hx=0,hy=0,hz=0;for(const v of HV){hx+=out[v*3];hy+=out[v*3+1];hz+=out[v*3+2];}hx/=HV.length;hy/=HV.length;hz/=HV.length;
@@ -56,7 +56,7 @@ function attach(THREE,c){
       for(let i=1;i<N;i++){const p=P[i],q=Q[i];tmp.copy(p).sub(q).multiplyScalar(Math.exp(-2.2*SUB));   /* inertie amortie */
         ew.copy(tmp).multiplyScalar(-0.9*SUB*(1+0.0));                    /* trainee de l'air (relative a l'air immobile) */
         q.copy(p);p.add(tmp).add(ew);p.y-=g*d2;
-        const k=i<=1?0.55:i===2?0.25:i===3?0.1:0.02;                      /* rappel doux vers la position de repos (racine plus raide) */
+        const k=Math.min(1,(i<=1?0.55:i===2?0.25:i===3?0.1:0.02)*STF);                      /* rappel doux vers la position de repos (racine plus raide) */
         tmp2.copy(aS).addScaledVector(dW,seg*i);p.lerp(tmp2,k*SUB*5);}
       for(let it=0;it<6;it++){
         for(let i=1;i<N;i++){const a=P[i-1],b=P[i];tmp.copy(b).sub(a);const L=tmp.length()||1e-6,df=(L-seg)/L;if(i===1)b.addScaledVector(tmp,-df);else{a.addScaledVector(tmp,df*0.5);b.addScaledVector(tmp,-df*0.5);}}
