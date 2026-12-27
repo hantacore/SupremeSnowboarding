@@ -42,3 +42,4 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 
 ## Rendu (v190)
 - Bump des personnages (`textures/bump/`, `models/bump.js`) et lissage des arbres (`SB.treeAngle`, `SB.treeSub`) : rendu seulement, aucune incidence sur la physique, les collisions ou le comportement des niveaux. `?cbump=0` et `?tsmooth=55&tsub=0` redonnent l'ancien aspect.
+- Queue de cheval d'Akiko (v191) : `web/extras/lib/sbhair.js`, objet separe accroche a la tete, aucune modification du maillage ni des animations ; `?queue=0` redonne le rendu d'origine.

@@ -59,7 +59,7 @@ function make(THREE,key,boardKey){
     v3.set(P[0],P[1],P[2]);const t=v3.clone().applyMatrix4(out);out.setPosition(P[0]-t.x,P[1]-t.y,P[2]-t.z);return out;};
   const hipP=[(J[6][0]+J[9][0])/2,(J[6][1]+J[9][1])/2,(J[6][2]+J[9][2])/2];
   const Lt=Math.hypot(J[7][1]-J[6][1],J[7][2]-J[6][2]),Lc=Math.hypot(J[8][1]-J[7][1],J[8][2]-J[7][2]);
-  const out=new Float32Array(nv*3);
+  const out=new Float32Array(nv*3);let HAIR=null;   /* queue de cheval (extras/lib/sbhair.js) */
   const P0={crouch:0,lean:0,twist:0,armL:1.15,armR:1.15,armFwd:0.5,bend:0.9,headYaw:0,roll:0};
   const S=[];for(let i=0;i<12;i++)S.push(new THREE.Matrix4());
   const hip=new THREE.Matrix4(),tor=new THREE.Matrix4();
@@ -104,6 +104,7 @@ function make(THREE,key,boardKey){
           const l2=Math.hypot(sx,sy,sz)||1;N[f*9+k2*3]=sx/l2;N[f*9+k2*3+1]=sy/l2;N[f*9+k2*3+2]=sz/l2;}}
     }
     g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;
+    if(HAIR)HAIR.step();
   }
   // ---------- squelette complet (animations originales .skl) ----------
   const setN=(bk0==="akiko"||bk0==="ulrika")?"1":"2",A=SB.anims&&SB.anims[setN],SK=C.skin;
@@ -464,6 +465,7 @@ function make(THREE,key,boardKey){
   }
   mesh.position.y=topY-0.01;
   pose({});
+  if(bk0==="akiko"&&SB.hair&&SB.hair.enabled)try{HAIR=SB.hair.attach(THREE,{mesh,out,rest,BI,BW,nv,fwd:-1});}catch(e){console.warn("queue de cheval",e);}
   return {setSusp:v=>{susp=v;},root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,puppet:anim?anim.puppet:null,bakePuppet:anim?anim.bakePuppet:null,stand:anim?anim.stand:null,wkCycle:anim?anim.wkCycle:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,skel:anim?anim.skel:null,sample:anim?anim.sample:null,restPose:anim?anim.restPose:null,joints:anim?anim.joints:null,clipInfo:anim?anim.clipInfo:null,getLift:anim?anim.getLift:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
 }
 /* Normales lissees : l'eclairage du jeu d'origine est interpole entre sommets (Gouraud) alors que la geometrie non indexee donnait une

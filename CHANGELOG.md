@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v191 (2026-12-27)
+
+- **Queue de cheval animee pour Akiko** (et ses habillages) : chaine de 8 particules accrochee a l'arriere de la tete, sous le bonnet, avec gravite, inertie des mouvements, trainee de l'air (la queue part vers l'arriere a pleine vitesse, flotte dans les figures) et collision avec la tete et le haut du dos ; rendue en tube avec un petit elastique vert. Module `web/extras/lib/sbhair.js` (extra : maillage et animations d'origine inchanges) ; `?queue=0` la desactive. Valable aussi pour les rivaux Akiko.
+
 ## v190 (2026-12-27)
 
 - **Bump mapping des personnages** : une carte de relief par texture de personnage (27 fichiers `textures/bump/<perso>_<piece>.jpg`, declares dans `textures/manifest.json`, groupe `bump`), generees a partir du detail des textures ; relief de tissu sur vestes/pantalons/bottes, tres discret sur la peau. Les fichiers sont remplacables a la main (bouton TEX ou serveur) ; les habillages utilisent la carte du personnage de base. Version embarquee dans `models/bump.js` pour le double-clic. Reglage `?cbump=0.03` (0 = desactive). Outil : `tools/build_bump.py`.
