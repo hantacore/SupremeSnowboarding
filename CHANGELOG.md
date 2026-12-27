@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v196 (2026-12-27)
+- Écran d'accueil adapté au téléphone : aperçu réduit (1/3 de la hauteur), titre et lignes compactes, tout tient sans défilement ; le haut de l'aperçu n'est plus coupé (mode portrait et paysage).
+
 ## v195 (2026-12-27)
 - Sélection du personnage : deux niveaux. « Personnage » (6 persos, ◀▶ / flèches gauche-droite) puis « Habillage » (Original + ses skins, flèches haut-bas ou boutons ◀▶). `SB.riderGroups` / `SB.RIDERS` rangés par personnage (la touche V en jeu suit le même ordre). Ids sauvegardés inchangés.
 

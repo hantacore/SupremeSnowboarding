@@ -1,8 +1,8 @@
 /* sbhome.js : ecran d'accueil (v144) : personnage, planche et pied avant par defaut (regular / goofy), avec apercu 3D. Valeurs gardees dans localStorage (sb_char, sb_board, sb_stance). */
 (function(){
 const SB=window.SB,TH=window.THREE;let ov=null,ren=null,scene=null,cam=null,grp=null,R=null,ci=0,bi=0,stance="regular",raf=0,onPlay=null,t0=0;
-const CSS=`#home{position:fixed;inset:0;z-index:30;display:none;background:radial-gradient(ellipse at 50% 20%,#27456e 0%,#0c1624 70%);color:#fff;font:15px system-ui,sans-serif;align-items:center;justify-content:center;overflow:auto}
-#home .hb{display:flex;gap:40px;align-items:center;flex-wrap:wrap;justify-content:center;padding:20px;max-width:980px}
+const CSS=`#home{position:fixed;inset:0;z-index:30;display:none;background:radial-gradient(ellipse at 50% 20%,#27456e 0%,#0c1624 70%);color:#fff;font:15px system-ui,sans-serif;align-items:flex-start;justify-content:center;overflow:auto}
+#home .hb{display:flex;gap:40px;align-items:center;flex-wrap:wrap;justify-content:center;padding:20px;max-width:980px;margin:auto}
 #home h1{margin:0 0 4px;font-size:34px;letter-spacing:.04em}#home .sub{opacity:.7;margin-bottom:18px}
 #home canvas{height:min(420px,52vh);width:auto;aspect-ratio:680/840;max-width:80vw;border-radius:14px;background:rgba(255,255,255,.05)}
 #home .row{display:flex;align-items:center;gap:10px;margin:10px 0}#home .row>b{width:96px;opacity:.75;font-weight:500}
@@ -10,7 +10,9 @@ const CSS=`#home{position:fixed;inset:0;z-index:30;display:none;background:radia
 #home button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:15px}
 #home button:hover{background:rgba(255,255,255,.22)}#home button.on{background:#2f7be5;border-color:#2f7be5}
 #home .go{margin-top:18px;width:100%;padding:14px;font-size:19px;background:#2fae5f;border-color:#2fae5f}#home .go:hover{background:#38c46d}
-#home .hint{font-size:12px;opacity:.6;margin-top:10px}`;
+#home .hint{font-size:12px;opacity:.6;margin-top:10px}
+@media (max-width:760px){#home .hb{gap:6px;padding:8px 10px}#home canvas{height:33vh;max-width:70vw}#home .hb>div{min-width:0!important;width:100%}#home h1{font-size:22px;margin:0}#home .sub{margin-bottom:4px}#home .row{margin:5px 0;gap:6px}#home .row>b{width:78px;font-size:13px}#home .nm{min-width:0;font-size:15px}#home button{padding:6px 10px;font-size:14px}#home .go{margin-top:8px;padding:10px}#home .hint{display:none}}
+@media (max-height:520px) and (orientation:landscape){#home canvas{height:78vh}#home .hb{flex-wrap:nowrap;gap:16px}}`;
 function build(){
   const st=document.createElement("style");st.textContent=CSS;document.head.appendChild(st);
   ov=document.createElement("div");ov.id="home";
