@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v203 (2026-12-27)
+- Sketchy : correction du calcul d'alignement. Le cosinus planche/vitesse était fait avec la vitesse 3D complète : en réception d'une chute raide (forte vitesse verticale), une planche parfaitement alignée sur sa glisse paraissait désalignée → « Sketchy » à tort, et l'inverse à plat. Planche et vitesse sont maintenant projetées dans le plan de la pente avant de comparer ; seuil 45° (v202) inchangé.
+
 ## v202 (2026-12-27)
 - « Sketchy » : seuil porté de 20° à 45° d'écart entre l'axe longitudinal de la planche et la direction de glisse à la réception, dans les deux sens (avant ou fakie : on compare |cos|). Test du juge adapté.
 

@@ -1069,7 +1069,7 @@ function stepIn(dt){
   if(RG?CONT:S.p.y<=g2){
     normal(S.p.x,S.p.z,n);const vn=S.v.dot(n),wasAir=RG?(!S.grounded&&!!S.airSt):!S.grounded;
     if(wasAir){
-      const jlc=jdgLandCos(),hs=Math.hypot(S.v.x,S.v.z);
+      const jlc=jdgLandCos(n),hs=Math.hypot(S.v.x,S.v.z);
       if(hs>PX.vitesseMini){const vy=Math.atan2(S.v.x,S.v.z),e=Math.abs(Math.atan2(Math.sin(S.yaw-vy),Math.cos(S.yaw-vy)));if(e>PX.atterrissageAngle&&Math.abs(e-Math.PI)>0.75){
         if(inPipe()){S.yaw=vy+(e>Math.PI/2?Math.PI:0);}   // dans le half-pipe la vitesse est souvent de travers (montee/descente du mur) : on realigne la planche au lieu de punir
         else{S.p.y=g2;crash("Mauvais atterrissage !");return;}}}
@@ -1291,9 +1291,11 @@ function jdgTick(){const J=SB.judge;if(!J||!J.cur)return;let dsp=0;
     jPrev.copy(S.Qa);}
   else{dsp=S.spin-jSpin0;jSpin0=S.spin;}
   J.tick({height:S.p.y-height(S.p.x,S.p.z),headDown:S.rb?S.tiltUp.y<0:Math.cos(S.flip)<0,dspin:dsp,grab:S.trk?(TNAME[S.trk]||"Grab"):""});}
-function jdgLandCos(){   /* cosinus entre l'axe avant de la planche et la direction de la vitesse (signe : sens de reception) */
+const _jv=new THREE.Vector3();
+function jdgLandCos(nn){   /* cosinus entre l'axe avant de la planche et la direction de glisse (signe : sens de reception) ; v202 : tous deux projetes dans le plan de la pente, sinon une reception parfaitement alignee mais en chute raide (vitesse verticale forte) etait jugee desalignee => « Sketchy » a tort */
   if(S.rb)_jf.set(0,0,1).applyQuaternion(S.Qa);else _jf.set(Math.sin(S.yaw),0,Math.cos(S.yaw));
-  const l=S.v.length();return l<0.3?1:_jf.dot(S.v)/l;}
+  _jv.copy(S.v);if(nn){_jf.addScaledVector(nn,-_jf.dot(nn));_jv.addScaledVector(nn,-_jv.dot(nn));}
+  const l=_jv.length(),fl=_jf.length();return (l<0.3||fl<1e-3)?1:_jf.dot(_jv)/(l*fl);}
 function jdgLand(lc){const J=SB.judge;if(!J)return null;const hs=Math.hypot(S.v.x,S.v.z),swNow=!!S.sw!==(lc<0&&hs>1.5);
   const r=J.land({landing:lc,sw:swNow});if(!r)return null;r.pts=Math.round(r.total*J.ptsScale);return r;}
 /* ===== modes de jeu (lib/modes.js) : fin d'epreuve et panneau de resultats ===== */
