@@ -44,3 +44,4 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - Bump des personnages (`textures/bump/`, `models/bump.js`) et lissage des arbres (`SB.treeAngle`, `SB.treeSub`) : rendu seulement, aucune incidence sur la physique, les collisions ou le comportement des niveaux. `?cbump=0` et `?tsmooth=55&tsub=0` redonnent l'ancien aspect.
 - Queue de cheval d'Akiko (v191) : `web/extras/lib/sbhair.js`, objet separe accroche a la tete, aucune modification du maillage ni des animations ; `?queue=0` redonne le rendu d'origine.
 - Habillage « Akiko (queue haute) » (v192) : `web/extras/models/skin_akiko_queue.js` (texture de tete recoloree embarquee) ; aucun habillage d'origine modifie.
+- Habillage « Ulrika (carré) » (v198) : `web/extras/models/skin_ulrika_carre.js`, `web/extras/lib/sbbob.js` (coupe au carré animée ; ajout dans rider.js limité aux skins déclarant `bob`).
