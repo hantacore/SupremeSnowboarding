@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v201 (2026-12-27)
+- Planches moins facettées : normales lissées par angle (75°, `?bang=`) + une subdivision PN-triangles (tranche et bouts arrondis), ombrage lisse. Rendu seulement, pas de collision touchée. `?bsmooth=0` rend la planche d'origine.
+
 ## v200 (2026-12-27)
 - Ulrika (tresses) : tresses raccourcies de moitié environ.
 

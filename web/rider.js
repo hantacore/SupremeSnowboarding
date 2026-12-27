@@ -44,11 +44,12 @@ function make(THREE,key,boardKey){
     for(let f=0;f<n/3;f++){const a=[0,1,2].map(k=>bi[f*3+k]);for(let k=0;k<3;k++)for(let c=0;c<3;c++)P[f*9+k*3+c]=bp[a[k]*3+c]/100*BS[c]+(c===0?BO[0]:c===2?BO[2]:0);   /* board_scale puis board_offset (x, z ; la hauteur suit les pieds) */
       const u=[P[f*9+3]-P[f*9],P[f*9+4]-P[f*9+1],P[f*9+5]-P[f*9+2]],v=[P[f*9+6]-P[f*9],P[f*9+7]-P[f*9+1],P[f*9+8]-P[f*9+2]],ny=u[2]*v[0]-u[0]*v[2];
       const cc=ny>0?top:bot;for(let k=0;k<3;k++){Cc[f*9+k*3]=cc.r;Cc[f*9+k*3+1]=cc.g;Cc[f*9+k*3+2]=cc.b;}}
-    const bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.BufferAttribute(P,3));bg.setAttribute("color",new THREE.BufferAttribute(Cc,3));bg.computeVertexNormals();
+    let bg=new THREE.BufferGeometry();bg.setAttribute("position",new THREE.BufferAttribute(P,3));bg.setAttribute("color",new THREE.BufferAttribute(Cc,3));bg.computeVertexNormals();
     let bmat=new THREE.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:30,specular:0x333333});
     if(B.uv&&B.tex){const u=dec(B.uv,Int16Array),UVb=new Float32Array(u.length);for(let k=0;k<u.length;k++)UVb[k]=u[k]/B.us;bg.setAttribute("uv",new THREE.BufferAttribute(UVb,2));bg.deleteAttribute("color");
       SB._bt=SB._bt||{};const t=SB._bt[boardKey]||(SB._bt[boardKey]=new THREE.TextureLoader().load(B.tex));t.anisotropy=4;bmat=new THREE.MeshPhongMaterial({map:t,flatShading:true,shininess:40,specular:0x333333});
       const ev=SB.fxEnv&&SB.fxEnv(THREE,"enviSoft");if(ev){bmat.envMap=ev;bmat.combine=THREE.AddOperation;bmat.reflectivity=0.5;}   /* v151 : reflet additif d'origine (envmap_texture = ENVI_soft) */}
+    if(SB.boardSmooth){bg=SB.tessGeo(THREE,SB.smoothGeo(bg,SB.boardAngle));bmat.flatShading=false;bmat.needsUpdate=true;}   /* v201 : planche moins facettee (tranche arrondie) : normales lissees par angle puis une subdivision PN ; ?bsmooth=0 = rendu d'origine */
     board=new THREE.Mesh(bg,bmat);board.frustumCulled=false;inner.add(board);topY=B.b[4]*BS[1];
   }
   mesh.position.y=topY-0.01;mesh.scale.setScalar(KK);   /* uniform_scale / 0,01 : taille du personnage */
@@ -525,6 +526,7 @@ function tessGeo(THREE,g0){
   const g=new THREE.BufferGeometry();for(const k of keys)g.setAttribute(k,new THREE.BufferAttribute(out[k],sz[k]));
   for(const gr of g0.groups)g.addGroup(gr.start*4,gr.count*4,gr.materialIndex);return g;}
 SB.smoothGeo=smoothGeo;SB.tessGeo=tessGeo;
+SB.boardSmooth=!/[?&]bsmooth=0/.test(location.search);SB.boardAngle=+((location.search.match(/[?&]bang=(\d+)/)||[])[1]||75);
 /* decor : classe -> geometrie (non indexee, couleurs par face) */
 function propGeo(THREE,m){
   if(m._g)return m._g;
