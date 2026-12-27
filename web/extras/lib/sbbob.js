@@ -22,7 +22,7 @@ function attach(THREE,c){
   const lo=Math.floor(NB*0.2),hi=Math.max(lo+1,bb-2);let rs=[];for(let b=lo;b<=hi;b++)if(prof[b]>0)rs.push(prof[b]);rs.sort((a,b)=>a-b);const rh0=rs.length?rs[Math.floor(rs.length*0.5)]:brimR*0.7;
   const rh=(sx1>sx0)?rh2:rh0;
   if(c.debug)console.log("bob",{rh,rh0,H,y0,brimY,brimR,rh,prof:Array.from(prof).map(x=>+x.toFixed(3))});
-  const yR=(c.yroot!=null?c.yroot:brimY-0.02*H),yE=y0+(c.yend!=null?c.yend:0.02)*H,dy=yR-yE,LEN=c.len||1;
+  const yR=(c.yroot!=null?c.yroot:brimY-0.11*H),yE=y0+(c.yend!=null?c.yend:0.02)*H,dy=yR-yE,LEN=c.len||1;
   /* repere de la tete (3 sommets suivis) */
   let ia=HV[0],ib=HV[0],ic=HV[0];for(const v of HV){if(rest[v*3+1]>rest[ia*3+1])ia=v;if(rest[v*3]<rest[ib*3])ib=v;if(rest[v*3]>rest[ic*3])ic=v;}
   const frame=(P,o)=>{const a=new THREE.Vector3(P[ia*3],P[ia*3+1],P[ia*3+2]),b=new THREE.Vector3(P[ib*3],P[ib*3+1],P[ib*3+2]),cc=new THREE.Vector3(P[ic*3],P[ic*3+1],P[ic*3+2]);

@@ -4,9 +4,9 @@
    SB.hair.attach(THREE,{mesh,out,rest,BI,BW,nv,color,fwd}) -> {step()} ; desactivable par ?queue=0. */
 (function(){
 const SB=window.SB=window.SB||{levels:{}};
-const N=8,SIDES=6,SUB=1/90;
+const N0=8,SIDES=6,SUB=1/90;
 function attach(THREE,c){
-  const {mesh,out,rest,BI,BW,nv}=c,fwd=c.fwd||1;
+  const {mesh,out,rest,BI,BW,nv}=c,fwd=c.fwd||1,N=c.n||N0;
   const hw=v=>{let w=0;for(let j=0;j<3;j++)if(BI[v*3+j]===1)w+=BW[v*3+j]/255;return w;},sw=v=>{let w=0;for(let j=0;j<3;j++)if(BI[v*3+j]===0)w+=BW[v*3+j]/255;return w;};
   const HV=[],TV=[];for(let v=0;v<nv;v++){if(hw(v)>0.6)HV.push(v);else if(sw(v)>0.8)TV.push(v);}
   if(HV.length<20)return null;
@@ -14,7 +14,7 @@ function attach(THREE,c){
   cx/=HV.length;cy/=HV.length;cz/=HV.length;const H=y1-y0;
   /* ancre : surface arriere du crane (cote opposé au visage), a ~30 % de la hauteur de la tete */
   const ay=y0+(c.y!=null?c.y:0.30)*H;let zb=fwd>0?1e9:-1e9;for(const v of HV)if(Math.abs(rest[v*3+1]-ay)<0.08*H)zb=fwd>0?Math.min(zb,rest[v*3+2]):Math.max(zb,rest[v*3+2]);
-  const anchR=[cx,ay,zb+fwd*0.03*H];
+  const anchR=[cx+(c.side||0)*H,ay,zb+fwd*(0.03+(c.zin||0))*H];   /* side : decalage lateral (tresses / couettes), zin : recul de l'ancre vers l'avant sur les cotes du crane */
   /* repere de la tete : 3 sommets (haut, gauche, droite) suivis dans la pose courante */
   let ia=HV[0],ib=HV[0],ic=HV[0];for(const v of HV){if(rest[v*3+1]>rest[ia*3+1])ia=v;if(rest[v*3]<rest[ib*3])ib=v;if(rest[v*3]>rest[ic*3])ic=v;}
   const frame=(P,o)=>{const a=new THREE.Vector3(P[ia*3],P[ia*3+1],P[ia*3+2]),b=new THREE.Vector3(P[ib*3],P[ib*3+1],P[ib*3+2]),cc=new THREE.Vector3(P[ic*3],P[ic*3+1],P[ic*3+2]);
@@ -28,13 +28,13 @@ function attach(THREE,c){
   let ready=false,tLast=0,acc=0,aHas=false;const aPrev=new THREE.Vector3(),aS=new THREE.Vector3();
   /* geometrie : tube N x SIDES */
   const nvt=N*SIDES,pos=new Float32Array(nvt*3),nor=new Float32Array(nvt*3),colA=new Float32Array(nvt*3),idx=[];
-  for(let i=0;i<N;i++)for(let s=0;s<SIDES;s++){const cc=i===1?tie:col;colA[(i*SIDES+s)*3]=cc.r;colA[(i*SIDES+s)*3+1]=cc.g;colA[(i*SIDES+s)*3+2]=cc.b;}
+  for(let i=0;i<N;i++)for(let s=0;s<SIDES;s++){let cc=(c.tieEnd?i===N-1:i===1)?tie:col;const bf=(c.band&&i>1&&i<N-1&&(i>>1&1))?0.68:1;colA[(i*SIDES+s)*3]=cc.r*bf;colA[(i*SIDES+s)*3+1]=cc.g*bf;colA[(i*SIDES+s)*3+2]=cc.b*bf;   /* band : alternance claire/sombre = tresse */}
   for(let i=0;i<N-1;i++)for(let s=0;s<SIDES;s++){const a=i*SIDES+s,b=i*SIDES+(s+1)%SIDES,d=(i+1)*SIDES+s,e=(i+1)*SIDES+(s+1)%SIDES;idx.push(a,b,d,b,e,d);}
   const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.BufferAttribute(pos,3));geo.setAttribute("normal",new THREE.BufferAttribute(nor,3));geo.setAttribute("color",new THREE.BufferAttribute(colA,3));geo.setIndex(idx);
   const mat=new THREE.MeshPhongMaterial({vertexColors:true,shininess:22,specular:0x3a2f27,side:THREE.DoubleSide});
   const hair=new THREE.Mesh(geo,mat);hair.frustumCulled=false;mesh.add(hair);
   const Mw=new THREE.Matrix4(),Mi=new THREE.Matrix4(),F=new THREE.Matrix4(),tmp=new THREE.Vector3(),tmp2=new THREE.Vector3(),ew=new THREE.Vector3();
-  const rad=(t,h)=>h*(0.042+0.04*Math.sin(Math.PI*Math.min(1,t*0.9+0.12))*(1-0.55*t*t));
+  const TH_=c.thick||1,rad=(t,h)=>TH_*h*(0.042+0.04*Math.sin(Math.PI*Math.min(1,t*0.9+0.12))*(1-0.55*t*t));
   function step(){
     const now=performance.now()/1000;let dt=ready?now-tLast:0;tLast=now;
     const fr=frame(out,{});F.copy(fr.m);

@@ -45,3 +45,4 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - Queue de cheval d'Akiko (v191) : `web/extras/lib/sbhair.js`, objet separe accroche a la tete, aucune modification du maillage ni des animations ; `?queue=0` redonne le rendu d'origine.
 - Habillage « Akiko (queue haute) » (v192) : `web/extras/models/skin_akiko_queue.js` (texture de tete recoloree embarquee) ; aucun habillage d'origine modifie.
 - Habillage « Ulrika (carré) » (v198) : `web/extras/models/skin_ulrika_carre.js`, `web/extras/lib/sbbob.js` (coupe au carré animée ; ajout dans rider.js limité aux skins déclarant `bob`).
+- Habillage « Ulrika (tresses) » (v199) : défini dans `web/extras/models/skin_ulrika_carre.js` (utilise sbhair.js, options additionnelles à fallback inchangé).
