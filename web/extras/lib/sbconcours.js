@@ -1,14 +1,14 @@
 /* sbconcours.js : concours freestyle en ligne (big air et half-pipe). Ajout du projet, pas du jeu d'origine.
    Quand un joueur demarre une rampe ou un pipe (freestyle ou competition), les autres sont invites. Chacun passe a son tour,
    3 fois ; le classement retient le meilleur des 3 runs ; une chute met le run a 0. Pendant un passage les autres sont a pied
-   pres d'une camera de piste (sinon a l'arrivee), et les ecrans de la carte retransmettent le run.
+   devant un ecran provisoire a cote de l'arrivee, qui retransmet le run (les ecrans de la carte le font aussi).
    L'hote (celui qui a lance) tient l'ordre et les scores ; salle relais "k_<concours>". */
 (function(){
 const SB=window.SB;
 if(!SB||!SB.net||!SB.net.enabled||!SB.versus||window.top!==window)return;
 const V=SB.versus,U=V.util,pid=U.pid,INVITE=10000,ATTENTE=30000,RUNS=3,MAX=8,ENTRE=5000;
 const T=s=>SB.t?SB.t(s):s;
-let C=null,G=null,calme=false,boite=null,table=null,tPose=0,tv=null;
+let C=null,G=null,calme=false,boite=null,table=null,tPose=0,tv=null,temp=null;
 const limite=()=>SB.modes.limit(C.Lv().id);
 const freestyle=L=>{const k=L&&SB.modes.kind(L.id);return (k==="pipe"||k==="ramp")&&/^(free|comp)$/.test(SB.modes.get(L.id));};
 function mode(m){SB.modes.set(m);const s=document.getElementById("lmode");if(s&&C.Lv())s.value=SB.modes.get(C.Lv().id);}
@@ -37,19 +37,37 @@ function classement(){
 }
 
 /* ---------- spectateurs ---------- */
-/* point de rassemblement : une camera de piste (la plus proche du milieu du parcours), sinon l'arrivee */
+/* point de rassemblement : devant un ecran provisoire pose a cote de la ligne d'arrivee, du cote le plus plat.
+   Ecran tourne vers le haut de la piste, spectateurs en amont : ils le voient de face et l'arrivee est a cote d'eux. */
+const RECUL=10;
 function pointSpectateurs(){
-  const L=C.Lv(),path=C.path(),mil=path[Math.floor(path.length/2)],cams=(L.cams||[]).filter(c=>c[0]===1||c[0]===2);
-  let x,z;
-  if(cams.length){const d=c=>Math.hypot(c[1]-mil[0],c[3]-mil[1]),c=cams.reduce((a,b)=>d(b)<d(a)?b:a);x=c[1];z=c[3];}
-  else{[x,z]=path[path.length-1];}
-  let q=path[0],dq=1e9;for(const p of path){const d=Math.hypot(p[0]-x,p[1]-z);if(d<dq){dq=d;q=p;}}
-  if(dq<6){const ux=dq>0.1?(x-q[0])/dq:1,uz=dq>0.1?(z-q[1])/dq:0;x=q[0]+ux*7;z=q[1]+uz*7;}   /* pas au milieu de la piste */
-  return {x,z,q};
+  const path=C.path(),n=path.length,f=path[n-2]||path[n-1],a=path[Math.max(0,n-8)];
+  let dx=f[0]-a[0],dz=f[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+  const h=C.height,h0=h(f[0],f[1]);let best=null;
+  for(const o of [9,12,15])for(const c of [1,-1]){
+    const ex=f[0]-dx*5-dz*o*c,ez=f[1]-dz*5+dx*o*c,px=ex-dx*RECUL,pz=ez-dz*RECUL;
+    const cout=Math.abs(h(ex,ez)-h0)+Math.abs(h(px,pz)-h(ex,ez))+Math.abs(h(ex-dz*4,ez+dx*4)-h(ex+dz*4,ez-dx*4))+o*0.15;
+    if(!best||cout<best.cout)best={cout,ex,ez,dx,dz,x:px,z:pz};
+  }
+  return best;
+}
+function ecranTemp(veut){
+  if(veut?temp&&temp.parent===C.world():!temp)return;
+  ecransOff();
+  if(temp){if(temp.parent)temp.parent.remove(temp);temp.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});temp=null;}
+  if(!veut||!SB.vit)return;
+  const THREE=C.THREE,s=pointSpectateurs(),L=8,H=L*SB.vit.VH/SB.vit.VW,BAS=1.4;
+  temp=new THREE.Group();temp.position.set(s.ex,C.height(s.ex,s.ez),s.ez);temp.rotation.y=Math.atan2(-s.dx,-s.dz);
+  const noir=()=>new THREE.MeshBasicMaterial({color:0x10151d});
+  const bloc=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),noir());m.position.set(x,y,z);temp.add(m);};
+  bloc(L+0.4,H+0.4,0.3,0,BAS+H/2,-0.2);for(const c of [-1,1])bloc(0.3,BAS+2,0.3,c*(L/2-0.6),BAS/2-1,-0.3);
+  const e=new THREE.Mesh(new THREE.PlaneGeometry(L,H),new THREE.MeshBasicMaterial({map:SB.vit.tex(THREE),toneMapped:false}));e.position.set(0,BAS+H/2,0);temp.add(e);
+  C.world().add(temp);if(G)G.cherche=0;
 }
 function enSpectateur(){
-  const s=pointSpectateurs(),i=Math.max(0,G.ordre.indexOf(pid)),a=i*Math.PI*2/MAX,x=s.x+Math.cos(a)*1.8,z=s.z+Math.sin(a)*1.8;
-  G.spect=true;SB.hold=false;C.aPied(x,z,Math.atan2(s.q[0]-x,s.q[1]-z));
+  const s=pointSpectateurs(),i=Math.max(0,G.ordre.indexOf(pid)),lat=(i%4-1.5)*1.6,rec=Math.floor(i/4)*1.8;
+  const x=s.x-s.dz*lat-s.dx*rec,z=s.z+s.dx*lat-s.dz*rec;
+  G.spect=true;SB.hold=false;C.aPied(x,z,Math.atan2(s.dx,s.dz));
 }
 /* ---------- mon passage ---------- */
 function monPassage(){
@@ -89,7 +107,7 @@ function quitter(msg){
   if(!G)return;const g=G;G=null;SB.hold=false;
   g.room.ordre({t:g.hote&&!g.fini?"cancel":"bye",pid});g.room.fermer();
   for(const p of g.peers.values())if(p.g&&p.g.parent)p.g.parent.remove(p.g);
-  panneau(null);classement();ecransOff();mode(g.avant);if(msg)C.toast(msg,3000);
+  panneau(null);classement();ecranTemp(false);ecransOff();mode(g.avant);if(msg)C.toast(msg,3000);
 }
 function inviter(){
   const L=C.Lv();
@@ -181,18 +199,21 @@ function ecransOn(){
 }
 /* appele par le jeu juste avant le rendu de la scene : filme le surfeur qui passe depuis la camera de piste la plus proche */
 function filmer(now){
-  if(!G||G.phase!=="jeu"){ecransOff();return;}
+  if(!G||(G.phase!=="jeu"&&G.phase!=="fin")){ecransOff();return;}
+  ecranTemp(!!G.spect);
   if(!(tv&&tv.on)){if(now<(G.cherche||0))return;G.cherche=now+2000;if(!ecransOn())return;}
   if(now-tv.last<80)return;tv.last=now;
-  const qui=G.ordre[G.tour%G.ordre.length],p=G.peers.get(qui),cible=qui===pid?C.rider.position:p&&p.g?p.g.position:null;if(!cible)return;
+  const qui=G.phase==="fin"?G.ordre.reduce((a,b)=>meilleur(b)>meilleur(a)?b:a):G.ordre[G.tour%G.ordre.length],p=G.peers.get(qui),cible=qui===pid?C.rider.position:p&&p.g?p.g.position:null;if(!cible)return;
   const {camera,renderer,scene,THREE}=C,L=C.Lv(),h=new THREE.Vector3(cible.x,cible.y+1,cible.z),cams=(L.cams||[]).filter(c=>c[0]===1||c[0]===2);
   tv.pos.copy(camera.position);tv.q.copy(camera.quaternion);tv.up.copy(camera.up);const fov=camera.fov,asp=camera.aspect;
   if(cams.length){const d=c=>Math.hypot(c[1]-h.x,-c[2]-h.y,c[3]-h.z),c=cams.reduce((a,b)=>d(b)<d(a)?b:a);camera.position.set(c[1],-c[2],c[3]);}
   else camera.position.set(h.x-6,h.y+4,h.z-6);
   camera.up.set(0,1,0);camera.lookAt(h);camera.fov=Math.max(14,Math.min(60,2*Math.atan(4/Math.max(1,camera.position.distanceTo(h)))*180/Math.PI));camera.aspect=SB.vit.VW/SB.vit.VH;camera.updateProjectionMatrix();C.followSky();camera.updateMatrixWorld();
   for(const [mesh] of tv.meshes)mesh.visible=false;
+  if(temp)temp.visible=false;   /* l'ecran provisoire ne doit pas masquer le surfeur filme */
   renderer.setRenderTarget(tv.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);
   for(const [mesh] of tv.meshes)mesh.visible=true;
+  if(temp)temp.visible=true;
   camera.position.copy(tv.pos);camera.quaternion.copy(tv.q);camera.up.copy(tv.up);camera.fov=fov;camera.aspect=asp;camera.updateProjectionMatrix();C.followSky();camera.updateMatrixWorld();
 }
 

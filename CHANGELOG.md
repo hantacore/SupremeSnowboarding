@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v210 (2026-12-28)
+- Concours freestyle : un ecran provisoire est pose a cote de la ligne d'arrivee et les spectateurs attendent devant ; il retransmet le run depuis les cameras de piste et disparait a la fin du concours.
+
 ## v209 (2026-12-28)
 - **Masques de ski** : 5 modèles fournis (`ski-goggles.zip`) simplifiés (≈9 000 triangles chacun, textures cuites en couleurs de sommet) et accrochés à la tête de tous les personnages, sur les yeux. Nouvelle ligne « Masque » sur l'écran d'accueil (◀ ▶ : Aucun, Masque 1 à 5), indépendante du personnage et de l'habillage ; le choix est gardé (`sb_goggles`) et s'applique au rider du joueur (accueil et jeu). Le masque suit la tête (animations, chutes) ; largeur ajustée à la tête, hauteur des yeux réglée par personnage (Keith plus bas). Pas de masque par défaut ; `?masque=0` désactive la fonction. Les autres joueurs (en ligne) et les rivaux n'en portent pas pour l'instant.
 - Outil : `tools/build_goggles.py` (génération seulement).
