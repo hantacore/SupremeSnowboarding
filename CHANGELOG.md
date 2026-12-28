@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v219 (2026-12-28)
+- Mobile : blancs "brules". Les hautes lumieres (neige au soleil) saturaient a 255 ; une compression douce (genou a 0,72, asymptote 1) est appliquee par defaut sur mobile. `?soft=1` la force sur PC, `?soft=0` la desactive. Aucun changement sur PC par defaut.
+
 ## v218 (2026-12-28)
 - **Ombres de nuages et brume en carrés sur mobile** : le bruit utilisait un hasard à base de `sin()` sur de grands arguments, dont la précision est insuffisante sur les GPU de téléphone (cellules du bruit visibles, sans lissage). Remplacé par un hasard sans `sin` (ombres de nuages au sol et brume volumétrique). Le rendu PC garde le même aspect lissé, avec un motif de nuages différent.
 
