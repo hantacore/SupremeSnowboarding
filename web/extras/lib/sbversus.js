@@ -58,16 +58,23 @@ function animer(p,now,dt){
   if(!p.g)creer(p);
   const a=s[0],b=s[1]||a,t0=Math.max(a.t,b.t-200),k=b===a?1:Math.max(0,Math.min(1,(t-t0)/Math.max(1,b.t-t0))),A=a.d.v,B=b.d.v,L=i=>A[i]+(B[i]-A[i])*k;
   p.g.position.set(L(0),L(1),L(2));p.g.quaternion.set(A[3],A[4],A[5],A[6]).slerp(new THREE.Quaternion(B[3],B[4],B[5],B[6]),k);p.g.visible=true;
-  const R=p.R,d=b.d;R.root.scale.z=d.v[7]<0?-1:1;if(R.inner)R.inner.rotation.y=d.v[8];
-  if(d.w){if(R.puppet)R.puppet({tau:1,ph:d.w[0],amp:d.w[1],run:d.w[2],mix:1,dt});}
-  else if(Array.isArray(d.a)&&d.a.length)R.anim(d.a.slice(0,8).map(l=>({c:String(l[0]),t:+l[1]||0,w:+l[2]||0,loop:l[3]===1})),{roll:1,dt});
+  poser(p.R,b.d,dt);
+}
+/* pose d'un surfeur distant : a pied (w) ou sur la planche (a : couches d'animation) */
+function poser(R,d,dt){
+  R.root.scale.z=d.v[7]<0?-1:1;if(R.inner)R.inner.rotation.y=d.v[8];
+  const couches=Array.isArray(d.a)?d.a.slice(0,8).map(l=>({c:String(l[0]),t:+l[1]||0,w:+l[2]||0,loop:l[3]===1})):[];
+  if(d.w){if(R.puppet)R.puppet({tau:d.w[3]==null?1:d.w[3],ph:d.w[0],amp:d.w[1],run:d.w[2],from:couches.length?couches:null,mix:d.w[3]==null?1:d.w[4],dt});R.aPied=true;return;}
+  /* la marche tourne le personnage vers l'avant et lui met la planche sous le bras : on remet la position de glisse */
+  R.root.rotation.y=-Math.PI/2;if(R.aPied){R.aPied=false;if(R.stand)R.stand();}
+  if(couches.length)R.anim(couches,{roll:1,dt});
 }
 function maPose(){
   const c=S_,S=c.S(),R=c.R(),WK=c.WK(),p=c.rider.position,q=c.rider.quaternion;
   return {t:"p",pid,n:moi(),c:c.char(),b:c.board(),ready:G.phase!=="charge"?1:0,f:r3(c.frac()),T:S.done?r3(S.t):0,
     v:[r3(p.x),r3(p.y),r3(p.z),r3(q.x),r3(q.y),r3(q.z),r3(q.w),R.root.scale.z<0?-1:1,r3(R.inner?R.inner.rotation.y:0)],
-    w:WK.st===2?[r3(WK.ph||0),r3(WK.amp||0),r3(WK.rb||0)]:null,
-    a:WK.st?[]:c.AN.last.slice(0,8).map(l=>[l.c,r3(l.t),Math.round(l.w*100)/100,l.loop?1:0])};
+    w:WK.st?[r3(WK.ph||0),r3(WK.amp||0),r3(WK.rb||0),r3(WK.st===2?1:WK.tau),r3(WK.st===2?1:WK.mix)]:null,
+    a:WK.st===2?[]:(c.AN.last||[]).slice(0,8).map(l=>[l.c,r3(l.t),Math.round(l.w*100)/100,l.loop?1:0])};
 }
 
 /* ---------- deroulement ---------- */
@@ -163,6 +170,7 @@ function annonce(m){
 }
 let tPose=0;
 SB.versus={
+  poser,
   init(c){S_=c;setInterval(maintenance,250);},
   /* appele a la fin de chaque reset() du jeu (chargement d'une piste, touche R) */
   onReset(){

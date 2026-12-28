@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v205 (2026-12-28)
+
+- **Course en ligne** : un surfeur distant qui avait dechausse restait tourne d'un quart de tour apres avoir rechausse. Les sequences de (de)chaussage sont aussi montrees.
+
 ## v204 (2026-12-28)
 - Bouton « Plein écran » / « Écran réduit » (⛶ / ⤡) : dans la barre du haut en jeu (à droite de EDIT/ANIM) et sur l'écran d'accueil à côté du bouton de langue. Passe le navigateur en plein écran (Échap pour revenir). Absent si le navigateur ne le permet pas (iPhone). `web/extras/lib/sbfs.js`.
 
