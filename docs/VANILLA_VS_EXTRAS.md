@@ -46,3 +46,4 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - Habillage « Akiko (queue haute) » (v192) : `web/extras/models/skin_akiko_queue.js` (texture de tete recoloree embarquee) ; aucun habillage d'origine modifie.
 - Habillage « Ulrika (carré) » (v198) : `web/extras/models/skin_ulrika_carre.js`, `web/extras/lib/sbbob.js` (coupe au carré animée ; ajout dans rider.js limité aux skins déclarant `bob`).
 - Habillage « Ulrika (tresses) » (v199) : défini dans `web/extras/models/skin_ulrika_carre.js` (utilise sbhair.js, options additionnelles à fallback inchangé).
+- Bouton plein écran (v204) : `web/extras/lib/sbfs.js` (aucun changement de comportement du jeu).
