@@ -665,7 +665,8 @@ function buildWorld(L){
       for(const g of gen){const k=key(g),e=om.get(k);if(e){out.push(e);seen.add(k);}else{g._g=1;out.push(g);EDOBJ.add(g,true);n++;}}
       for(const [k,o] of om)if(!seen.has(k)){EDOBJ.remove(o);n++;}
       L._gen=out;return n;},
-    remove(o){RAMPS.delete(o);shTouch();if(LCLS[o[0]]!==undefined){LDIRTY=true;LT0=performance.now();}const C=OBJC.get(SUBST[o[0]]||o[0]);if(!C)return;const i=C.items[o._i]===o?o._i:C.items.indexOf(o);if(i<0)return;if(o._c)o._c.forEach(delCircle);o._c=null;
+    remove(o){if(o._dm){world.remove(o._dm);o._dm.geometry.dispose();o._dm=null;}   /* v217 : objet deforme (melt) : son maillage propre disparaissait seulement apres rechargement */
+      RAMPS.delete(o);shTouch();if(LCLS[o[0]]!==undefined){LDIRTY=true;LT0=performance.now();}const C=OBJC.get(SUBST[o[0]]||o[0]);if(!C)return;const i=C.items[o._i]===o?o._i:C.items.indexOf(o);if(i<0)return;if(o._c)o._c.forEach(delCircle);o._c=null;
       const last=C.items.length-1;if(i!==last){C.im.getMatrixAt(last,mtx);C.im.setMatrixAt(i,mtx);const lo=C.items[last];C.items[i]=lo;lo._i=i;}
       C.items.pop();C.im.count=C.items.length;C.im.instanceMatrix.needsUpdate=true;},
     update(o,noCol){const C=OBJC.get(SUBST[o[0]]||o[0]);if(!C)return;const i=C.items.indexOf(o);if(i>=0)instSet(C,o,i,noCol);},
