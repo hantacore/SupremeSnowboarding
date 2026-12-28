@@ -55,7 +55,8 @@ function devantEcran(){
     for(const k of [1,1.5,2.2]){
       const d=base*k,x=m.x+ux*d,z=m.z+uz*d,y=h(x,z),piste=Math.min(...path.map(p=>Math.hypot(p[0]-x,p[1]-z)));
       const trop=Math.max(0,(m.y-y-1)/(d+3.8)-0.3),travers=Math.abs(h(x-uz*3,z+ux*3)-h(x+uz*3,z-ux*3)),dos=Math.abs(h(x+ux*4,z+uz*4)-y);   /* ecran pas trop haut, pas de mur a cote ni dans le dos */
-      const cout=Math.hypot(x-fin[0],z-fin[1])*0.3+(piste<6?60:0)+trop*400+travers*6+dos*6+d*0.5;
+      const large=SB.models.Billboard_Wide&&g.parameters&&g.parameters.width===SB.models.Billboard_Wide.screens[0].w;   /* un ecran large passe avant les autres */
+      const cout=(large?-1000:0)+Math.hypot(x-fin[0],z-fin[1])*0.3+(piste<6?60:0)+trop*400+travers*6+dos*6+d*0.5;
       if(!best||cout<best.cout)best={cout,x,z,dx:-ux,dz:-uz};
     }
   });
@@ -75,17 +76,20 @@ function pointProvisoire(){
   }
   return best;
 }
+/* l'ecran provisoire est le modele Billboard_Wide du jeu (panneau simple sur 2 poteaux), face aux spectateurs */
 function ecranTemp(veut){
   if(veut?temp&&temp.parent===C.world():!temp)return;
   ecransOff();
-  if(temp){if(temp.parent)temp.parent.remove(temp);temp.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});temp=null;}
-  if(!veut||!SB.vit)return;
-  const THREE=C.THREE,s=pointProvisoire(),L=8,H=L*SB.vit.VH/SB.vit.VW,BAS=1.4;
+  if(temp){if(temp.parent)temp.parent.remove(temp);temp.traverse(o=>{if(o.isMesh)o.geometry.dispose();});temp=null;}
+  const M=SB.models&&SB.models.Billboard_Wide;
+  if(!veut||!SB.vit||!M)return;
+  const THREE=C.THREE,s=pointProvisoire(),sc=M.screens[0];
   temp=new THREE.Group();temp.position.set(s.ex,C.height(s.ex,s.ez),s.ez);temp.rotation.y=Math.atan2(-s.dx,-s.dz);
-  const noir=()=>new THREE.MeshBasicMaterial({color:0x10151d});
-  const bloc=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),noir());m.position.set(x,y,z);temp.add(m);};
-  bloc(L+0.4,H+0.4,0.3,0,BAS+H/2,-0.2);for(const c of [-1,1])bloc(0.3,BAS+2,0.3,c*(L/2-0.6),BAS/2-1,-0.3);
-  const e=new THREE.Mesh(new THREE.PlaneGeometry(L,H),new THREE.MeshBasicMaterial({map:SB.vit.tex(THREE),toneMapped:false}));e.position.set(0,BAS+H/2,0);temp.add(e);
+  temp.add(new THREE.Mesh(SB.propGeo(THREE,M),SB.propMat(THREE,M)));
+  const geo=new THREE.PlaneGeometry(sc.w,sc.h),f=(SB.vit.VW/SB.vit.VH)/(sc.w/sc.h),uv=geo.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setY(i,(1-f)/2+uv.getY(i)*f);   /* meme recadrage que sbvit.js */
+  const e=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:SB.vit.tex(THREE),toneMapped:false}));
+  e.position.set(sc.c[0],sc.c[1],sc.c[2]+0.015);temp.add(e);
   C.world().add(temp);if(G)G.cherche=0;
 }
 function enSpectateur(){

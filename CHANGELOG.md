@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v213 (2026-12-28)
+- Concours freestyle : l'ecran provisoire est le Billboard Wide du jeu ; sur une carte ayant plusieurs ecrans, un Billboard Wide est prefere.
+
 ## v212 (2026-12-28)
 - Concours freestyle : l'ecran provisoire n'est pose que si la carte n'en a pas ; sinon les spectateurs sont places devant un ecran de la carte. Automatique sur toute rampe ou tout pipe.
 
