@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v216 (2026-12-28)
+- Concours freestyle : l'ecran provisoire est place derriere la cloture situee apres la ligne d'arrivee, parallele a elle.
+- Retransmission plus fluide : jusqu'a 30 images/s (au lieu de 12), avec un rendu allege (sol simplifie sans bosses et trois fois moins finement maille, decors non subdivises, sans particules, definition 444 x 300).
+
 ## v215 (2026-12-28)
 - **Masques de ski** : échelle réduite (la largeur du masque dépasse à peine le bord du visage ; ≈ −17 %, Ulrika ajustée séparément) et normales lissées (pondérées par l'angle puis moyennées avec les voisins) pour un aspect plus arrondi malgré les ≈300 triangles.
 

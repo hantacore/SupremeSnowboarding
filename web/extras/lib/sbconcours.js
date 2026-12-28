@@ -62,10 +62,39 @@ function devantEcran(){
   });
   return best;
 }
-/* sinon : devant un ecran provisoire pose a cote de la ligne d'arrivee, du cote le plus plat.
-   Ecran tourne vers le haut de la piste, spectateurs en amont : ils le voient de face et l'arrivee est a cote d'eux. */
+/* sinon : devant un ecran provisoire. Point d'accroche : la cloture derriere la ligne d'arrivee, dans le sens de la piste ;
+   l'ecran est parallele a elle, juste derriere, et les spectateurs devant. Sans cloture : a cote de la ligne, du cote le plus plat. */
 const RECUL=10;
+/* hauteur reelle d'une cloture : ses panneaux sont des modeles FM<n>, F.h n'est qu'une echelle */
+function hautCloture(F){
+  let y=1;for(const k of new Set(F.i||[])){const m=SB.models&&SB.models["FM"+k];if(!m)continue;const g=SB.propGeo(C.THREE,m);g.computeBoundingBox();y=Math.max(y,g.boundingBox.max.y);g.dispose();}
+  return y*(F.h||1);
+}
+function pointCloture(){
+  const path=C.path(),n=path.length,f=path[n-2]||path[n-1],a=path[Math.max(0,n-8)];
+  let dx=f[0]-a[0],dz=f[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+  let best=null;
+  for(const F of C.Lv().fences||[]){if(F.safe)continue;const p=F.p;
+    for(let i=0;i+1<p.length;i++){
+      const ax=p[i][0],az=p[i][p[i].length-1],ex=p[i+1][0]-ax,ez=p[i+1][p[i+1].length-1]-az,lg=Math.hypot(ex,ez),den=dx*ez-dz*ex;
+      if(lg<1||Math.abs(den)/lg<0.85)continue;   /* clotures en travers de la piste (a 30 degres pres), pas celles des cotes */
+      const t=((ax-f[0])*ez-(az-f[1])*ex)/den,u=((ax-f[0])*dz-(az-f[1])*dx)/den;
+      if(u<0||u>1||t<3||t>150||(best&&t>=best.t))continue;
+      let nx=-ez/lg,nz=ex/lg;if(nx*dx+nz*dz>0){nx=-nx;nz=-nz;}   /* normale vers l'arrivee */
+      const sx=f[0]+dx*t-nx*1.2,sz=f[1]+dz*t-nz*1.2,rec=Math.min(RECUL+2,t+1);
+      if(Math.abs(C.height(sx+nx*rec,sz+nz*rec)-C.height(sx,sz))>3.5)continue;   /* terrain trop pentu pour voir l'ecran */
+      const h0=C.height(f[0],f[1]);let cachee=false;for(let k=3;k<=t;k+=3)if(C.height(f[0]+dx*k,f[1]+dz*k)-h0>4){cachee=true;break;}
+      if(cachee)continue;   /* une bosse entre l'arrivee et la cloture masquerait l'ecran */
+      /* ecran rehausse pour que son bord bas depasse de la cloture vu depuis la camera du spectateur */
+      const oeil=C.height(sx+nx*rec,sz+nz*rec)+0.7,haut=C.height(f[0]+dx*t,f[1]+dz*t)+0.2+hautCloture(F)+0.3,D=rec+3.8;
+      const hausse=Math.max(0,Math.min(3,oeil+(haut-oeil)*D/(D-1.2)-C.height(sx,sz)-2.2));
+      best={t,hausse,ex:sx,ez:sz,dx:-nx,dz:-nz,x:sx+nx*rec,z:sz+nz*rec};
+    }
+  }
+  return best;
+}
 function pointProvisoire(){
+  const c=pointCloture();if(c)return c;
   const path=C.path(),n=path.length,f=path[n-2]||path[n-1],a=path[Math.max(0,n-8)];
   let dx=f[0]-a[0],dz=f[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
   const h=C.height,h0=h(f[0],f[1]);let best=null;
@@ -84,7 +113,7 @@ function ecranTemp(veut){
   const M=SB.models&&SB.models.Billboard_Wide;
   if(!veut||!SB.vit||!M)return;
   const THREE=C.THREE,s=pointProvisoire(),sc=M.screens[0];
-  temp=new THREE.Group();temp.position.set(s.ex,C.height(s.ex,s.ez),s.ez);temp.rotation.y=Math.atan2(-s.dx,-s.dz);
+  temp=new THREE.Group();temp.position.set(s.ex,C.height(s.ex,s.ez)+(s.hausse||0),s.ez);temp.rotation.y=Math.atan2(-s.dx,-s.dz);
   temp.add(new THREE.Mesh(SB.propGeo(THREE,M),SB.propMat(THREE,M)));
   const geo=new THREE.PlaneGeometry(sc.w,sc.h),f=(SB.vit.VW/SB.vit.VH)/(sc.w/sc.h),uv=geo.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setY(i,(1-f)/2+uv.getY(i)*f);   /* meme recadrage que sbvit.js */
@@ -222,7 +251,7 @@ function ecransOn(){
   if(!SB.vit)return false;const THREE=C.THREE,tex=SB.vit.tex(THREE),meshes=[];
   C.world().traverse(o=>{if(o.isMesh&&o.material&&o.material.map===tex)meshes.push([o,tex]);});
   if(!meshes.length)return false;
-  if(!tv)tv={rt:new THREE.WebGLRenderTarget(SB.vit.VW,SB.vit.VH),last:0,pos:new THREE.Vector3(),q:new THREE.Quaternion(),up:new THREE.Vector3()};
+  if(!tv)tv={rt:new THREE.WebGLRenderTarget(SB.vit.VW*3/4,SB.vit.VH*3/4),last:0,vu:0,moy:33,pos:new THREE.Vector3(),q:new THREE.Quaternion(),up:new THREE.Vector3()};
   SB.vit.stopAll();tv.meshes=meshes;tv.on=true;for(const [mesh] of meshes){mesh.material.map=tv.rt.texture;mesh.material.needsUpdate=true;}
   return true;
 }
@@ -231,7 +260,9 @@ function filmer(now){
   if(!G||(G.phase!=="jeu"&&G.phase!=="fin")){ecransOff();return;}
   ecranTemp(!!G.spect&&!aDesEcrans());
   if(!(tv&&tv.on)){if(now<(G.cherche||0))return;G.cherche=now+2000;if(!ecransOn())return;}
-  if(now-tv.last<80)return;tv.last=now;
+  /* cadence : jusqu'a 30 images/s, moins si le jeu rame (duree moyenne d'une image) ; 8/s pour celui qui ride */
+  if(tv.vu)tv.moy+=(Math.min(100,now-tv.vu)-tv.moy)*0.05;tv.vu=now;
+  if(now-tv.last<(!G.spect?120:tv.moy<22?30:tv.moy<30?48:75))return;tv.last=now;
   const qui=G.phase==="fin"?G.ordre.reduce((a,b)=>meilleur(b)>meilleur(a)?b:a):G.ordre[G.tour%G.ordre.length],p=G.peers.get(qui),cible=qui===pid?C.rider.position:p&&p.g?p.g.position:null;if(!cible)return;
   const {camera,renderer,scene,THREE}=C,L=C.Lv(),h=new THREE.Vector3(cible.x,cible.y+1,cible.z),cams=(L.cams||[]).filter(c=>c[0]===1||c[0]===2);
   tv.pos.copy(camera.position);tv.q.copy(camera.quaternion);tv.up.copy(camera.up);const fov=camera.fov,asp=camera.aspect;
@@ -240,7 +271,9 @@ function filmer(now){
   camera.up.set(0,1,0);camera.lookAt(h);camera.fov=Math.max(14,Math.min(60,2*Math.atan(4/Math.max(1,camera.position.distanceTo(h)))*180/Math.PI));camera.aspect=SB.vit.VW/SB.vit.VH;camera.updateProjectionMatrix();C.followSky();camera.updateMatrixWorld();
   for(const [mesh] of tv.meshes)mesh.visible=false;
   if(temp)temp.visible=false;   /* l'ecran provisoire ne doit pas masquer le surfeur filme */
+  const retablir=C.allege?C.allege():null;
   renderer.setRenderTarget(tv.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);
+  if(retablir)retablir();
   for(const [mesh] of tv.meshes)mesh.visible=true;
   if(temp)temp.visible=true;
   camera.position.copy(tv.pos);camera.quaternion.copy(tv.q);camera.up.copy(tv.up);camera.fov=fov;camera.aspect=asp;camera.updateProjectionMatrix();C.followSky();camera.updateMatrixWorld();

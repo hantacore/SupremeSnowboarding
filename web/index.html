@@ -523,7 +523,7 @@ function buildWorld(L){
       g.setAttribute("aRock",new THREE.BufferAttribute(rk,1));
       for(let i=0;i<NV;i++){const j=((Math.sin(i*12.9898)*43758.5453)%1+1)%1*0.05-0.025;col[i*3]=col[i*3+1]=col[i*3+2]=1+j;}
       if(SNOWF)for(let r=0;r<NH;r++)for(let c=0;c<NW;c++){const q=snowAt(c*cs,r*cs);if(!q)continue;const i=r*NW+c,ic=q[0],pw=q[1];col[i*3]*=1-0.22*ic+0.07*pw;col[i*3+1]*=1-0.10*ic+0.07*pw;col[i*3+2]*=1+0.04*ic+0.08*pw;}   // glace = plus sombre/bleutee, poudreuse = plus blanche
-      const mat=new THREE.MeshPhongMaterial({vertexColors:true,specular:0x000000,shininess:1}),U={uBump:{value:0.1*BUMP},tSnow:{value:lt(TX.ground_snow)},tRock:{value:lt(TX.ground_rock)},tIce:{value:lt(TX.ground_ice||TX.ground_snow)},tSnow1:{value:lt(TX.ground_snow01||TX.ground_snow)},tPowder:{value:lt(TX.ground_powder||TX.ground_snow)},
+      const mat=new THREE.MeshPhongMaterial({vertexColors:true,specular:0x000000,shininess:1}),U={uTV:{value:0},uBump:{value:0.1*BUMP},tSnow:{value:lt(TX.ground_snow)},tRock:{value:lt(TX.ground_rock)},tIce:{value:lt(TX.ground_ice||TX.ground_snow)},tSnow1:{value:lt(TX.ground_snow01||TX.ground_snow)},tPowder:{value:lt(TX.ground_powder||TX.ground_snow)},
         uSpan:{value:new THREE.Vector2(W*C,H*C)},uGO:{value:new THREE.Vector2(GSH(L)[0],GSH(L)[1])},uHas:{value:GR?1:0},uSh:{value:new THREE.Vector4(1,0,0,0)},uCl:{value:new THREE.Vector4(0,0,1/12,0.14)},uClT:{value:0.5}};
       if(GR){U.tSplat={value:lm(GR.splat)};U.tMask=U.tMask||{value:lm(GR.mask)};U.tMask.value.magFilter=THREE.NearestFilter;U.tShD={value:shSetup()};if(GR.pw)U.tPw={value:lm(GR.pw)};if(GR.urban){U.tUrban={value:lm(GR.urban)};U.tAsph={value:lt(TX.ground_asphalt||TX.ground_rock)};U.tConc0={value:lt(TX.ground_concrete00||TX.ground_rock)};U.tConc1={value:lt(TX.ground_concrete01||TX.ground_concrete00||TX.ground_rock)};}}
       if(!L.pisteMap&&L.path&&L.path.length>1){L.pisteMap=autoPiste(L);L._autoPiste=true;}   // trace de la piste en jeu (largeur 2 x la trace de la planche), non enregistre dans le niveau
@@ -532,14 +532,14 @@ function buildWorld(L){
       mat.onBeforeCompile=sh=>{
         Object.assign(sh.uniforms,U);
         sh.vertexShader=sh.vertexShader.replace("#include <common>","#include <common>\nattribute float aRock;varying float vRock;varying vec2 vTP;").replace("#include <begin_vertex>","#include <begin_vertex>\nvRock=aRock;vTP=position.xz;");
-        const gl=(GR?"uniform sampler2D tSplat;uniform sampler2D tMask;uniform sampler2D tShD;":"")+(GR&&GR.pw?"uniform sampler2D tPw;":"")+"uniform vec4 uCl;uniform float uClT;float clh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float cln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(clh(i),clh(i+vec2(1.0,0.0)),f.x),mix(clh(i+vec2(0.0,1.0)),clh(i+vec2(1.0,1.0)),f.x),f.y);}float clf(vec2 p){return cln(p)*0.55+cln(p*2.03+7.1)*0.3+cln(p*4.1+3.3)*0.15;}";
+        const gl=(GR?"uniform sampler2D tSplat;uniform sampler2D tMask;uniform sampler2D tShD;":"")+(GR&&GR.pw?"uniform sampler2D tPw;":"")+"uniform float uTV;uniform vec4 uCl;uniform float uClT;float clh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float cln(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(clh(i),clh(i+vec2(1.0,0.0)),f.x),mix(clh(i+vec2(0.0,1.0)),clh(i+vec2(1.0,1.0)),f.x),f.y);}float clf(vec2 p){return cln(p)*0.55+cln(p*2.03+7.1)*0.3+cln(p*4.1+3.3)*0.15;}";
         sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\n#ifdef PISTE\nuniform sampler2D tPiste;uniform float uPiste;uniform vec3 uPisteCol;\n#endif\n#ifdef HEAT\nuniform sampler2D tHeat;uniform float uHeatK;uniform vec3 uHeatCol;\n#endif\n#ifdef URBAN\nuniform sampler2D tUrban;uniform sampler2D tAsph;uniform sampler2D tConc0;uniform sampler2D tConc1;\n#endif\nuniform sampler2D tSnow;uniform sampler2D tRock;uniform sampler2D tIce;uniform sampler2D tSnow1;uniform sampler2D tPowder;uniform vec2 uSpan;uniform vec2 uGO;uniform float uHas;uniform vec4 uSh;uniform float uBump;varying float vRock;varying vec2 vTP;float gShade=0.0;float gBump=0.0;const mat2 R37=mat2(0.8,0.6,-0.6,0.8);\n"+
           "vec3 tex2(sampler2D t,vec2 p,float s){vec3 a=texture2D(t,p*s).rgb,b=texture2D(t,R37*p*(s*0.37)+vec2(0.31,0.57)).rgb,m=texture2D(t,vec2(0.5),9.0).rgb+0.02;return a*b/m;}"+gl)
          .replace("#include <map_fragment>",`
           vec2 uvm=(vTP+uGO)/uSpan;vec2 uvn=vTP/uSpan;
-          vec3 sn=tex2(tSnow,vTP,0.1);   // deux echelles (x1 et x0,37), la 2e tournee : les repetitions ne s'alignent plus
+          vec3 sn,ic,s1;if(uTV>0.5){sn=texture2D(tSnow,vTP*0.1).rgb;ic=texture2D(tIce,vTP*0.05).rgb;s1=texture2D(tSnow1,vTP*0.1).rgb;}else{sn=tex2(tSnow,vTP,0.1);ic=tex2(tIce,vTP,0.05);s1=tex2(tSnow1,vTP,0.1);}   // uTV : retransmission sur ecran, une seule lecture ; sinon deux echelles (x1 et x0,37), la 2e tournee : les repetitions ne s'alignent plus
           vec3 rk=texture2D(tRock,vTP*0.05).rgb*0.7+texture2D(tRock,R37*vTP*0.4).rgb*0.3;
-          vec3 ic=tex2(tIce,vTP,0.05);vec3 s1=tex2(tSnow1,vTP,0.1);ic=mix(vec3(dot(ic,vec3(0.333))),ic,0.45);s1=mix(vec3(dot(s1,vec3(0.333))),s1,0.45); /* glace et neige01 : teinte bleutee reduite de moitie */vec3 pwc=tex2(tPowder,vTP,0.3);
+          ic=mix(vec3(dot(ic,vec3(0.333))),ic,0.45);s1=mix(vec3(dot(s1,vec3(0.333))),s1,0.45); /* glace et neige01 : teinte bleutee reduite de moitie */vec3 pwc=tex2(tPowder,vTP,0.3);
           float wr=vRock,wi=0.0,ws=0.0,wp=0.0;vec3 wu=vec3(0.0);
           #ifdef GROUND_MAP
           if(uHas>0.5){vec3 sp=texture2D(tSplat,uvm).rgb;float pm=texture2D(tMask,uvm).r;wr=mix(vRock,sp.r,pm);wi=sp.g*pm;ws=sp.b*pm;
@@ -565,9 +565,9 @@ function buildWorld(L){
           #endif
           // bump : hauteur tuilee (neige a 2 echelles, roche), estompee avec la distance
           float bd=length(vViewPosition),bf=1.0-smoothstep(25.0,120.0,bd);
-          float hs=dot(texture2D(tSnow,vTP*0.9).rgb,vec3(0.333))*0.6+dot(texture2D(tSnow,R37*vTP*0.27).rgb,vec3(0.333))*0.4;
+          float hs=0.0;if(uTV<0.5)hs=dot(texture2D(tSnow,vTP*0.9).rgb,vec3(0.333))*0.6+dot(texture2D(tSnow,R37*vTP*0.27).rgb,vec3(0.333))*0.4;
           float hr=dot(rk,vec3(0.333));
-          gBump=uBump*bf*(hs*(wsn+ws+0.6*wi+0.5*wp)+hr*wr*1.2);`)
+          gBump=uTV>0.5?0.0:uBump*bf*(hs*(wsn+ws+0.6*wi+0.5*wp)+hr*wr*1.2);`)
          .replace("#include <normal_fragment_maps>","#include <normal_fragment_maps>\n{vec3 vp=-vViewPosition,dpx=dFdx(vp),dpy=dFdy(vp);float hx=dFdx(gBump),hy=dFdy(gBump);vec3 r1=cross(dpy,normal),r2=cross(normal,dpx);float det=dot(dpx,r1);normal=normalize(abs(det)*normal-sign(det)*(hx*r1+hy*r2));}")
          .replace("gl_FragColor = vec4( outgoingLight, diffuseColor.a );","outgoingLight*=mix(1.0,0.62,clamp(gShade,0.0,1.0));if(uCl.y>0.001){vec2 cw=vTP*uCl.z+vec2(uCl.x*0.22,uCl.x*0.09);float cc=smoothstep(uClT-uCl.w,uClT+uCl.w,clf(cw));outgoingLight*=1.0-uCl.y*cc;}gl_FragColor = vec4( outgoingLight, diffuseColor.a );");
         if(GR)sh.fragmentShader=(GR.pw?"#define POWDER\n":"")+(U.tUrban?"#define URBAN\n":"")+"#define GROUND_MAP\n"+sh.fragmentShader;if(U.tPiste)sh.fragmentShader="#define PISTE\n"+sh.fragmentShader;if(U.tHeat)sh.fragmentShader="#define HEAT\n"+sh.fragmentShader;};
@@ -2134,6 +2134,18 @@ try{SB.lobby.init({THREE,renderer,camera,S,INP,rider,height,toast,list:()=>LIST,
     sansIA(){if(rivals.length){rivals.length=0;rivalGroup.clear();}}});   /* course en ligne : entre humains seulement (l'IA n'est pas synchronisee) */
   if(SB.concours&&!SHOW)SB.concours.init({THREE,renderer,scene,camera,rider,AN,followSky,height,world:()=>world,R:()=>R,WK:()=>WK,S:()=>S,Lv:()=>Lv,path:()=>path,char:()=>SB.RIDERS[charIdx],board:()=>BOARDS[boardIdx],boards:()=>BOARDS,
     liste:()=>LIST,toast,reset:()=>reset(),charger:id=>{audioInit();loadLevel(id);},
+    /* rendu allege pour la retransmission sur ecran : sol simplifie et sans bosses, decors non subdivises, pas de particules ; rend la fonction qui retablit */
+    allege(){const defaire=[],u=groundU&&groundU.uTV;if(u){u.value=1;defaire.push(()=>u.value=0);}
+      /* sol : un quad de 3 x 3 mailles (jusqu'a 9 fois moins de triangles), memes sommets */
+      const g=TERR&&TERR.g,sol=g&&world.children.find(o=>o.isMesh&&o.geometry===g);
+      if(sol){if(!TERR.tv){const NW=TERR.NW,NH=TERR.NH,P=3,xs=[],zs=[],idx=[];for(let c=0;c<NW-1;c+=P)xs.push(c);xs.push(NW-1);for(let r=0;r<NH-1;r+=P)zs.push(r);zs.push(NH-1);
+          for(let j=0;j+1<zs.length;j++)for(let i=0;i+1<xs.length;i++){const q=zs[j]*NW+xs[i],b=zs[j]*NW+xs[i+1],d=zs[j+1]*NW+xs[i],e=zs[j+1]*NW+xs[i+1];idx.push(q,d,b,b,d,e);}
+          const t=new THREE.BufferGeometry();for(const k in g.attributes)t.setAttribute(k,g.attributes[k]);t.setIndex(new THREE.BufferAttribute(new Uint32Array(idx),1));g.computeBoundingSphere();t.boundingSphere=g.boundingSphere;TERR.tv=t;}
+        sol.geometry=TERR.tv;defaire.push(()=>sol.geometry=g);}
+      for(const o of scene.children.concat(world.children)){
+        if(o.isPoints&&o.visible){o.visible=false;defaire.push(()=>o.visible=true);}
+        else{const c=o.isInstancedMesh&&o.userData.C;if(c&&c.rgeo&&c.rgeo!==c.geo&&o.geometry===c.rgeo){o.geometry=c.geo;defaire.push(()=>o.geometry=c.rgeo);}}}
+      return ()=>defaire.forEach(f=>f());},
     aPied(x,z,yaw){wkReset();place(x,z,yaw,0);WK.st=2;WK.tau=1;WK.mix=1;S.walked=true;S.running=false;S.done=false;GH.rec=null;resHide();wkUi();}});
   const go=()=>{if(!Lv||Lv.id!==start)loadLevel(start);else reset();};if(SB.home&&!SHOW&&!/[?&]nohome=1/.test(location.search)&&!window.__noHome)SB.home.open((c,b,s)=>{charIdx=Math.max(0,SB.RIDERS.indexOf(c));boardIdx=Math.max(0,BOARDS.indexOf(b));setRider();go();});else go();
 requestAnimationFrame(frame);};
