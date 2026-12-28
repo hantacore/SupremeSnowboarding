@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v206 (2026-12-28)
+- Mapping des textures de Mike et Vincent corrigé. Cause : leur géométrie/rig vient du maillage « complet » (mike.hx, vincent.hx) dont les UV visaient d'anciennes textures (m_bind, m_gloves…), alors que le jeu utilise <perso>_lod.hx : m_jacket1 (qui contient aussi les bottes) + ka_body (gants et bottes). Résultat visible : un bras de Mike portait la texture de bottes. On garde géométrie et skinning, on reprend UV et matériaux du maillage lod du jeu (appariement par os + décalage local, puis projection sur la face la plus proche). Le rôle « gants » disparaît pour eux : gants et bottes viennent de l'atlas « corps » (ka_body), comme chez Karl/Akiko/Ulrika. Vincent : visage v_face1 (comme dans plrmshcnf).
+- Keith inchangé (son maillage lod diffère trop pour un transfert propre ; ses textures ke_bind/ke_gloves sont cohérentes avec son maillage complet). Outil : `tools/fix_char_uv.py`.
+
 ## v205 (2026-12-28)
 
 - **Course en ligne** : un surfeur distant qui avait dechausse restait tourne d'un quart de tour apres avoir rechausse. Les sequences de (de)chaussage sont aussi montrees.

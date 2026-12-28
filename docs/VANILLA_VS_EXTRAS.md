@@ -47,3 +47,4 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - Habillage « Ulrika (carré) » (v198) : `web/extras/models/skin_ulrika_carre.js`, `web/extras/lib/sbbob.js` (coupe au carré animée ; ajout dans rider.js limité aux skins déclarant `bob`).
 - Habillage « Ulrika (tresses) » (v199) : défini dans `web/extras/models/skin_ulrika_carre.js` (utilise sbhair.js, options additionnelles à fallback inchangé).
 - Bouton plein écran (v204) : `web/extras/lib/sbfs.js` (aucun changement de comportement du jeu).
+- Correction des textures Mike/Vincent (v206) : données de base (chars.js, textures) corrigées, pas un extra ; voir CHANGELOG.
