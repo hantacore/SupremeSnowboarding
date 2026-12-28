@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v209 (2026-12-28)
+- **Masques de ski** : 5 modèles fournis (`ski-goggles.zip`) simplifiés (≈9 000 triangles chacun, textures cuites en couleurs de sommet) et accrochés à la tête de tous les personnages, sur les yeux. Nouvelle ligne « Masque » sur l'écran d'accueil (◀ ▶ : Aucun, Masque 1 à 5), indépendante du personnage et de l'habillage ; le choix est gardé (`sb_goggles`) et s'applique au rider du joueur (accueil et jeu). Le masque suit la tête (animations, chutes) ; largeur ajustée à la tête, hauteur des yeux réglée par personnage (Keith plus bas). Pas de masque par défaut ; `?masque=0` désactive la fonction. Les autres joueurs (en ligne) et les rivaux n'en portent pas pour l'instant.
+- Outil : `tools/build_goggles.py` (génération seulement).
+
 ## v208 (2026-12-28)
 - **Haut-parleur** (nouvel objet de décor, classe `Speaker_Mid`, modèle « bocina medios » fourni) : posable depuis l'éditeur comme les autres objets (catalogue des objets, rotation/échelle). Quand un niveau contient au moins un haut-parleur, la voix du commentateur sort uniquement de ces points, en son 3D (tous les haut-parleurs présents émettent, volume réparti) ; sans haut-parleur, comportement inchangé (sortie globale). Aucun niveau d'origine modifié. Le modèle « hautes fréquences » n'était pas dans le zip. La musique n'existant pas encore dans la version web, seule la voix est concernée pour l'instant.
 

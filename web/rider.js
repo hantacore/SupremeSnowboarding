@@ -12,7 +12,7 @@ const PAL={
   ulrika:{veste:0x7a4ee0,pantalon:0x20233a,bottes:0x222222,gants:0x333333,peau:0xf0d0b0},
   vincent:{veste:0x2a9dd8,pantalon:0xdadada,bottes:0x222222,gants:0x333333,peau:0xc99572}};
 const PARENT=[-1,0,0,2,0,4,-1,6,7,-1,9,10]; // thighs : fils du bassin (pseudo-noeud)
-function make(THREE,key,boardKey){
+function make(THREE,key,boardKey,opts){
   const skin=SB.skins&&SB.skins[key],bk0=skin?skin.base:key;   // habillage (Bulk_N, guide) : maillage, squelette et animations du personnage de base, textures veste/pantalon propres
   const C=SB.chars&&SB.chars[bk0];if(!C)return null;
   const CF=C.cfg||{us:0.01,bo:[0,0,0],bs:[1,1,1]},KK=(CF.us||0.01)/0.01,BO=CF.bo||[0,0,0],BS=CF.bs||[1,1,1];   /* plrcnf.txt du personnage : uniform_scale (echelle de tout le personnage), board_offset / board_scale (planche, repere du modele : x = longueur) */
@@ -60,7 +60,7 @@ function make(THREE,key,boardKey){
     v3.set(P[0],P[1],P[2]);const t=v3.clone().applyMatrix4(out);out.setPosition(P[0]-t.x,P[1]-t.y,P[2]-t.z);return out;};
   const hipP=[(J[6][0]+J[9][0])/2,(J[6][1]+J[9][1])/2,(J[6][2]+J[9][2])/2];
   const Lt=Math.hypot(J[7][1]-J[6][1],J[7][2]-J[6][2]),Lc=Math.hypot(J[8][1]-J[7][1],J[8][2]-J[7][2]);
-  const out=new Float32Array(nv*3);let HAIR=null;   /* queue de cheval (extras/lib/sbhair.js) */
+  const out=new Float32Array(nv*3);let HAIR=null,GOG=null;   /* queue de cheval (extras/lib/sbhair.js) */
   const P0={crouch:0,lean:0,twist:0,armL:1.15,armR:1.15,armFwd:0.5,bend:0.9,headYaw:0,roll:0};
   const S=[];for(let i=0;i<12;i++)S.push(new THREE.Matrix4());
   const hip=new THREE.Matrix4(),tor=new THREE.Matrix4();
@@ -105,7 +105,7 @@ function make(THREE,key,boardKey){
           const l2=Math.hypot(sx,sy,sz)||1;N[f*9+k2*3]=sx/l2;N[f*9+k2*3+1]=sy/l2;N[f*9+k2*3+2]=sz/l2;}}
     }
     g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true;
-    if(HAIR)HAIR.step();
+    if(HAIR)HAIR.step();if(GOG)GOG.step();
   }
   // ---------- squelette complet (animations originales .skl) ----------
   const setN=(bk0==="akiko"||bk0==="ulrika")?"1":"2",A=SB.anims&&SB.anims[setN],SK=C.skin;
@@ -468,7 +468,8 @@ function make(THREE,key,boardKey){
   pose({});
   if(bk0==="ulrika"&&skin&&skin.bob&&SB.bob&&SB.bob.enabled)try{HAIR=SB.bob.attach(THREE,Object.assign({mesh,out,rest,BI,BW,nv,fwd:-1},skin.bob));}catch(e){console.warn("coupe au carre",e);}
   if(skin&&(skin.hair||skin.hairs)&&SB.hair&&SB.hair.enabled)try{const hs=[];for(const o of (skin.hairs||[skin.hair]))hs.push(SB.hair.attach(THREE,Object.assign({mesh,out,rest,BI,BW,nv,fwd:-1},o)));const hl=hs.filter(Boolean);HAIR={step(){for(const h of hl)h.step();}};}catch(e){console.warn("queue de cheval",e);}
-  return {hairStep:()=>{if(HAIR)HAIR.step();},setSusp:v=>{susp=v;},root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,puppet:anim?anim.puppet:null,bakePuppet:anim?anim.bakePuppet:null,stand:anim?anim.stand:null,wkCycle:anim?anim.wkCycle:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,skel:anim?anim.skel:null,sample:anim?anim.sample:null,restPose:anim?anim.restPose:null,joints:anim?anim.joints:null,clipInfo:anim?anim.clipInfo:null,getLift:anim?anim.getLift:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
+  if(opts&&opts.goggles&&SB.gog&&SB.gog.enabled)try{GOG=SB.gog.attach(THREE,{mesh,out,rest,BI,BW,nv,fwd:-1,model:opts.goggles,base:bk0,debug:SB.gogDebug});}catch(e){console.warn("masque",e);}   /* masque de ski (extras/lib/sbgog.js) : choix a l'accueil */
+  return {hairStep:()=>{if(HAIR)HAIR.step();if(GOG)GOG.step();},setSusp:v=>{susp=v;},root,inner,pose,anim:anim?function(l,o){return anim(l,o);}:null,hasAnim,rag:anim?anim.rag:null,puppet:anim?anim.puppet:null,bakePuppet:anim?anim.bakePuppet:null,stand:anim?anim.stand:null,wkCycle:anim?anim.wkCycle:null,clip:anim?anim.clip:null,has:anim?anim.has:null,names:anim?anim.names:null,skel:anim?anim.skel:null,sample:anim?anim.sample:null,restPose:anim?anim.restPose:null,joints:anim?anim.joints:null,clipInfo:anim?anim.clipInfo:null,getLift:anim?anim.getLift:null,mesh,board,dispose(){g.dispose();[].concat(mesh.material).forEach(m=>m.dispose());if(board){board.geometry.dispose();board.material.dispose();}}};
 }
 /* Normales lissees : l'eclairage du jeu d'origine est interpole entre sommets (Gouraud) alors que la geometrie non indexee donnait une
    normale par face (aspect facette). On moyenne les normales des faces qui partagent un meme sommet d'origine, sauf si l'angle entre

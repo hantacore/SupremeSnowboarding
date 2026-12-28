@@ -116,6 +116,8 @@ body.touch #mini{top:8px}
 <script src="extras/models/billboard_curved.js"></script>
 <script src="extras/models/billboard_wide.js"></script>
 <script src="extras/models/speaker.js"></script>
+<script src="extras/models/goggles.js"></script>
+<script src="extras/lib/sbgog.js"></script>
 <script src="models/trees2.js"></script>
 <script src="models/trees3.js"></script>
 <script src="models/birds.js"></script>
@@ -1215,7 +1217,7 @@ let R=null,charIdx=0,boardIdx=0;SB.BOARDS=BOARDS;
 try{charIdx=Math.max(0,SB.RIDERS.indexOf(localStorage.getItem("sb_char")));boardIdx=Math.max(0,BOARDS.indexOf(localStorage.getItem("sb_board")));}catch(e){}
 function setRider(){
   if(R){rider.remove(R.root);R.dispose();}
-  if(PH.choisir)PH.choisir(SB.RIDERS[charIdx]);R=SB.makeRider(THREE,SB.RIDERS[charIdx],BOARDS[boardIdx]);if(SB.snd)SB.snd.setChar(SB.RIDERS[charIdx]);R.root.rotation.y=-Math.PI/2;rider.add(R.root);if(typeof animReset==='function')animReset();const lb=!!(Lv&&Lv.lobby);WK.st=lb?2:0;WK.t=0;WK.mix=lb?1:0;WK.amp=0;WK.v=0;WK.tau=lb?1:0;if(lb)S.walked=true;wkUi();   /* v150 : dans le lobby on reste a pied meme si on change de personnage / planche */
+  if(PH.choisir)PH.choisir(SB.RIDERS[charIdx]);R=SB.makeRider(THREE,SB.RIDERS[charIdx],BOARDS[boardIdx],{goggles:SB.gog?SB.gog.pref():""});if(SB.snd)SB.snd.setChar(SB.RIDERS[charIdx]);R.root.rotation.y=-Math.PI/2;rider.add(R.root);if(typeof animReset==='function')animReset();const lb=!!(Lv&&Lv.lobby);WK.st=lb?2:0;WK.t=0;WK.mix=lb?1:0;WK.amp=0;WK.v=0;WK.tau=lb?1:0;if(lb)S.walked=true;wkUi();   /* v150 : dans le lobby on reste a pied meme si on change de personnage / planche */
   if(!SHOW)try{localStorage.setItem("sb_char",SB.RIDERS[charIdx]);localStorage.setItem("sb_board",BOARDS[boardIdx]);}catch(e){}
   $("who").textContent=SB.riderName(SB.RIDERS[charIdx])+" - "+SB.boards[BOARDS[boardIdx]].name;
 }
