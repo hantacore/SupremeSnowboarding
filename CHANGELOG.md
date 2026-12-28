@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v215 (2026-12-28)
+- **Masques de ski** : échelle réduite (la largeur du masque dépasse à peine le bord du visage ; ≈ −17 %, Ulrika ajustée séparément) et normales lissées (pondérées par l'angle puis moyennées avec les voisins) pour un aspect plus arrondi malgré les ≈300 triangles.
+
 ## v214 (2026-12-28)
 - **Masques de ski : élastique supprimé et repositionnement.** La sangle autour de la tête n'existe plus (les têtes n'ont pas la même taille) : il ne reste que la monture et la lentille (≈300 triangles, 21 Ko). Le masque est maintenant centré sur le nez (le sommet de l'encoche suit la pointe du nez détectée sur le maillage de chaque personnage, la face arrière s'appuie sur les joues), largeur ajustée aux joues. Le masque à verre rouge (n°2) était à l'envers : corrigé. Réglages par personnage/modèle dans `sbgog.js` (Ulrika : chapeau large).
 
