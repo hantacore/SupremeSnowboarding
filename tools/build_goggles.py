@@ -15,7 +15,7 @@ SPEC=[ # nom, noeud, [(mesh, texture ou None, est_lentille)]
  ("g3","goggles3_2",[("Googles_1","12314_Googles_diffuse.jpeg",0),("Googles","12314_Googles_diffuse.jpeg",1)]),
  ("g4","goggles4_1",[("Goggles",None,0),("Plastic",None,1)]),
  ("g5","goggles5_0",[("12315_Goggles_v1","12315_Goggles_v1_diff.jpeg",0),("Glass",None,1)])]
-TARGET={"g1":[1500,700],"g2":[1500,700],"g3":[1500,700],"g4":[1300,700],"g5":[1500,700]}   # triangles avant subdivision : [monture, lentille]
+TARGET={"g1":[220,80],"g2":[220,80],"g3":[300,70],"g4":[200,80],"g5":[220,80]}   # triangles par partie : [monture, lentille] (les personnages font ~1100 triangles : un masque reste sous ~300)
 H=functools.partial(http.server.SimpleHTTPRequestHandler,directory=T3);H.log_message=lambda *a:None
 os.system("cp %s/tools/props_export/export.html %s/export.html"%(R,T3))
 if os.path.lexists(T3+"/gg"):os.remove(T3+"/gg")
@@ -38,23 +38,25 @@ def sample(img,uv):
     return (img[y0,x0]*(1-fx)*(1-fy)+img[y0,x1]*fx*(1-fy)+img[y1,x0]*(1-fx)*fy+img[y1,x1]*fx*fy)
 b64=lambda a:base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
 res={}
-def part(P,C,I,tgt):
+def part(P,C,I,tgt,cluster=False):
     """soudure par position, simplification, 1 subdivision, couleurs reechantillonnees sur le maillage dense (par partie : lentille et monture ne se melangent pas)"""
     q=np.round(P*100).astype(np.int64);_,first,inv=np.unique(q,axis=0,return_index=True,return_inverse=True);inv=inv.ravel()
     Pw=P[first];Cw=np.zeros((len(first),3));cnt=np.zeros(len(first));np.add.at(Cw,inv,C);np.add.at(cnt,inv,1);Cw/=cnt[:,None];Iw=inv[I]
     Iw=Iw[(Iw[:,0]!=Iw[:,1])&(Iw[:,1]!=Iw[:,2])&(Iw[:,0]!=Iw[:,2])]
-    ratio=max(0.0,1-tgt/len(Iw));Ps,Fs=fs.simplify(Pw.astype(np.float32),Iw.astype(np.int32),target_reduction=ratio,agg=6)
+    ratio=max(0.0,1-tgt/len(Iw));Ps,Fs=fs.simplify(Pw.astype(np.float32),Iw.astype(np.int32),target_reduction=ratio,agg=8)
     for _ in range(3):
-        if len(Fs)>1.4*tgt:Ps,Fs=fs.simplify(Ps,Fs,target_reduction=1-tgt/len(Fs),agg=9)
+        if len(Fs)>1.4*tgt:Ps,Fs=fs.simplify(Ps,Fs,target_reduction=1-tgt/len(Fs),agg=10)
     from scipy.spatial import cKDTree
-    em={};Pn=[p for p in Ps];Fn=[]
-    def mid(a,b):
-        k=(min(a,b),max(a,b))
-        if k not in em:em[k]=len(Pn);Pn.append((Ps[a]+Ps[b])/2)
-        return em[k]
-    for a,b,c in Fs:
-        ab,bc,ca=mid(a,b),mid(b,c),mid(c,a);Fn+=[(a,ab,ca),(ab,b,bc),(ca,bc,c),(ab,bc,ca)]
-    Ps=np.array(Pn,np.float32);Fs=np.array(Fn,np.int32);return Ps,Fs,Cw[cKDTree(Pw).query(Ps)[1]]
+    print('   part',len(Iw),'->',len(Fs),'cible',tgt)
+    if cluster or len(Fs)>1.6*tgt:   # maillage non manifold (le simplificateur s'arrete) : regroupement de sommets par grille, cellule ajustee a la cible
+        lo_,hi_=0.5,60;best=None
+        for _ in range(14):
+            cell=(lo_*hi_)**.5;qq=np.floor(Pw/cell).astype(np.int64);_,fi,iv=np.unique(qq,axis=0,return_index=True,return_inverse=True);iv=iv.ravel()
+            Pc=np.zeros((len(fi),3));cn=np.zeros(len(fi));np.add.at(Pc,iv,Pw);np.add.at(cn,iv,1);Pc/=cn[:,None];Fc=iv[Iw];Fc=Fc[(Fc[:,0]!=Fc[:,1])&(Fc[:,1]!=Fc[:,2])&(Fc[:,0]!=Fc[:,2])]
+            if len(Fc)>tgt:lo_=cell
+            else:hi_=cell;best=(Pc,Fc)
+        if best:Ps,Fs=best[0].astype(np.float32),best[1].astype(np.int32)
+    return Ps,Fs,Cw[cKDTree(Pw).query(Ps)[1]]
 for key,node,parts in SPEC:
     PP=[];CC=[];FF=[];off=0
     for pt in parts:
@@ -67,7 +69,7 @@ for key,node,parts in SPEC:
         for gi,(r,g,b,nm) in enumerate(d["C"]):
             vs=np.unique(I[G==gi].ravel())
             col[vs]=(sample(img,U[vs]) if img is not None else np.tile(np.clip(srgb(np.array([r,g,b])),0,1),(len(vs),1)))
-        Ps,Fs,Cs=part(P,col,I,TARGET[key][lens]);PP.append(Ps);CC.append(Cs);FF.append(Fs+off);off+=len(Ps)
+        Ps,Fs,Cs=part(P,col,I,TARGET[key][lens],key=="g3" and not lens);PP.append(Ps);CC.append(Cs);FF.append(Fs+off);off+=len(Ps)
     Ps=np.concatenate(PP);Fs=np.concatenate(FF);Cs=np.concatenate(CC)
     # repere : X largeur, Y haut, Z avant ; centre sur la boite de la partie avant (lentille), echelle metres
     lo,hi=Ps.min(0),Ps.max(0);w=hi[0]-lo[0];s=0.17/w
