@@ -45,17 +45,17 @@ function classement(){
 
 /* ---------- surfeurs des autres ---------- */
 function retirer(p){if(p.g&&p.g.parent)p.g.parent.remove(p.g);p.g=null;}
-function creer(p){
-  const c=S_,THREE=c.THREE,boards=c.boards(),ch=SB.RIDERS.includes(p.c)?p.c:SB.RIDERS[0],bd=boards.includes(p.b)?p.b:boards[0];
+function creer(p,c){
+  const THREE=c.THREE,boards=c.boards(),ch=SB.RIDERS.includes(p.c)?p.c:SB.RIDERS[0],bd=boards.includes(p.b)?p.b:boards[0];
   const RG=SB.makeRider(THREE,ch,bd),g=new THREE.Group();RG.root.rotation.y=-Math.PI/2;g.add(RG.root);
   if(SB.peers&&SB.peers.etiquette)g.add(SB.peers.etiquette(THREE,p.n));
   g.visible=false;c.world().add(g);p.g=g;p.R=RG;
 }
-function animer(p,now,dt){
-  const s=p.s;if(!s.length)return;
-  const c=S_,THREE=c.THREE,t=now-ARRIERE;while(s.length>2&&s[1].t<=t)s.shift();
+function animer(p,now,dt,c){
+  c=c||S_;const s=p.s;if(!s.length)return;
+  const THREE=c.THREE,t=now-ARRIERE;while(s.length>2&&s[1].t<=t)s.shift();
   if(p.g&&p.g.parent!==c.world())p.g=null;
-  if(!p.g)creer(p);
+  if(!p.g)creer(p,c);
   const a=s[0],b=s[1]||a,t0=Math.max(a.t,b.t-200),k=b===a?1:Math.max(0,Math.min(1,(t-t0)/Math.max(1,b.t-t0))),A=a.d.v,B=b.d.v,L=i=>A[i]+(B[i]-A[i])*k;
   p.g.position.set(L(0),L(1),L(2));p.g.quaternion.set(A[3],A[4],A[5],A[6]).slerp(new THREE.Quaternion(B[3],B[4],B[5],B[6]),k);p.g.visible=true;
   poser(p.R,b.d,dt);
@@ -124,6 +124,7 @@ function inviter(){
 function accepter(){
   if(!invit||performance.now()>invit.fin||accueil())return false;
   const v=invit;invit=null;panneau(null);quitter();
+  if(v.k==="concours"){if(SB.concours)SB.concours.rejoindre(v);return true;}
   ouvrir(v.r,v.level,false);G.pidHote=v.pid;SB.modes.set("race");S_.charger(v.level);return true;
 }
 function maintenance(){
@@ -133,7 +134,7 @@ function maintenance(){
   if(!G){
     if(invit){const reste=Math.ceil((invit.fin-now)/1000),L=S_.liste().find(l=>l[0]===invit.level);
       if(reste<=0||accueil()){panneau(null);invit=null;}
-      else panneau("inv"+invit.r,invit.n+" "+T("lance une course sur")+" "+(L?L[1]:invit.level)+"\n"+T("Rejoindre ?")+" ("+reste+" s)\n"+T("Entree ou Start a la manette"),[[T("Rejoindre"),accepter],[T("Ignorer"),()=>{invit=null;panneau(null);}]]);}
+      else panneau("inv"+invit.r,invit.n+" "+T(invit.k==="concours"?"lance un concours freestyle sur":"lance une course sur")+" "+(L?L[1]:invit.level)+"\n"+T("Rejoindre ?")+" ("+reste+" s)\n"+T("Entree ou Start a la manette"),[[T("Rejoindre"),accepter],[T("Ignorer"),()=>{invit=null;panneau(null);}]]);}
     return;
   }
   const L=S_.Lv();
@@ -162,15 +163,16 @@ function maintenance(){
   }
 }
 function annonce(m){
-  const d=m.d;if(m.left||!d||d.t!=="inv"||typeof d.r!=="string"||!/^[a-z0-9]{1,30}$/.test(d.r)||d.pid===pid||!(d.ms>500))return;
+  const d=m.d;if(m.left||!d||(d.t!=="inv"&&d.t!=="invc")||typeof d.r!=="string"||!/^[a-z0-9]{1,30}$/.test(d.r)||d.pid===pid||!(d.ms>500))return;
   if(G&&G.id===d.r)return;if(!S_.liste().some(l=>l[0]===d.level))return;
   if(invit&&invit.r===d.r){invit.fin=performance.now()+Math.min(INVITE,d.ms);return;}
   if(vues.has(d.r))return;vues.add(d.r);
-  invit={r:d.r,level:d.level,pid:d.pid,n:String(d.n||"").slice(0,16),fin:performance.now()+Math.min(INVITE,d.ms)};
+  invit={k:d.t==="invc"?"concours":"course",r:d.r,level:d.level,pid:d.pid,n:String(d.n||"").slice(0,16),fin:performance.now()+Math.min(INVITE,d.ms)};
 }
 let tPose=0;
 SB.versus={
-  poser,
+  poser,animer,abandonner:()=>quitter(),
+  util:{pid,moi,accueil,salle,bouton,annoncer:d=>{if(ann)ann.ordre(d);},prete:()=>!!(ann&&ann.ouverte())},
   init(c){S_=c;setInterval(maintenance,250);},
   /* appele a la fin de chaque reset() du jeu (chargement d'une piste, touche R) */
   onReset(){
