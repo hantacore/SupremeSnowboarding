@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v218 (2026-12-28)
+- **Ombres de nuages et brume en carrés sur mobile** : le bruit utilisait un hasard à base de `sin()` sur de grands arguments, dont la précision est insuffisante sur les GPU de téléphone (cellules du bruit visibles, sans lissage). Remplacé par un hasard sans `sin` (ombres de nuages au sol et brume volumétrique). Le rendu PC garde le même aspect lissé, avec un motif de nuages différent.
+
 ## v217 (2026-12-28)
 - **Éditeur : suppression d'objet** — un objet supprimé (ou annulé puis refait) restait visible jusqu'à l'export/rechargement quand il était déformé par le terrain (« melt » : arbres, rochers, etc.) : son maillage propre n'était pas retiré de la scène. Corrigé (`EDOBJ.remove`).
 
