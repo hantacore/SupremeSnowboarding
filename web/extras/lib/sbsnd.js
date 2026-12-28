@@ -22,9 +22,15 @@ O.init=function(ctx){
   else if(SB.sndCfg){O.ready=true;mkLoops();O.ambApply();}};
 O.setChar=function(n){n=(n||"").toLowerCase();O.char=n;if(!n||O.voiceOk[n]||!O.ready)return;O.voiceOk[n]=1;loadScript("extras/snd/voice_"+n+".js",()=>{});};
 /* v172 : file d'attente de voix (commentateur) : enchaine les echantillons sans chevauchement ; vol = volume ; retourne la duree totale prevue */
+O.speakersFn=null;   /* fourni par index.html : () => [{x,y,z}] des objets Speaker_Mid du niveau courant */
+function speakers(){try{const l=O.speakersFn&&O.speakersFn();return l?l.slice(0,24):[];}catch(e){return [];}}
 O.voice=function(names,vol){if(!O.ready||!O.on||!O.ctx)return 0;
   const now=O.ctx.currentTime;if(!O.vEnd||O.vEnd<now)O.vEnd=now+0.05;if(O.vEnd-now>6)return 0;   /* file trop longue : on abandonne la phrase */
-  let t=O.vEnd;for(const n of names){const b=buffer(n);if(!b)continue;const s=O.ctx.createBufferSource(),g=O.ctx.createGain();s.buffer=b;g.gain.value=vol||1;s.connect(g);g.connect(O.out);s.start(t);t+=b.duration+0.03;}
+  const SP=speakers();   /* v207 : haut-parleurs du niveau -> la voix sort uniquement de ces points 3D (tous, sommes) ; aucun -> sortie globale comme avant */
+  let t=O.vEnd;for(const n of names){const b=buffer(n);if(!b)continue;const s=O.ctx.createBufferSource(),g=O.ctx.createGain();s.buffer=b;g.gain.value=vol||1;
+    if(SP.length){const k=1/Math.sqrt(SP.length);for(const q of SP){const p=O.ctx.createPanner(),h=O.ctx.createGain();h.gain.value=k;p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=6;p.rolloffFactor=1.1;p.maxDistance=1e5;p.positionX.value=q.x;p.positionY.value=q.y;p.positionZ.value=q.z;g.connect(h);h.connect(p);p.connect(O.out);}}
+    else g.connect(O.out);
+    s.connect(g);s.start(t);t+=b.duration+0.03;}
   const d=t-O.vEnd;O.vEnd=t+0.15;return d;};
 function loop(name,rate0){if(!buffer(name))return null;const s=O.ctx.createBufferSource(),g=O.ctx.createGain();s.buffer=buffer(name);s.loop=true;s.playbackRate.value=rate0||1;g.gain.value=0;s.connect(g);g.connect(O.out);s.start();return {s,g};}
 function mkLoops(){

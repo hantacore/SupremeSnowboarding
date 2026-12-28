@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v208 (2026-12-28)
+- **Haut-parleur** (nouvel objet de décor, classe `Speaker_Mid`, modèle « bocina medios » fourni) : posable depuis l'éditeur comme les autres objets (catalogue des objets, rotation/échelle). Quand un niveau contient au moins un haut-parleur, la voix du commentateur sort uniquement de ces points, en son 3D (tous les haut-parleurs présents émettent, volume réparti) ; sans haut-parleur, comportement inchangé (sortie globale). Aucun niveau d'origine modifié. Le modèle « hautes fréquences » n'était pas dans le zip. La musique n'existant pas encore dans la version web, seule la voix est concernée pour l'instant.
+
 ## v207 (2026-12-28)
 
 - **Concours freestyle en ligne** (big air et half-pipe) : invitation au depart, chacun son tour sur 3 runs, meilleur run retenu, chute = 0, spectateurs a pied pres d'une camera de piste, tableau des scores, retransmission sur les ecrans (Billboard) de la carte.

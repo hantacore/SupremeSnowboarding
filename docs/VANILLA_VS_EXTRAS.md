@@ -48,3 +48,4 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - Habillage « Ulrika (tresses) » (v199) : défini dans `web/extras/models/skin_ulrika_carre.js` (utilise sbhair.js, options additionnelles à fallback inchangé).
 - Bouton plein écran (v204) : `web/extras/lib/sbfs.js` (aucun changement de comportement du jeu).
 - Correction des textures Mike/Vincent (v206) : données de base (chars.js, textures) corrigées, pas un extra ; voir CHANGELOG.
+- Haut-parleur (v208) : `web/extras/models/speaker.js` (classe `Speaker_Mid`, outil `tools/build_speaker.py`) ; `sbsnd.js` : `O.speakersFn` (sans haut-parleur dans le niveau, sortie de voix inchangée).

@@ -115,6 +115,7 @@ body.touch #mini{top:8px}
 <script src="extras/models/heli.js"></script>
 <script src="extras/models/billboard_curved.js"></script>
 <script src="extras/models/billboard_wide.js"></script>
+<script src="extras/models/speaker.js"></script>
 <script src="models/trees2.js"></script>
 <script src="models/trees3.js"></script>
 <script src="models/birds.js"></script>
@@ -887,6 +888,7 @@ function reset(){
   rider.rotation.set(0,0,0);if(R)R.mesh.rotation.set(0,0,0);camYaw=S.yaw;camera.position.set(S.p.x-Math.sin(S.yaw)*8,S.p.y+3,S.p.z-Math.cos(S.yaw)*8);
   if(SB.snd){const am=(Lv.ambiance||[]).map(e=>e.x!=null&&e.y==null?Object.assign({},e,{y:height(clamp(e.x,0,XMAX),clamp(e.z,0,ZMAX))+(e.h==null?3:e.h)}):e);
     for(const d of (Lv.lifts||[])){if(d.motor===false||!d.a)continue;const y=height(clamp(d.a[0],0,XMAX),clamp(d.a[1],0,ZMAX))+5;am.push({s:"moteur",v:d.mv==null?0.5:d.mv,f:0,x:d.a[0],y:y,z:d.a[1],r:12});}   /* moteur de chaque remontee : son 3D a la gare de depart */
+    SB.snd.speakersFn=()=>{if(!Lv||!Lv.objects)return null;const r=[];for(const o of Lv.objects)if(o[0]==="Speaker_Mid")r.push({x:o[1],y:height(clamp(o[1],0,XMAX),clamp(o[3],0,ZMAX))+(SB.dyOf?SB.dyOf(o,"Speaker_Mid"):0)+1.7*(o[4]||1),z:o[3]});return r;};   /* v207 : haut-parleurs poses dans le niveau (classe Speaker_Mid) : sources 3D du commentateur */
     SB.snd.ambSet(am);}   /* sons d'ambiance du niveau (level.json : ambiance:[{s,v,f}]) */
   if(Lv.lobby){WK.st=2;WK.tau=1;WK.mix=1;WK.t=0;S.walked=true;wkUi();toast("Lobby\nSaut devant la carte pour choisir une piste",3200);}   /* lobby : toujours a pied, impossible de chausser */
   else toast(Lv.name+"\nPousse pour partir (haut / RT)",2200);
