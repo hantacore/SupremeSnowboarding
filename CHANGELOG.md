@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v212 (2026-12-28)
+- Concours freestyle : l'ecran provisoire n'est pose que si la carte n'en a pas ; sinon les spectateurs sont places devant un ecran de la carte. Automatique sur toute rampe ou tout pipe.
+
 ## v211(2026-12-28)
 - **Masques de ski allégés** : de ≈9 000 à ≈300 triangles par masque (les personnages en font ≈1 100), soit environ 76 Ko au lieu de 650 Ko. Les formes sont plus anguleuses mais restent lisibles à distance de jeu. Mêmes réglages et même choix à l'accueil.
 

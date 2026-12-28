@@ -1,7 +1,7 @@
 /* sbconcours.js : concours freestyle en ligne (big air et half-pipe). Ajout du projet, pas du jeu d'origine.
    Quand un joueur demarre une rampe ou un pipe (freestyle ou competition), les autres sont invites. Chacun passe a son tour,
    3 fois ; le classement retient le meilleur des 3 runs ; une chute met le run a 0. Pendant un passage les autres sont a pied
-   devant un ecran provisoire a cote de l'arrivee, qui retransmet le run (les ecrans de la carte le font aussi).
+   devant un ecran qui retransmet le run : ceux de la carte, sinon un ecran provisoire a cote de l'arrivee.
    L'hote (celui qui a lance) tient l'ordre et les scores ; salle relais "k_<concours>". */
 (function(){
 const SB=window.SB;
@@ -37,10 +37,34 @@ function classement(){
 }
 
 /* ---------- spectateurs ---------- */
-/* point de rassemblement : devant un ecran provisoire pose a cote de la ligne d'arrivee, du cote le plus plat.
+/* La carte a-t-elle deja des ecrans (objets dont le modele declare des `screens`) ? Sinon le moteur en pose un provisoire :
+   rien a configurer, cela vaut pour toute rampe ou tout pipe, y compris crees avec l'editeur. */
+const aDesEcrans=()=>(C.Lv().objects||[]).some(o=>SB.models&&SB.models[o[0]]&&SB.models[o[0]].screens);
+/* devant un ecran de la carte : la face la plus commode (pres de l'arrivee, hors de la piste, terrain de niveau) */
+function devantEcran(){
+  if(!aDesEcrans()||!SB.vit)return null;
+  const THREE=C.THREE,tex=SB.vit.tex(THREE),path=C.path(),fin=path[path.length-1],h=C.height;let best=null;
+  C.world().updateMatrixWorld(true);
+  C.world().traverse(o=>{
+    if(!o.isMesh||!o.material||o.parent===temp||!(o.material.map===tex||(tv&&o.material.map===tv.rt.texture)))return;
+    const g=o.geometry,P=g.attributes.position,I=g.index,n=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),u=new THREE.Vector3();
+    for(let i=0;i<(I?I.count:P.count);i+=3){a.fromBufferAttribute(P,I?I.getX(i):i);b.fromBufferAttribute(P,I?I.getX(i+1):i+1);c.fromBufferAttribute(P,I?I.getX(i+2):i+2);n.add(u.subVectors(c,b).cross(a.sub(b)));}
+    n.transformDirection(o.matrixWorld);const l=Math.hypot(n.x,n.z);if(l<0.3)return;
+    g.computeBoundingBox();const m=g.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld),t=g.boundingBox.getSize(new THREE.Vector3()),sc=o.getWorldScale(new THREE.Vector3()).x;
+    const y0=h(m.x,m.z),ux=n.x/l,uz=n.z/l,base=Math.max(12,(m.y-y0)*2.2,Math.max(t.x,t.z)*sc*1.8);
+    for(const k of [1,1.5,2.2]){
+      const d=base*k,x=m.x+ux*d,z=m.z+uz*d,y=h(x,z),piste=Math.min(...path.map(p=>Math.hypot(p[0]-x,p[1]-z)));
+      const trop=Math.max(0,(m.y-y-1)/(d+3.8)-0.3),travers=Math.abs(h(x-uz*3,z+ux*3)-h(x+uz*3,z-ux*3)),dos=Math.abs(h(x+ux*4,z+uz*4)-y);   /* ecran pas trop haut, pas de mur a cote ni dans le dos */
+      const cout=Math.hypot(x-fin[0],z-fin[1])*0.3+(piste<6?60:0)+trop*400+travers*6+dos*6+d*0.5;
+      if(!best||cout<best.cout)best={cout,x,z,dx:-ux,dz:-uz};
+    }
+  });
+  return best;
+}
+/* sinon : devant un ecran provisoire pose a cote de la ligne d'arrivee, du cote le plus plat.
    Ecran tourne vers le haut de la piste, spectateurs en amont : ils le voient de face et l'arrivee est a cote d'eux. */
 const RECUL=10;
-function pointSpectateurs(){
+function pointProvisoire(){
   const path=C.path(),n=path.length,f=path[n-2]||path[n-1],a=path[Math.max(0,n-8)];
   let dx=f[0]-a[0],dz=f[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
   const h=C.height,h0=h(f[0],f[1]);let best=null;
@@ -56,7 +80,7 @@ function ecranTemp(veut){
   ecransOff();
   if(temp){if(temp.parent)temp.parent.remove(temp);temp.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});temp=null;}
   if(!veut||!SB.vit)return;
-  const THREE=C.THREE,s=pointSpectateurs(),L=8,H=L*SB.vit.VH/SB.vit.VW,BAS=1.4;
+  const THREE=C.THREE,s=pointProvisoire(),L=8,H=L*SB.vit.VH/SB.vit.VW,BAS=1.4;
   temp=new THREE.Group();temp.position.set(s.ex,C.height(s.ex,s.ez),s.ez);temp.rotation.y=Math.atan2(-s.dx,-s.dz);
   const noir=()=>new THREE.MeshBasicMaterial({color:0x10151d});
   const bloc=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),noir());m.position.set(x,y,z);temp.add(m);};
@@ -65,9 +89,10 @@ function ecranTemp(veut){
   C.world().add(temp);if(G)G.cherche=0;
 }
 function enSpectateur(){
-  const s=pointSpectateurs(),i=Math.max(0,G.ordre.indexOf(pid)),lat=(i%4-1.5)*1.6,rec=Math.floor(i/4)*1.8;
+  const s=devantEcran()||pointProvisoire(),i=Math.max(0,G.ordre.indexOf(pid)),lat=(i%4-1.5)*1.6,rec=Math.floor(i/4)*1.8;
   const x=s.x-s.dz*lat-s.dx*rec,z=s.z+s.dx*lat-s.dz*rec;
   G.spect=true;SB.hold=false;C.aPied(x,z,Math.atan2(s.dx,s.dz));
+  C.WK().cp=-0.45;   /* camera basse : on leve les yeux vers l'ecran */
 }
 /* ---------- mon passage ---------- */
 function monPassage(){
@@ -200,7 +225,7 @@ function ecransOn(){
 /* appele par le jeu juste avant le rendu de la scene : filme le surfeur qui passe depuis la camera de piste la plus proche */
 function filmer(now){
   if(!G||(G.phase!=="jeu"&&G.phase!=="fin")){ecransOff();return;}
-  ecranTemp(!!G.spect);
+  ecranTemp(!!G.spect&&!aDesEcrans());
   if(!(tv&&tv.on)){if(now<(G.cherche||0))return;G.cherche=now+2000;if(!ecransOn())return;}
   if(now-tv.last<80)return;tv.last=now;
   const qui=G.phase==="fin"?G.ordre.reduce((a,b)=>meilleur(b)>meilleur(a)?b:a):G.ordre[G.tour%G.ordre.length],p=G.peers.get(qui),cible=qui===pid?C.rider.position:p&&p.g?p.g.position:null;if(!cible)return;
