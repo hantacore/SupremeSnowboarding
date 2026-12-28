@@ -37,7 +37,7 @@ def sample(img,uv):
     h,w=img.shape[:2];x=(uv[:,0]%1)*(w-1);y=(1-(uv[:,1]%1))*(h-1);x0=np.floor(x).astype(int);y0=np.floor(y).astype(int);x1=np.minimum(x0+1,w-1);y1=np.minimum(y0+1,h-1);fx=(x-x0)[:,None];fy=(y-y0)[:,None]
     return (img[y0,x0]*(1-fx)*(1-fy)+img[y0,x1]*fx*(1-fy)+img[y1,x0]*(1-fx)*fy+img[y1,x1]*fx*fy)
 b64=lambda a:base64.b64encode(np.ascontiguousarray(a).tobytes()).decode()
-res={}
+res={};FOAM=26   # epaisseur de mousse conservee derriere la lentille (unites du modele)
 def part(P,C,I,tgt,cluster=False):
     """soudure par position, simplification, 1 subdivision, couleurs reechantillonnees sur le maillage dense (par partie : lentille et monture ne se melangent pas)"""
     q=np.round(P*100).astype(np.int64);_,first,inv=np.unique(q,axis=0,return_index=True,return_inverse=True);inv=inv.ravel()
@@ -58,24 +58,40 @@ def part(P,C,I,tgt,cluster=False):
         if best:Ps,Fs=best[0].astype(np.float32),best[1].astype(np.int32)
     return Ps,Fs,Cw[cKDTree(Pw).query(Ps)[1]]
 for key,node,parts in SPEC:
-    PP=[];CC=[];FF=[];off=0
+    L=[]
     for pt in parts:
         mname,tex,lens=pt[:3];only=pt[3] if len(pt)>3 else None
         d=data[mname];P=np.array(d["P"]).reshape(-1,3);U=np.array(d["U"]).reshape(-1,2);I=np.array(d["I"]).reshape(-1,3);G=np.array(d["G"])
         if only is not None:I=I[G==only];G=G[G==only]
         if key=="g1":P=P*[-1,1,-1]   # noeud pivote de pi autour de Y (cloner) : l'avant doit etre +Z
+        if key=="g2":P=P*[-1,-1,1]   # modele livre la tete en bas (encoche vers le haut) : retourne autour de Z
         img=np.asarray(Image.open(UP+"/textures/"+tex).convert("RGB"),np.float32)/255 if tex else None
         col=np.zeros((len(P),3))
         for gi,(r,g,b,nm) in enumerate(d["C"]):
             vs=np.unique(I[G==gi].ravel())
             col[vs]=(sample(img,U[vs]) if img is not None else np.tile(np.clip(srgb(np.array([r,g,b])),0,1),(len(vs),1)))
-        Ps,Fs,Cs=part(P,col,I,TARGET[key][lens],key=="g3" and not lens);PP.append(Ps);CC.append(Cs);FF.append(Fs+off);off+=len(Ps)
+        L.append((P,col,I,lens))
+    # l'elastique (sangle autour de la tete) est supprime : les tetes n'ont pas toutes la meme taille. On coupe la monture derriere la mousse.
+    lz=min(P[np.unique(I.ravel())][:,2].min() for P,_,I,l in L if l)
+    cut=lz-FOAM
+    PP=[];CC=[];FF=[];off=0;LENS=[]
+    for P,col,I,lens in L:
+        if not lens:
+            I=I[P[I][:,:,2].min(1)>=cut-6]
+            xm=np.abs(P[np.unique(I.ravel())][:,0]).max();T=P[I].mean(1);I=I[~((np.abs(T[:,0])>0.9*xm)&(T[:,2]<lz-2))]   # pattes de fixation de l'elastique sur les cotes
+        Ps,Fs,Cs=part(P,col,I,TARGET[key][lens],key=="g3" and not lens)
+        PP.append(Ps);CC.append(Cs);FF.append(Fs+off);off+=len(Ps)
+        if lens:LENS.append(Ps[np.unique(Fs)])
     Ps=np.concatenate(PP);Fs=np.concatenate(FF);Cs=np.concatenate(CC)
-    # repere : X largeur, Y haut, Z avant ; centre sur la boite de la partie avant (lentille), echelle metres
+    u=np.unique(Fs);mp=-np.ones(len(Ps),int);mp[u]=np.arange(len(u));Ps=Ps[u];Cs=Cs[u];Fs=mp[Fs]   # sommets non references (restes de simplification) retires
+    # repere de sortie : X centre (largeur), Y = sommet de l'encoche du nez (y=0, vers le haut), Z = face arriere du masque (z=0, l'avant en +Z) ; metres
     lo,hi=Ps.min(0),Ps.max(0);w=hi[0]-lo[0];s=0.17/w
-    ctr=np.array([(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,hi[2]-0.55*(hi[2]-lo[2])]) if False else np.array([(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2])
+    mid=np.abs(Ps[:,0]-(lo[0]+hi[0])/2)<0.03*w
+    LP=np.concatenate(LENS);lcy=(LP[:,1].min()+LP[:,1].max())/2
+    apex=lcy-0.032/s   # origine verticale : le centre de la lentille est 3,2 cm au-dessus (encoche du nez en bas) ; les 5 modeles n'ont pas la meme profondeur d'encoche
+    ctr=np.array([(lo[0]+hi[0])/2,apex,lo[2]])
     Pm=(Ps-ctr)*s
     res[key]=dict(w=0.17,n=int(len(Fs)),b=[[round(float(v),4) for v in Pm.min(0)],[round(float(v),4) for v in Pm.max(0)]],p=b64(np.round(Pm*10000).astype(np.int16).ravel()),i=b64(Fs.astype(np.uint16).ravel()),c=b64(np.round(np.clip(Cs,0,1)*255).astype(np.uint8).ravel()))
     print(key,"->",len(Fs),"tri ; bbox m",Pm.min(0).round(3),Pm.max(0).round(3))
-open(R+"/web/extras/models/goggles.js","w").write("/* GENERE par tools/build_goggles.py (5 masques de ski ; sommets x1e-4 m, couleurs cuites) */\n(window.SB=window.SB||{levels:{}});SB.goggles="+json.dumps(res,separators=(",",":"))+";\n")
+open(R+"/web/extras/models/goggles.js","w").write("/* GENERE par tools/build_goggles.py (5 masques de ski sans elastique ; sommets x1e-4 m ; origine = sommet de l'encoche du nez, face arriere ; couleurs cuites) */\n(window.SB=window.SB||{levels:{}});SB.goggles="+json.dumps(res,separators=(",",":"))+";\n")
 print(os.path.getsize(R+"/web/extras/models/goggles.js")//1024,"Ko")

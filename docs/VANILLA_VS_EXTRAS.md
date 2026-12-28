@@ -50,3 +50,4 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - Correction des textures Mike/Vincent (v206) : données de base (chars.js, textures) corrigées, pas un extra ; voir CHANGELOG.
 - Haut-parleur (v208) : `web/extras/models/speaker.js` (classe `Speaker_Mid`, outil `tools/build_speaker.py`) ; `sbsnd.js` : `O.speakersFn` (sans haut-parleur dans le niveau, sortie de voix inchangée).
 - Masques de ski (v209) : `web/extras/models/goggles.js`, `web/extras/lib/sbgog.js` ; `rider.js` : 4e argument optionnel `opts.goggles` (sans lui : rider inchangé) ; ligne « Masque » de `sbhome.js`.
+- Masques de ski v214 : sans elastique, origine du modele = encoche du nez ; placement sur le nez dans `sbgog.js` (aucun changement pour les riders sans masque).
