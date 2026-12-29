@@ -69,7 +69,8 @@ function comboNames(t,v){const ht=t.ht,fl=t.flips,pipe=t.type!==0,deg=Math.abs(h
   if(fl<0){v.push(ht<0?"Bs":"Fs");if(t.alley)v.push("Alley Oop");v.push(String(deg));v.push("Rodeo");return;}
   v.push(fsbs(t));if(t.alley)v.push("Alley Oop");v.push(String(deg));flipNames(t,v);}
 const sk=t=>t.sketchy?0.5:1;   /* Sketchy : points divises par 2 (v174) */
-const SKETCHY_COS=Math.cos(45*Math.PI/180);   /* v202 : 45 degres (etait 20) ; t.landing = |cos| donc identique dans les deux sens de glisse */
+const SKETCHY_COS=Math.cos(45*Math.PI/180);
+const TILT_COS=Math.cos(25*Math.PI/180);   /* v233 : ecart d'angle entre la planche et la pente au contact (nez / talon / carre qui accroche) : au-dela de 25 degres = sketchy ; la vitesse verticale n'y entre pas */   /* v202 : 45 degres (etait 20) ; t.landing = |cos| donc identique dans les deux sens de glisse */
 function rawOf(t,switchNow){const v=[];let air=false;const ht=t.ht,fl=t.flips,pipe=t.type!==0,ab=Math.abs(ht);
   if(t.sw)v.push("Switch");
   if(ht===0&&fl!==0){flipNames(t,v);}
@@ -93,7 +94,7 @@ J.land=function(o){const t=J.cur;if(!t||J.air<MIN_AIR||J.timer>=0)return null;
   let ht=halfTurns(t.spin,t.type===0?!t.rev:t.rev);if(!t.flipped)ht=-ht;t.ht=ht;
   if(t.type!==0){let c=t.flipped;if(t.type!==1)c=!c;t.alley=false;if(ht!==0){if(ht>0)c=!c;t.alley=c;}}
   t.grabRatio=t.grabFrames/t.frames;t.done=true;
-  t.sketchy=t.landing<SKETCHY_COS;   /* ajout hors DLL (v173) : planche desalignee de plus de 45 degres de la direction de glisse (avant ou arriere) a la reception */
+  t.tilt=o.tilt==null?1:Math.abs(o.tilt);t.sketchy=t.landing<SKETCHY_COS||t.tilt<TILT_COS;   /* ajout hors DLL (v173) : planche desalignee de plus de 45 degres de la direction de glisse (avant ou arriere) a la reception */
   t.raw=rawOf(t,o.sw)||"";if(t.sketchy)t.raw="Sketchy "+t.raw;t.name=t.raw.replace(/\*/g,"");t.high=t.type!==0&&ampPts(J.cfg.ampPipe,t.maxH)>8;   /* END_high : half-pipe et amplitude > 8 points (DAT_10163a6c) */
   t.tech=t.frames>=TECH_FRAMES&&t.landing>0.7&&t.grabRatio>0.7;
   return J.score(t);};

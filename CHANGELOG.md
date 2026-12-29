@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v233 (2026-12-29)
+- **Sketchy : angle vertical** : en plus de l'ecart horizontal (planche / direction de glisse > 45 deg), une reception est sketchy quand la planche est inclinee de plus de 25 deg par rapport a la pente au contact (nez ou talon qui plante, planche de cote : angle entre le haut de la planche et la normale de la pente). La vitesse verticale n'entre pas en jeu (vitesse et axe de la planche restent projetes dans le plan de la pente pour l'angle horizontal). Seuil : `TILT_COS` dans `lib/judge.js`.
+
 ## v232 (2026-12-29)
 - **Particules aussi dans la diffusion en direct** des parties en cours sur les ecrans du lobby (pour le surfeur suivi par la camera).
 

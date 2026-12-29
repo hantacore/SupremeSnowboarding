@@ -82,3 +82,7 @@ Tout est livre en v168 (juge, 4 modes, selection dans la carte du lobby, records
 ## Commentateur (v172)
 
 `snd/announcer/lines.txt` est une grammaire : chaque regle = alternatives (une par ligne, poids entier optionnel en tete), mots entre guillemets = fichiers .au, autres mots = regles. Evenements declenches par la DLL (FUN_100aa870 atterrissage, FUN_100ac460 chute, FUN_100ac5b0 / FUN_100aca60 notes, FUN_10141860 presentation) : `END_normal`, `END_technical`, `END_high`, `falling`, `pipe_success`, `pipe_failure`, `big_air_success`, `big_air_failure`, `welcome_to`, `next_up`. TRICK_NAME = mots du nom de figure (minuscules, espaces -> `_`) ; le grab est marque `*` et prend `END_<grab>` s'il est le dernier mot. `jumping` et `quarter_pipe` ne sont references nulle part dans la DLL (inutilises). Implementation : `web/extras/lib/sbann.js`.
+
+## Sketchy (ajout du port, hors DLL)
+Points de la figure et de l'amplitude divises par 2 si, a la reception : (1) l'axe de la planche s'ecarte de plus de 45 deg de la direction de glisse (avant ou arriere ; tous deux projetes dans le plan de la pente, la vitesse verticale ne compte pas), ou (2) (v233) le haut de la planche s'ecarte de plus de 25 deg de la normale de la pente (ecart d'angle planche / pente au contact : nez, talon ou carre qui accroche).
+

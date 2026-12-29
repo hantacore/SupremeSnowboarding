@@ -1116,7 +1116,7 @@ function stepIn(dt){
   if(RG?CONT:S.p.y<=g2){
     normal(S.p.x,S.p.z,n);const vn=S.v.dot(n),wasAir=RG?(!S.grounded&&!!S.airSt):!S.grounded;
     if(wasAir){
-      const jlc=jdgLandCos(n),hs=Math.hypot(S.v.x,S.v.z);
+      const jlc=jdgLandCos(n),hs=Math.hypot(S.v.x,S.v.z);lastN=lastN||new THREE.Vector3();lastN.copy(n);
       if(hs>PX.vitesseMini){const vy=Math.atan2(S.v.x,S.v.z),e=Math.abs(Math.atan2(Math.sin(S.yaw-vy),Math.cos(S.yaw-vy)));if(e>PX.atterrissageAngle&&Math.abs(e-Math.PI)>0.75){
         if(inPipe()){S.yaw=vy+(e>Math.PI/2?Math.PI:0);}   // dans le half-pipe la vitesse est souvent de travers (montee/descente du mur) : on realigne la planche au lieu de punir
         else{S.p.y=g2;crash("Mauvais atterrissage !");return;}}}
@@ -1343,8 +1343,10 @@ function jdgLandCos(nn){   /* cosinus entre l'axe avant de la planche et la dire
   if(S.rb)_jf.set(0,0,1).applyQuaternion(S.Qa);else _jf.set(Math.sin(S.yaw),0,Math.cos(S.yaw));
   _jv.copy(S.v);if(nn){_jf.addScaledVector(nn,-_jf.dot(nn));_jv.addScaledVector(nn,-_jv.dot(nn));}
   const l=_jv.length(),fl=_jf.length();return (l<0.3||fl<1e-3)?1:_jf.dot(_jv)/(l*fl);}
+let lastN=null;   /* v233 : normale de la pente au contact, pour l'ecart planche / pente */
+function jdgTilt(nn){return (S.rb&&nn)?clamp(S.tiltUp.dot(nn),-1,1):1;}   /* cosinus entre le haut de la planche et la normale de la pente (1 = a plat sur la pente) */
 function jdgLand(lc){const J=SB.judge;if(!J)return null;const hs=Math.hypot(S.v.x,S.v.z),swNow=!!S.sw!==(lc<0&&hs>1.5);
-  const r=J.land({landing:lc,sw:swNow});if(!r)return null;r.pts=Math.round(r.total*J.ptsScale);return r;}
+  const r=J.land({landing:lc,sw:swNow,tilt:jdgTilt(lastN)});if(!r)return null;r.pts=Math.round(r.total*J.ptsScale);return r;}
 /* ===== modes de jeu (lib/modes.js) : fin d'epreuve et panneau de resultats ===== */
 function resShow(o){
   let e=document.getElementById("res");if(!e){e=document.createElement("div");e.id="res";e.className="hud panel";e.style.cssText="left:50%;top:22%;transform:translateX(-50%);min-width:280px;max-width:90vw;padding:14px 20px;text-align:center;font:600 17px system-ui,sans-serif;line-height:1.5;z-index:30;pointer-events:none";document.body.appendChild(e);}
