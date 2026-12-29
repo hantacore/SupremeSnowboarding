@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v229 (2026-12-29)
+- Commentateur : en concours, il annonce le surfeur qui passe (et non le personnage de chaque spectateur) ; la replique "She's got to do better next time" est reservee aux surfeuses.
+
 ## v228 (2026-12-29)
 - **Radios du lobby** (extras/lib/sbmusic.js) : un dossier de `music_src/` = une radio de 2-3 morceaux d'un meme style ; `python3 tools/build_music.py` genere `web/extras/music/` (donnees embarquees, marche en double-clic). Dans le lobby la radio tourne en boucle (morceaux enchaines) et sort des **haut-parleurs du decor** (Speaker_Mid, sources 3D) ; sans haut-parleur : musique d'ambiance. Premier morceau : Progressive Powder (radio "Progressive"). Bouton **♪** (barre du haut) : musique oui / non, volume, choix de la radio, morceau suivant ; memorise ; la touche M coupe aussi la musique.
 - **Haut-parleur** : textures du mauvais cote des faces corrigees (les faces etaient toutes retournees : on voyait l'interieur du modele a travers). Bobinage d'origine rétabli, modele tourne de 180 deg pour garder la face avant (haut-parleurs) du meme cote. Modele regenere (tools/build_speaker.py).

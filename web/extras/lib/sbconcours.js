@@ -131,6 +131,8 @@ function monPassage(){
   G.spect=false;G.run={tour:G.tour,envoye:false,chutes:C.S().crashed||0};
   G.interne=true;C.reset();G.interne=false;
   SB.hold=true;G.depart=performance.now()+4000;
+  /* annonce du passage, avec le nom de son personnage ; les spectateurs la recoivent comme le reste des commentaires */
+  if(SB.ann&&SB.ann.active(G.level)){if(G.tour===0)SB.ann.say("welcome_to",{event:SB.modes.kind(G.level)==="pipe"?"half_pipe":"big_air"});SB.ann.say("next_up",{});}
 }
 function envoyer(v){
   if(!G||!G.run||G.run.envoye)return;G.run.envoye=true;G.run.v=Math.max(0,Math.round(v));
@@ -251,7 +253,7 @@ function recevoir(m){
     p.vu=performance.now();p.parti=false;return;
   }
   if(d.t==="voix"){   /* commentaires du surfeur qui passe : les spectateurs les entendent sortir de l'ecran */
-    if(G.spect&&d.pid===G.ordre[G.tour%G.ordre.length]&&Array.isArray(d.v)&&SB.snd)SB.snd.voice(d.v.slice(0,30).map(String).filter(n=>/^announcer\//.test(n)),1);
+    if(G.spect&&d.pid===G.ordre[G.tour%G.ordre.length]&&Array.isArray(d.v)&&SB.snd){const v=d.v.slice(0,30).map(String).filter(n=>/^announcer\//.test(n));if(SB.ann)SB.ann.load(()=>SB.snd.voice(v,1));}
     return;}
   if(d.t==="bye"){const p=G.peers.get(d.pid);if(p){p.parti=true;p.s=[];if(p.g&&p.g.parent)p.g.parent.remove(p.g);p.g=null;if(G.phase==="invitation"||G.phase==="attente")G.peers.delete(d.pid);}
     if(!G.hote&&d.pid===G.pidHote&&!G.fini)quitter(T("Concours annule"));return;}
@@ -276,12 +278,12 @@ function maintenance(){
   if(G.hote){
     if(G.phase==="invitation"){
       if(now>=G.tic){G.tic=now+1000;U.annoncer({t:"invc",k:"concours",pid,r:G.id,level:G.level,n:U.moi(),ms:Math.max(0,Math.round(G.fin-now))});}
-      if(now>=G.fin){if(!G.peers.size){quitter(T("Personne n'a rejoint : run en solo"));return;}G.phase="attente";}
+      if(now>=G.fin){if(!G.peers.size){{const id=G.level;quitter(T("Personne n'a rejoint : run en solo"));if(SB.ann)SB.ann.intro(id);}return;}G.phase="attente";}
       else panneau("hote",T("Concours : en attente de joueurs...")+" ("+Math.ceil((G.fin-now)/1000)+" s)"+[...G.peers.values()].map(p=>"\n+ "+p.n).join(""),[[T("Commencer maintenant"),()=>{if(G)G.fin=performance.now();}]]);
     }
     if(G.phase==="attente"){
       for(const [id,p] of G.peers)if(now-p.vu>ATTENTE)G.peers.delete(id);
-      if(!G.peers.size){quitter(T("Personne n'a rejoint : run en solo"));return;}
+      if(!G.peers.size){{const id=G.level;quitter(T("Personne n'a rejoint : run en solo"));if(SB.ann)SB.ann.intro(id);}return;}
       if([...G.peers.values()].every(p=>p.ready)||now>G.fin+ATTENTE)commencer();
       else panneau("att",T("Chargement de la piste chez les autres joueurs..."),[[T("Annuler"),()=>quitter()]]);
     }

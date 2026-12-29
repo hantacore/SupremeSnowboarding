@@ -6,6 +6,7 @@
 (function(){
 const SB=window.SB=window.SB||{levels:{}},O=SB.ann={on:true,loaded:0,q:[]};
 const CHARS=["vincent","ulrika","keith","karl","akiko","mike"];
+const FEMMES=["ulrika","akiko"];
 function load(cb){if(SB.annRules){cb();return;}O.q.push(cb);if(O.loaded)return;O.loaded=1;
   const e=document.createElement("script");e.src="extras/snd/announcer.js";e.onload=()=>{O.q.splice(0).forEach(f=>f());};e.onerror=()=>{O.loaded=0;O.q.length=0;};document.head.appendChild(e);}
 function pick(alts){let t=0;for(const a of alts)t+=a[0];if(t<=0)return alts[0];let r=Math.random()*t;for(const a of alts){r-=a[0];if(r<0)return a;}return alts[alts.length-1];}
@@ -26,9 +27,13 @@ O.say=function(ev,o){o=o||{};if(!O.on||!SB.snd||!SB.snd.ready)return;
     vars.CHARACTER_NAME=CHARS.indexOf(ch)>=0?[[1,[ch]]]:[[1,[]]];
     vars.TRICK_NAME=[[1,O.words(o.raw)]];
     if(o.event)vars.EVENT_NAME=[[1,[o.event]]];
-    const out=[];expand(ev,vars,out,0);if(out.length)SB.snd.voice(out,1);});};
+    const out=[];expand(ev,vars,out,0);
+    /* 13dwdg1 = "She's got to do better next time!" : seule replique genree ; pour un surfeur, "Better luck next time!" */
+    if(FEMMES.indexOf(ch)<0)for(let i=0;i<out.length;i++)if(out[i]==="announcer/13dwdg1")out[i]="announcer/13dwcc1";
+    if(out.length)SB.snd.voice(out,1);});};
+O.load=load;
 /* niveau : seuls half-pipe et tremplin ont un commentateur */
 O.active=id=>{const k=SB.modes?SB.modes.kind(id):"";return k==="pipe"||k==="ramp";};
-O.intro=function(id){if(!O.active(id))return;const ev=SB.modes.kind(id)==="pipe"?"half_pipe":"big_air";
+O.intro=function(id){if(!O.active(id)||(SB.concours&&SB.concours.state().phase))return;   /* en concours, c'est le surfeur qui passe qui est annonce */const ev=SB.modes.kind(id)==="pipe"?"half_pipe":"big_air";
   O.say("welcome_to",{event:ev});O.say("next_up",{});};
 })();
