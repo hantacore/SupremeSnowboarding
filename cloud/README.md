@@ -18,5 +18,5 @@ non reserves restent libres. La liste des joueurs en ligne et leur piste est vis
 ## Spectateurs et parties en cours (v230)
 - `WS /salle/<salle>?spec=1` : spectateur en lecture seule (8 au plus, non compte parmi les 16 joueurs, jamais annonce aux joueurs, ses messages sont ignores).
 - `/presence` : le client peut ajouter `live` ("c_<id>" course, "k_<id>" concours) a son message ; la liste des joueurs le republie, le lobby retransmet alors la partie sur ses ecrans.
-- Apres modification : `npx wrangler deploy` dans `cloud/`.
+- Apres modification : rien a faire, le push sur `main` redeploie le Worker (workflow `cloud.yml`, secrets Cloudflare requis).
 
