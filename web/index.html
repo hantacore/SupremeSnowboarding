@@ -2138,7 +2138,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={updateRivals,modeUi:id=>{modeUi(id);buildModeButtons();},endRun,crash,jdgPipeType,gatesApply,liftsRebuild,liftsTick,heliSpawn,heliTick,HEL,AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={get fx(){let k=0;for(let i=0;i<NP;i++)if(pLife[i]>0)k++;return k;},updateRivals,modeUi:id=>{modeUi(id);buildModeButtons();},endRun,crash,jdgPipeType,gatesApply,liftsRebuild,liftsTick,heliSpawn,heliTick,HEL,AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
@@ -2159,11 +2159,32 @@ const VIT={want:null,ok:false,t:0,camT:0,fr:0,sent:0,done:false};
 const vitCam=()=>camTV()?camList().length:Math.max(0,camList().findIndex(c=>c.camera_default));
 function vitSetup(){   /* demo auto d'un autre coureur, camera de piste au hasard */
   if(VIT.room&&SB.live){SB.hold=true;S.auto=false;S.running=false;reset();rider.visible=false;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;VIT.gp=null;SB.live.start(VIT.room,{THREE,world,boards:BOARDS});S.cam=vitCam();return;}   /* v230 : partie en cours retransmise (spectateur) */
-  if(VIT.ghost){const g=VIT.ghost;charIdx=Math.max(0,SB.RIDERS.indexOf(g.char));boardIdx=Math.max(0,BOARDS.indexOf(g.board));setRider();reset();SB.hold=true;S.auto=false;S.running=false;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;VIT.gp=null;S.cam=vitCam();return;}   /* v228 : vrai replay (ghost du hall of fame) : la physique est gelee, le surfeur rejoue la trace enregistree */
+  if(VIT.ghost){const g=VIT.ghost;charIdx=Math.max(0,SB.RIDERS.indexOf(g.char));boardIdx=Math.max(0,BOARDS.indexOf(g.board));setRider();reset();SB.hold=true;S.auto=false;S.running=false;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;VIT.gp=null;VIT.gr=false;VIT.py=undefined;S.cam=vitCam();return;}   /* v228 : vrai replay (ghost du hall of fame) : la physique est gelee, le surfeur rejoue la trace enregistree */
   SB.hold=false;
   charIdx=Math.floor(Math.random()*SB.RIDERS.length);boardIdx=Math.floor(Math.random()*BOARDS.length);setRider();reset();S.auto=true;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;
   S.cam=vitCam();}
 const _vq1=new THREE.Quaternion(),_vq2=new THREE.Quaternion();
+/* v231 : particules du replay (la physique est gelee, rien n'est emis par elle) : memes emissions que le jeu (nuage de poudreuse, gerbes de virage, jet au decollage), deduites de la trajectoire rejouee */
+function vitFx(dt,near){
+  if(!(dt>0)||!R)return;const sp=S.v.length(),gr=near[9]!==1&&Math.abs(S.p.y-height(S.p.x,S.p.z))<0.4,was=VIT.gr;VIT.gr=gr;
+  const mt=matAt(S.p.x,S.p.z),kk=Math.min(1,dt*4);S.pwd+=(mt.pw-S.pwd)*kk;S.pdp=clamp((S.pwd-0.35)/0.45,0,1);S.icd+=(mt.ice-S.icd)*kk;S.urd+=(mt.ur-S.urd)*kk;
+  if(sp<1)return;
+  normal(S.p.x,S.p.z,n);f.set(Math.sin(S.yaw),0,Math.cos(S.yaw));hd.copy(f).addScaledVector(n,-f.dot(n)).normalize();lat.crossVectors(n,hd);
+  if(was&&!gr){if(sp>8)takeoffSpray(0.3);return;}
+  if(!gr)return;
+  const spp=Math.min(sp,PSP_CAP),sfac=Math.pow(clamp((spp-3)/16,0,1),1.25),mfac=clamp(0.6+0.4*S.pwd-0.57*S.icd,0.03,1)*(1-0.85*S.urd);
+  const pwb=S.pwd*S.pwd*(0.3+0.7*S.pdp);
+  if(sp>3&&S.pwd>0.25){let nn=S.pwd*sfac*dt*(160+900*pwb);let k=Math.floor(nn);if(Math.random()<nn-k)k++;
+    for(let q=0;q<Math.min(k,40);q++){const bk=0.3+Math.random()*1.1,sw=(Math.random()-.5)*(0.9+0.7*pwb);emit(S.p.x-hd.x*bk+lat.x*sw,S.p.y+0.1,S.p.z-hd.z*bk+lat.z*sw,S.v.x*0.12+(Math.random()-.5)*(1+1.6*pwb),0.8+Math.random()*(1.4+2.6*pwb),S.v.z*0.12+(Math.random()-.5)*(1+1.6*pwb),0.4+Math.random()*(0.3+0.5*pwb));}}
+  PU.uSize.value=0.1*(1+1.1*pwb);
+  /* force du virage : vitesse de rotation du lap ; sens : le virage a gauche (lacet croissant) projette la neige vers l'exterieur */
+  let dy=0;if(VIT.py!==undefined)dy=Math.atan2(Math.sin(S.yaw-VIT.py),Math.cos(S.yaw-VIT.py));VIT.py=S.yaw;
+  S.str=(S.str||0)+((clamp(Math.abs(dy)/dt/2.2,0,1)*0.6)-(S.str||0))*Math.min(1,dt*12);
+  const str=clamp(S.str,0,1.2),inten=str,sd=dy>0?-1:1;
+  if(sp>3&&inten>0.1){const mul=sfac*mfac;let nn=inten*mul*dt*900*(1+4.5*pwb);let k=Math.floor(nn);if(Math.random()<nn-k)k++;
+    for(let q=0;q<Math.min(k,26+Math.round(70*pwb));q++){const al=(Math.random()-0.5)*1.3,ex=0.15,px=S.p.x+hd.x*al+lat.x*sd*ex,pz=S.p.z+hd.z*al+lat.z*sd*ex,py=S.p.y+0.06,sdp=spp*(0.05+0.2*str)*(0.55+0.9*Math.random())+0.3;
+      emit(px,py,pz,lat.x*sd*sdp*(1+0.5*pwb)+S.v.x*0.25,(0.5+Math.random()*(0.7+0.9*str*Math.min(1,sp/20)))*(1+0.8*pwb),lat.z*sd*sdp*(1+0.5*pwb)+S.v.z*0.25,(0.3+Math.random()*0.25)*(1+0.9*pwb));}}
+}
 function vitCR(p0,p1,p2,p3,k){const k2=k*k,k3=k2*k;return 0.5*((2*p1)+(-p0+p2)*k+(2*p0-5*p1+4*p2-p3)*k2+(-p0+3*p1-3*p2+p3)*k3);}   /* Catmull-Rom : vitesse continue entre deux echantillons a 20 Hz */
 function vitGhost(dt){   /* meme lecture que ghostsTick, appliquee au surfeur principal (camera de piste centree sur lui) ; v230 : trajectoire en spline, calques d'animation interpoles (au lieu de sauter a 20 Hz) */
   const d=VIT.ghost,hz=d.hz||20,n=d.f.length,x=Math.min(n-1.001,Math.max(0,VIT.t*hz)),i=Math.floor(x),fr=x-i,a=d.f[i],b=d.f[Math.min(n-1,i+1)],near=fr<0.5?a:b;
@@ -2174,7 +2195,7 @@ function vitGhost(dt){   /* meme lecture que ghostsTick, appliquee au surfeur pr
     px=vitCR(z0[0],a[0],b[0],c0[0],k)/100;py=vitCR(z0[1],a[1],b[1],c0[1],k)/100;pz=vitCR(z0[2],a[2],b[2],c0[2],k)/100;}
   rider.position.set(px,py,pz);S.p.set(px,py,pz);
   _vq1.set(a[3]/1000,a[4]/1000,a[5]/1000,a[6]/1000);_vq2.set(b[3]/1000,b[4]/1000,b[5]/1000,b[6]/1000);if(_vq1.dot(_vq2)<0){_vq2.x*=-1;_vq2.y*=-1;_vq2.z*=-1;_vq2.w*=-1;}_vq1.slerp(_vq2,k);rider.quaternion.copy(_vq1);
-  if(dt>0&&!jump&&VIT.gp){S.v.set((px-VIT.gp[0])/dt,(py-VIT.gp[1])/dt,(pz-VIT.gp[2])/dt);if(Math.hypot(S.v.x,S.v.z)>1)S.yaw=Math.atan2(S.v.x,S.v.z);}VIT.gp=[px,py,pz];
+  if(dt>0&&!jump&&VIT.gp){S.v.set((px-VIT.gp[0])/dt,(py-VIT.gp[1])/dt,(pz-VIT.gp[2])/dt);if(Math.hypot(S.v.x,S.v.z)>1)S.yaw=Math.atan2(S.v.x,S.v.z);}if(!jump)vitFx(dt,near);VIT.gp=[px,py,pz];
   if(R&&R.hasAnim){const same=(a[7]<0)===(b[7]<0);R.root.scale.z=near[7]<0?-1:1;if(R.inner)R.inner.rotation.y=(same&&!jump?a[8]+(b[8]-a[8])*k:near[8])/1000;
     const nl=near[10],ls=[],oth=near===a?b:a,onl=oth[10];
     for(let j=0;j<nl;j++){const o=11+j*4;let t=near[o+1],w=near[o+2];

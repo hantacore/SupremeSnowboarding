@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v231 (2026-12-29)
+- **Particules dans les replays des ecrans** (vrais replays du hall of fame) : nuage de poudreuse, gerbes de virage et jet au decollage sont de nouveau emis, deduits de la trajectoire rejouee (vitesse, rotation du lacet, nature de la neige, passage sol -> air) avec les memes formules que le jeu. Les demos automatiques les avaient deja (physique active) ; la retransmission en direct n'en a pas encore.
+
 ## v230 (2026-12-29)
 - **Ulrika (HD)** : nouvel habillage (extra) avec les nouvelles textures peau / veste / pantalon (1024 px au lieu de 256 ; bottes d'origine) ; meme maillage, memes UV et animations. A choisir a cote d'Ulrika dans le selecteur de personnage pour comparer. Source : `tools/data/ulrika_hd/`, generateur `tools/build_ulrika_hd.py` -> `extras/models/skin_ulrika_hd.js`.
 - **Public** : les spectateurs 3D (Audience, Audience_2..4, deja tres peu de facettes : 68 a 123) sont maintenant lisses (normales jusqu'a 88 deg au lieu de 55, double subdivision) pour supprimer l'aspect anguleux ; `?aud0` = rendu precedent. Les "Plane_Audience" sont des cartes a 2 faces texturees : rien a lisser.
