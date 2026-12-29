@@ -337,9 +337,11 @@ function filmer(now){
   for(const [mesh] of tv.meshes)mesh.visible=false;
   if(temp)temp.visible=false;   /* l'ecran provisoire ne doit pas masquer le surfeur filme */
   if(F)F.visible=true;const cache=C.rider.visible;if(F&&qui===pid)C.rider.visible=false;
+  const c3=SB.cams3d&&SB.cams3d.state&&SB.cams3d.state.g,c3v=c3&&c3.visible;if(c3)c3.visible=false;   /* on filme depuis une camera : son modele 3D masquerait l'image */
   const retablir=C.allege?C.allege():null;
   renderer.setRenderTarget(tv.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);
   if(retablir)retablir();
+  if(c3)c3.visible=c3v;
   const o=incrustation();if(o){renderer.setRenderTarget(tv.rt);const ac=renderer.autoClear;renderer.autoClear=false;renderer.render(o.sc,o.cam);renderer.autoClear=ac;renderer.setRenderTarget(null);}
   if(F)F.visible=false;C.rider.visible=cache;
   for(const [mesh] of tv.meshes)mesh.visible=true;

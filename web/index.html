@@ -1651,7 +1651,7 @@ function updateCamera(dt){
   if(S.cam<nl){const f2=(list[S.cam].fov||66)+Math.min(sp,40)*FOVSP;if(Math.abs(camera.fov-f2)>0.1){camera.fov+=(f2-camera.fov)*Math.min(1,dt*3);camera.updateProjectionMatrix();}}
   followSky();
 }
-/* v222 : camera de piste placee sous le relief (frequent avec les positions d'origine) ou masquee par une bosse : on la remonte
+/* v224 : camera de piste placee sous le relief (frequent avec les positions d'origine) ou masquee par une bosse : on la remonte
    jusqu'a voir la cible. p = position de la camera, t = cible (y vers le haut) ; rend la hauteur a utiliser. */
 function camSol(p,t){let y=Math.max(p.y,height(p.x,p.z)+2);
   for(let k=1;k<12;k++){const u=k/14,gx=p.x+(t.x-p.x)*u,gz=p.z+(t.z-p.z)*u,manque=height(gx,gz)+0.5-(y+(t.y-y)*u);if(manque>0)y+=manque/(1-u);}
@@ -2137,13 +2137,8 @@ function frame(now){
   raceLogic();updateRivals(dt);if(Lv.lobby&&SB.lobby)SB.lobby.update(dt);
   for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pAge[i]=Math.min(1,1-pLife[i]/pMax[i]);pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;pVel[i*3+1]-=24*dt;if(pLife[i]<=0||(pVel[i*3+1]<0&&pPos[i*3+1]<height(pPos[i*3],pPos[i*3+2])+0.02))pPos[i*3+1]=-9999,pLife[i]=0;}}
   pg.attributes.position.needsUpdate=true;pg.attributes.aAge.needsUpdate=true;pg.attributes.aVel.needsUpdate=true;PU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];
-<<<<<<< Updated upstream
-  if(!window.__hold){updateRider(dt);ghostRecord(dt);updateCamera(dt);if(Lv.lobby&&SB.lobby)SB.lobby.post(dt);}ghostsTick(dt);if(SB.peers&&R)SB.peers.tick(dt,{lobby:!!Lv.lobby,THREE,world,rider,R,WK,char:SB.RIDERS[charIdx],board:BOARDS[boardIdx],boards:BOARDS});if(SB.versus&&!SHOW&&Lv)SB.versus.tick(dt);if(SB.concours&&!SHOW&&Lv)SB.concours.tick(dt);audioUpdate();hud();if(SHOW)vitTick(now,dt);
-  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);heliTick(now);if(SB.cams3d&&SB.cams3d.tick&&S&&S.p)SB.cams3d.tick(now,S.p,camera);liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);(SB.concours&&!SHOW&&SB.concours.tv(now),renderer.render(scene,camera));if(SHOW)vitShot(now);requestAnimationFrame(frame);
-=======
   if(!window.__hold){updateRider(dt);ghostRecord(dt);updateCamera(dt);if(Lv.lobby&&SB.lobby)SB.lobby.post(dt);if(SB.concours&&!SHOW)SB.concours.post(dt);}ghostsTick(dt);if(SB.peers&&R)SB.peers.tick(dt,{lobby:!!Lv.lobby,THREE,world,rider,R,WK,char:SB.RIDERS[charIdx],board:BOARDS[boardIdx],boards:BOARDS});if(SB.versus&&!SHOW&&Lv)SB.versus.tick(dt);if(SB.concours&&!SHOW&&Lv)SB.concours.tick(dt);audioUpdate();hud();if(SHOW)vitTick(now,dt);
-  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);heliTick(now);liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);(SB.concours&&!SHOW&&SB.concours.tv(now),renderer.render(scene,camera));if(SHOW)vitShot(now);requestAnimationFrame(frame);
->>>>>>> Stashed changes
+  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);heliTick(now);if(SB.cams3d&&SB.cams3d.tick&&S&&S.p)SB.cams3d.tick(now,S.p,camera);liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);(SB.concours&&!SHOW&&SB.concours.tv(now),renderer.render(scene,camera));if(SHOW)vitShot(now);requestAnimationFrame(frame);
 }
 setRider();
 $("btex").onclick=e=>{if(e.altKey){SB.texClear().then(()=>{toast("Textures embarquees restaurees - rechargement...",1500);setTimeout(()=>location.reload(),600);});}else SB.texPick((m,ok)=>{toast(m,4000);if(ok)setTimeout(()=>location.reload(),1200);});$("btex").blur();};
