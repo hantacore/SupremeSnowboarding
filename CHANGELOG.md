@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v227 (2026-12-29)
+- Concours freestyle : commentaires beaucoup plus forts depuis l'ecran (volume propre, plein volume jusqu'a 18 m).
+
 ## v226 (2026-12-29)
 - **Correctif gel** : `SB.snd.emit is not a function` (ancien sbsnd.js encore en cache du navigateur avec le nouvel index.html) plantait la boucle de rendu a chaque image. Les sons 3D de l'helicoptere et des drones sont maintenant proteges (verification de la fonction + try/catch) : au pire ils sont muets, jamais de gel. Un rechargement force (Ctrl+F5) charge le bon sbsnd.js.
 

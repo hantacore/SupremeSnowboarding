@@ -28,7 +28,7 @@ O.voice=function(names,vol){if(!O.ready||!O.on||!O.ctx)return 0;
   const now=O.ctx.currentTime;if(!O.vEnd||O.vEnd<now)O.vEnd=now+0.05;if(O.vEnd-now>6)return 0;   /* file trop longue : on abandonne la phrase */
   const SP=speakers();   /* v207 : haut-parleurs du niveau -> la voix sort uniquement de ces points 3D (tous, sommes) ; aucun -> sortie globale comme avant */
   let t=O.vEnd;for(const n of names){const b=buffer(n);if(!b)continue;const s=O.ctx.createBufferSource(),g=O.ctx.createGain();s.buffer=b;g.gain.value=vol||1;
-    if(SP.length){const k=1/Math.sqrt(SP.length);for(const q of SP){const p=O.ctx.createPanner(),h=O.ctx.createGain();h.gain.value=k;p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=6;p.rolloffFactor=1.1;p.maxDistance=1e5;p.positionX.value=q.x;p.positionY.value=q.y;p.positionZ.value=q.z;g.connect(h);h.connect(p);p.connect(O.out);}}
+    if(SP.length){const k=1/Math.sqrt(SP.length);for(const q of SP){const p=O.ctx.createPanner(),h=O.ctx.createGain();h.gain.value=q.vol||k;   /* v227 : l'ecran regarde par les spectateurs a son propre volume */p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=q.ref||6;p.rolloffFactor=1.1;p.maxDistance=1e5;p.positionX.value=q.x;p.positionY.value=q.y;p.positionZ.value=q.z;g.connect(h);h.connect(p);p.connect(O.out);}}
     else g.connect(O.out);
     s.connect(g);s.start(t);t+=b.duration+0.03;}
   const d=t-O.vEnd;O.vEnd=t+0.15;return d;};

@@ -356,7 +356,7 @@ SB.concours={
   post(dt){if(C)regarder(dt);},
   zoom(){return zoom;},
   /* l'ecran regarde est aussi un haut-parleur du commentateur */
-  sons(){return G&&G.spect&&G.ecran?[{x:G.ecran.x,y:G.ecran.y,z:G.ecran.z}]:[];},
+  sons(){return G&&G.spect&&G.ecran?[{x:G.ecran.x,y:G.ecran.y,z:G.ecran.z,vol:1.5,ref:18}]:[];},
   rejoindre,tv:filmer,
   onReset(){
     const L=C&&C.Lv();if(!L)return;
