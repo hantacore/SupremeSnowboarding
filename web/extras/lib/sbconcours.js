@@ -9,6 +9,7 @@ if(!SB||!SB.net||!SB.net.enabled||!SB.versus||window.top!==window)return;
 const V=SB.versus,U=V.util,pid=U.pid,INVITE=10000,ATTENTE=30000,RUNS=3,MAX=8,ENTRE=5000;
 const T=s=>SB.t?SB.t(s):s;
 let C=null,G=null,calme=false,boite=null,table=null,tPose=0,tv=null,temp=null;
+let ov=null;
 const limite=()=>SB.modes.limit(C.Lv().id);
 const freestyle=L=>{const k=L&&SB.modes.kind(L.id);return (k==="pipe"||k==="ramp")&&/^(free|comp)$/.test(SB.modes.get(L.id));};
 function mode(m){SB.modes.set(m);const s=document.getElementById("lmode");if(s&&C.Lv())s.value=SB.modes.get(C.Lv().id);}
@@ -25,7 +26,7 @@ const nomDe=id=>id===pid?U.moi():(G.peers.get(id)||{}).n||"?";
 const meilleur=id=>Math.max(0,...(G.scores[id]||[]).filter(v=>v!=null));
 function classement(){
   if(!table)table=div("position:fixed;right:8px;top:30%;z-index:19;display:none;background:rgba(12,24,44,.78);color:#fff;border-radius:10px;padding:8px 10px;font:13px system-ui,sans-serif;pointer-events:none");
-  if(!G||!G.ordre.length){table.style.display="none";return;}
+  if(!G||!G.ordre.length||zoom){table.style.display="none";return;}
   const n=G.ordre.length,cur=G.fini?null:G.ordre[G.tour%n],runCur=Math.floor(G.tour/n),ids=G.ordre.slice().sort((a,b)=>meilleur(b)-meilleur(a));
   table.textContent="";const t=document.createElement("table");t.style.cssText="border-collapse:collapse;white-space:nowrap";
   const ligne=(cells,gras)=>{const tr=document.createElement("tr");cells.forEach((c,i)=>{const td=document.createElement(gras?"th":"td");td.textContent=c;td.style.cssText="padding:1px 6px;text-align:"+(i===1?"left":"right");tr.appendChild(td);});t.appendChild(tr);};
@@ -51,13 +52,14 @@ function devantEcran(){
     for(let i=0;i<(I?I.count:P.count);i+=3){a.fromBufferAttribute(P,I?I.getX(i):i);b.fromBufferAttribute(P,I?I.getX(i+1):i+1);c.fromBufferAttribute(P,I?I.getX(i+2):i+2);n.add(u.subVectors(c,b).cross(a.sub(b)));}
     n.transformDirection(o.matrixWorld);const l=Math.hypot(n.x,n.z);if(l<0.3)return;
     g.computeBoundingBox();const m=g.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld),t=g.boundingBox.getSize(new THREE.Vector3()),sc=o.getWorldScale(new THREE.Vector3()).x;
+    const ecran={x:m.x,y:m.y,z:m.z,nx:n.x/l,nz:n.z/l,w:Math.max(t.x,t.z)*sc,h:t.y*sc};
     const y0=h(m.x,m.z),ux=n.x/l,uz=n.z/l,base=Math.max(12,(m.y-y0)*2.2,Math.max(t.x,t.z)*sc*1.8);
     for(const k of [1,1.5,2.2]){
       const d=base*k,x=m.x+ux*d,z=m.z+uz*d,y=h(x,z),piste=Math.min(...path.map(p=>Math.hypot(p[0]-x,p[1]-z)));
       const trop=Math.max(0,(m.y-y-1)/(d+3.8)-0.3),travers=Math.abs(h(x-uz*3,z+ux*3)-h(x+uz*3,z-ux*3)),dos=Math.abs(h(x+ux*4,z+uz*4)-y);   /* ecran pas trop haut, pas de mur a cote ni dans le dos */
       const large=SB.models.Billboard_Wide&&g.parameters&&g.parameters.width===SB.models.Billboard_Wide.screens[0].w;   /* un ecran large passe avant les autres */
       const cout=(large?-1000:0)+Math.hypot(x-fin[0],z-fin[1])*0.3+(piste<6?60:0)+trop*400+travers*6+dos*6+d*0.5;
-      if(!best||cout<best.cout)best={cout,x,z,dx:-ux,dz:-uz};
+      if(!best||cout<best.cout)best={cout,x,z,dx:-ux,dz:-uz,ecran};
     }
   });
   return best;
@@ -114,8 +116,12 @@ function ecranTemp(veut){
   e.position.set(sc.c[0],sc.c[1],sc.c[2]+0.015);temp.add(e);
   C.world().add(temp);if(G)G.cherche=0;
 }
+function ecranDe(s){   /* le Billboard_Wide provisoire pose au point s */
+  if(s.ecran)return s.ecran;const sc=SB.models.Billboard_Wide.screens[0];
+  return {x:s.ex,y:C.height(s.ex,s.ez)+sc.c[1],z:s.ez,nx:-s.dx,nz:-s.dz,w:sc.w,h:sc.h};
+}
 function enSpectateur(){
-  const s=devantEcran()||pointProvisoire(),i=Math.max(0,G.ordre.indexOf(pid)),lat=(i%4-1.5)*1.6,rec=Math.floor(i/4)*1.8;
+  const s=devantEcran()||pointProvisoire();G.ecran=SB.models&&SB.models.Billboard_Wide?ecranDe(s):s.ecran;const i=Math.max(0,G.ordre.indexOf(pid)),lat=(i%4-1.5)*1.6,rec=Math.floor(i/4)*1.8;
   const x=s.x-s.dz*lat-s.dx*rec,z=s.z+s.dx*lat-s.dz*rec;
   G.spect=true;SB.hold=false;C.aPied(x,z,Math.atan2(s.dx,s.dz));
   C.WK().cp=-0.45;   /* camera basse : on leve les yeux vers l'ecran */
@@ -130,6 +136,67 @@ function envoyer(v){
   if(!G||!G.run||G.run.envoye)return;G.run.envoye=true;G.run.v=Math.max(0,Math.round(v));
   if(G.hote)noter(pid,G.run.tour,G.run.v);
 }
+
+/* ---------- enregistrement des runs : le meilleur de chacun est rejoue a la fin sur l'ecran ---------- */
+function enregistrer(id,d){
+  if(d.w||G.fini)return;const now=performance.now();   /* d.w : a pied, donc pas en train de rider */
+  let r=G.rec;if(!r||r.tour!==G.tour)r=G.rec={id,tour:G.tour,run:Math.floor(G.tour/G.ordre.length),t0:now,f:[]};
+  if(r.fait||r.f.length>=2000)return;
+  if(r.f.length===1&&Math.hypot(d.v[0]-r.f[0].d.v[0],d.v[2]-r.f[0].d.v[2])<1.5){r.t0=now;r.f[0]={t:0,d};return;}   /* encore au depart */
+  r.f.push({t:now-r.t0,d});
+}
+function garder(){
+  const r=G.rec;if(!r||r.fait)return;const v=(G.scores[r.id]||[])[r.run];if(v==null)return;r.fait=true;
+  if(r.f.length>1&&(!G.best[r.id]||v>G.best[r.id].v))G.best[r.id]={v,f:r.f};
+}
+const vainqueur=()=>G.ordre.slice().sort((a,b)=>meilleur(b)-meilleur(a))[0];
+/* replay du meilleur run du vainqueur : un surfeur "fantome", visible seulement sur l'ecran */
+function fantome(now,dt){
+  const id=vainqueur(),rp=G.best[id];if(!rp)return null;
+  if(!G.fant||G.fant.id!==id){const p=G.peers.get(id);G.fant={id,n:nomDe(id),c:p?p.c:C.char(),b:p?p.b:C.board(),s:[],g:null,t0:now};}
+  const F=G.fant,f=rp.f,dur=f[f.length-1].t,tr=(now-F.t0)%(dur+2000);let i=0;while(i<f.length-2&&f[i+1].t<=tr)i++;
+  const base=now-150-tr;F.s=[{t:base+f[i].t,d:f[i].d},{t:base+f[i+1].t,d:f[i+1].d}];V.animer(F,now,dt,C);F.g.visible=false;
+  return F.g;
+}
+/* classement incruste dans l'image de l'ecran ; les bords haut et bas sont rognes par le panneau : tout reste au centre */
+function incrustation(){
+  const fin=G.phase==="fin",n=G.ordre.length,run=Math.floor(G.tour/n),qui=G.ordre[G.tour%n];
+  if(!fin&&(G.scores[qui]||[])[run]==null)return null;   /* seulement entre deux passages et a la fin */
+  const ids=G.ordre.slice().sort((a,b)=>meilleur(b)-meilleur(a)),sig=JSON.stringify([fin,ids.map(id=>[nomDe(id),G.scores[id]])]);
+  const W=SB.vit.VW,H=SB.vit.VH,THREE=C.THREE;
+  if(!ov){const cv=document.createElement("canvas");cv.width=W;cv.height=H;const tx=new THREE.CanvasTexture(cv);tx.minFilter=THREE.LinearFilter;tx.generateMipmaps=false;
+    const sc=new THREE.Scene(),m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false}));m.frustumCulled=false;sc.add(m);
+    ov={cv,tx,sc,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1),sig:""};}
+  if(ov.sig!==sig){ov.sig=sig;const x=ov.cv.getContext("2d");x.clearRect(0,0,W,H);
+    const lh=Math.min(34,224/Math.max(1,ids.length)),haut=58+ids.length*lh,y0=(H-haut)/2;
+    x.fillStyle=fin?"rgba(8,18,34,.66)":"rgba(8,18,34,.82)";x.fillRect(36,y0,W-72,haut+8);x.textBaseline="middle";
+    const txt=(s,px,py,al,coul,taille)=>{x.textAlign=al;x.fillStyle=coul;x.font="600 "+taille+"px system-ui,sans-serif";x.fillText(s,px,py);};
+    txt(T(fin?"Classement final":"Classement"),56,y0+22,"left","#fff",22);["R1","R2","R3",T("Meilleur")].forEach((c,i)=>txt(c,[330,394,458,536][i],y0+22,"right","#9fb4c8",15));
+    ids.forEach((id,i)=>{const py=y0+46+i*lh+lh/2,or=i===0,coul=or?"#ffd34d":"#fff",t=Math.min(or?22:19,lh*0.7),s=G.scores[id]||[];
+      if(or){x.fillStyle="rgba(255,200,40,.18)";x.fillRect(40,py-lh/2,W-80,lh);}
+      txt((i+1)+". "+nomDe(id),56,py,"left",coul,t);for(let r=0;r<3;r++)txt(s[r]!=null?String(s[r]):"-",330+r*64,py,"right",coul,t*0.85);txt(String(meilleur(id)),536,py,"right",coul,t);});
+    ov.tx.needsUpdate=true;}
+  return ov;
+}
+
+/* ---------- regarder l'ecran en grand (saut devant l'ecran ; saut / frein / Echap : retour), comme dans le lobby ---------- */
+let zoom=false,zt=0,saut=true,frein=false,aide=null;
+function finZoom(){if(boite)boite.style.visibility="";if(zoom&&C)C.rider.visible=true;zoom=false;zt=0;if(aide)aide.style.display="none";document.body.classList.remove("ecranzoom");}
+function regarder(dt){
+  const E=G&&G.spect&&G.ecran,INP=C.INP,jp=INP.jump&&!saut,fr=INP.brake&&!frein;saut=INP.jump;frein=INP.brake;
+  if(!E){if(zoom||zt)finZoom();else if(aide)aide.style.display="none";return;}
+  const p=C.S().p,dx=p.x-E.x,dz=p.z-E.z,dev=dx*E.nx+dz*E.nz,cote=Math.abs(dx*E.nz-dz*E.nx),pres=dev>0.3&&dev<Math.max(26,E.w*3)&&cote<E.w/2+7;
+  if(zoom&&(jp||fr)){zoom=false;C.rider.visible=true;}else if(!zoom&&pres&&jp){zoom=true;C.rider.visible=false;}
+  if(!aide){aide=div("position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:38;display:none;background:rgba(12,24,44,.85);color:#fff;border-radius:10px;padding:6px 14px;font:14px system-ui,sans-serif;pointer-events:none;white-space:nowrap");}
+  aide.textContent=T(zoom?"Saut / frein / Echap : retour":"Saut : regarder l'ecran");aide.style.display=zoom||pres?"":"none";
+  zt+=((zoom?1:0)-zt)*Math.min(1,dt*5);if(!zoom&&zt<0.003)zt=0;
+  document.body.classList.toggle("ecranzoom",zoom||zt>0.05);if(boite)boite.style.visibility=zoom?"hidden":"";
+  if(!zt)return;
+  const THREE=C.THREE,cam=C.camera,e=zt*zt*(3-2*zt),t20=Math.tan(20*Math.PI/180),dist=Math.max(E.h*1.12/(2*t20),E.w*1.06/(2*t20*(cam.aspect||1.78)));
+  const c=new THREE.Vector3(E.x,E.y,E.z),o=new THREE.Vector3(E.x+E.nx*dist,E.y,E.z+E.nz*dist),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(o,c,new THREE.Vector3(0,1,0)));
+  cam.position.lerp(o,e);cam.quaternion.slerp(q,e);cam.fov+=(40-cam.fov)*e;cam.updateProjectionMatrix();C.followSky();
+}
+addEventListener("keydown",e=>{if(zoom&&e.code==="Escape"){zoom=false;C.rider.visible=true;e.preventDefault();}});
 
 /* ---------- hote ---------- */
 function noter(id,tour,v){
@@ -151,14 +218,14 @@ function appliquer(){
 
 /* ---------- entree / sortie ---------- */
 function ouvrir(id,level,hote,avant){
-  G={id,level,hote,phase:hote?"invitation":"charge",peers:new Map(),ordre:[],scores:{},tour:0,vu:-1,avant,debut:performance.now(),vuHote:performance.now(),tic:0};
+  G={id,level,hote,phase:hote?"invitation":"charge",peers:new Map(),ordre:[],scores:{},best:{},tour:0,vu:-1,avant,debut:performance.now(),vuHote:performance.now(),tic:0};
   G.room=U.salle("k_"+id,m=>recevoir(m));
 }
 function quitter(msg){
   if(!G)return;const g=G;G=null;SB.hold=false;
   g.room.ordre({t:g.hote&&!g.fini?"cancel":"bye",pid});g.room.fermer();
   for(const p of g.peers.values())if(p.g&&p.g.parent)p.g.parent.remove(p.g);
-  panneau(null);classement();ecranTemp(false);ecransOff();mode(g.avant);if(msg)C.toast(msg,3000);
+  panneau(null);classement();ecranTemp(false);ecransOff();finZoom();if(g.fant&&g.fant.g&&g.fant.g.parent)g.fant.g.parent.remove(g.fant.g);mode(g.avant);if(msg)C.toast(msg,3000);
 }
 function inviter(){
   const L=C.Lv();
@@ -179,9 +246,13 @@ function recevoir(m){
     let p=G.peers.get(d.pid);
     if(!p){if(G.hote&&(G.phase!=="invitation"&&G.phase!=="attente"||G.peers.size>=MAX-1))return;p={n:String(d.n||"").slice(0,16),c:d.c,b:d.b,s:[],g:null,sc:0,ready:false};G.peers.set(d.pid,p);}
     if(pose){p.s.push({t:performance.now(),d});if(p.s.length>12)p.s.shift();p.ready=!!d.ready;p.sc=+d.sc||0;
+      if(G.phase==="jeu"&&d.pid===G.ordre[G.tour%G.ordre.length]&&!(d.res&&d.res.n===G.tour))enregistrer(d.pid,d);
       if(G.hote&&d.res&&d.res.n===G.tour)noter(d.pid,d.res.n,+d.res.v||0);}
     p.vu=performance.now();p.parti=false;return;
   }
+  if(d.t==="voix"){   /* commentaires du surfeur qui passe : les spectateurs les entendent sortir de l'ecran */
+    if(G.spect&&d.pid===G.ordre[G.tour%G.ordre.length]&&Array.isArray(d.v)&&SB.snd)SB.snd.voice(d.v.slice(0,30).map(String).filter(n=>/^announcer\//.test(n)),1);
+    return;}
   if(d.t==="bye"){const p=G.peers.get(d.pid);if(p){p.parti=true;p.s=[];if(p.g&&p.g.parent)p.g.parent.remove(p.g);p.g=null;if(G.phase==="invitation"||G.phase==="attente")G.peers.delete(d.pid);}
     if(!G.hote&&d.pid===G.pidHote&&!G.fini)quitter(T("Concours annule"));return;}
   if(G.hote)return;
@@ -255,25 +326,35 @@ function filmer(now){
   if(!(tv&&tv.on)){if(now<(G.cherche||0))return;G.cherche=now+2000;if(!ecransOn())return;}
   /* cadence : jusqu'a 30 images/s, moins si le jeu rame (duree moyenne d'une image) ; 8/s pour celui qui ride */
   if(tv.vu)tv.moy+=(Math.min(100,now-tv.vu)-tv.moy)*0.05;tv.vu=now;
-  if(now-tv.last<(!G.spect?120:tv.moy<22?30:tv.moy<30?48:75))return;tv.last=now;
-  const qui=G.phase==="fin"?G.ordre.reduce((a,b)=>meilleur(b)>meilleur(a)?b:a):G.ordre[G.tour%G.ordre.length],p=G.peers.get(qui),cible=qui===pid?C.rider.position:p&&p.g?p.g.position:null;if(!cible)return;
+  if(now-tv.last<(!G.spect?120:tv.moy<22?30:tv.moy<30?48:75))return;const dtv=Math.min(0.1,(now-tv.last)/1000);tv.last=now;
+  const fin=G.phase==="fin",F=fin?fantome(now,dtv):null,qui=fin?vainqueur():G.ordre[G.tour%G.ordre.length],p=G.peers.get(qui);
+  const cible=F?F.position:qui===pid?C.rider.position:p&&p.g?p.g.position:null;if(!cible)return;
   const {camera,renderer,scene,THREE}=C,L=C.Lv(),h=new THREE.Vector3(cible.x,cible.y+1,cible.z),cams=(L.cams||[]).filter(c=>c[0]===1||c[0]===2);
   tv.pos.copy(camera.position);tv.q.copy(camera.quaternion);tv.up.copy(camera.up);const fov=camera.fov,asp=camera.aspect;
-  if(cams.length){const d=c=>Math.hypot(c[1]-h.x,-c[2]-h.y,c[3]-h.z),c=cams.reduce((a,b)=>d(b)<d(a)?b:a);camera.position.set(c[1],-c[2],c[3]);}
+  if(cams.length){const d=c=>Math.hypot(c[1]-h.x,-c[2]-h.y,c[3]-h.z),c=cams.reduce((a,b)=>d(b)<d(a)?b:a);camera.position.set(c[1],-c[2],c[3]);camera.position.y=C.camSol(camera.position,h);}
   else camera.position.set(h.x-6,h.y+4,h.z-6);
   camera.up.set(0,1,0);camera.lookAt(h);camera.fov=Math.max(14,Math.min(60,2*Math.atan(4/Math.max(1,camera.position.distanceTo(h)))*180/Math.PI));camera.aspect=SB.vit.VW/SB.vit.VH;camera.updateProjectionMatrix();C.followSky();camera.updateMatrixWorld();
   for(const [mesh] of tv.meshes)mesh.visible=false;
   if(temp)temp.visible=false;   /* l'ecran provisoire ne doit pas masquer le surfeur filme */
+  if(F)F.visible=true;const cache=C.rider.visible;if(F&&qui===pid)C.rider.visible=false;
   const retablir=C.allege?C.allege():null;
   renderer.setRenderTarget(tv.rt);renderer.render(scene,camera);renderer.setRenderTarget(null);
   if(retablir)retablir();
+  const o=incrustation();if(o){renderer.setRenderTarget(tv.rt);const ac=renderer.autoClear;renderer.autoClear=false;renderer.render(o.sc,o.cam);renderer.autoClear=ac;renderer.setRenderTarget(null);}
+  if(F)F.visible=false;C.rider.visible=cache;
   for(const [mesh] of tv.meshes)mesh.visible=true;
   if(temp)temp.visible=true;
   camera.position.copy(tv.pos);camera.quaternion.copy(tv.q);camera.up.copy(tv.up);camera.fov=fov;camera.aspect=asp;camera.updateProjectionMatrix();C.followSky();camera.updateMatrixWorld();
 }
 
 SB.concours={
-  init(c){C=c;setInterval(maintenance,250);},
+  init(c){C=c;setInterval(maintenance,250);
+    /* les commentaires entendus par celui qui ride sont relayes aux spectateurs */
+    if(SB.snd){const dire=SB.snd.voice;SB.snd.voice=function(noms){if(G&&G.phase==="jeu"&&!G.spect)G.room.ordre({t:"voix",pid,v:noms});return dire.apply(this,arguments);};}},
+  post(dt){if(C)regarder(dt);},
+  zoom(){return zoom;},
+  /* l'ecran regarde est aussi un haut-parleur du commentateur */
+  sons(){return G&&G.spect&&G.ecran?[{x:G.ecran.x,y:G.ecran.y,z:G.ecran.z}]:[];},
   rejoindre,tv:filmer,
   onReset(){
     const L=C&&C.Lv();if(!L)return;
@@ -301,12 +382,13 @@ SB.concours={
     const now=performance.now();
     if(G.run&&!G.run.envoye&&G.depart&&SB.hold&&now>=G.depart){SB.hold=false;G.parti=now;C.toast(T("Partez !"),900);}
     if(G.run&&!G.run.envoye&&!SB.hold&&!C.S().running&&now-G.parti>30000)C.S().running=true;   /* pas parti : le chrono de la competition demarre */
-    if(now-tPose>=100){tPose=now;G.room.pose(maPose());}
+    if(now-tPose>=100){tPose=now;const moi=maPose();G.room.pose(moi);if(G.phase==="jeu"&&G.run&&!G.run.envoye&&!SB.hold)enregistrer(pid,moi);}
+    if(G.ordre.length)garder();
     for(const p of G.peers.values())if(!p.parti)V.animer(p,now,dt,C);
   }
 };
 setInterval(()=>{if(document.hidden&&G&&G.phase!=="charge"&&C.R())G.room.pose(maPose());},1000);
 SB.i18n&&SB.i18n.add("en",{"Surfeur":"Rider","Meilleur":"Best","Au tour de":"Now riding:","Concours annule":"Contest cancelled","Concours complet ou deja commence":"Contest full or already started",
   "Personne n'a rejoint : run en solo":"Nobody joined: solo run","Concours : en attente de joueurs...":"Contest: waiting for players...","Commencer maintenant":"Start now","Inscrit au concours, en attente du signal...":"Signed up, waiting for the signal...",
-  "Quitter":"Leave","Ex aequo":"Tie","Vainqueur":"Winner","Fermer":"Close","A toi ! Run":"Your turn! Run","Run abandonne : 0":"Run abandoned: 0","lance un concours freestyle sur":"is starting a freestyle contest on"});
+  "Quitter":"Leave","Ex aequo":"Tie","Vainqueur":"Winner","Fermer":"Close","A toi ! Run":"Your turn! Run","Run abandonne : 0":"Run abandoned: 0","Classement":"Standings","Classement final":"Final standings","Saut / frein / Echap : retour":"Jump / brake / Esc: back","Saut : regarder l'ecran":"Jump: watch the screen","lance un concours freestyle sur":"is starting a freestyle contest on"});
 })();

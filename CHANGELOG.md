@@ -2,6 +2,7 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+<<<<<<< Updated upstream
 ## v223 (2026-12-29)
 - Cameras 3D : une camera situee a moins de 14 m de l'axe de la piste (rampe, tremplin...) devient un drone au lieu d'un trepied ; un drone reste au moins 9 m au-dessus du sol. Reglages `trackDist` et `droneMin` dans extras/lib/sbcams3d.js.
 
@@ -10,6 +11,11 @@ Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l
 - Debrayable : touche **Y** (memorise), `?cams3d=0` / `?cams3d=1`, ou `SB.cams3dCfg.enabled=false` dans extras/lib/sbcams3d.js (reglages : seuil sol/air, portees, echelles, modele de trepied).
 - Texture : `extras/textures/cam__Palette.png` (cle `cam/Palette`), remplacable comme les autres textures d'objets ; regenerer les modeles : `python3 tools/build_cams3d.py` (source tools/data/cams3d_src.glb).
 - Backlog : retours de test des chutes et corrections des masques notes dans docs/BACKLOG_FIDELITE.md.
+=======
+## v222 (2026-12-29)
+- Concours freestyle : les spectateurs entendent le commentateur depuis l'ecran ; saut devant l'ecran pour le regarder en grand ; classement incruste entre deux passages et, a la fin, sur le replay du meilleur run du vainqueur.
+- Cameras de piste : remontees au-dessus du relief (beaucoup etaient placees dessous) et fondu entre cameras sans traverser le sol.
+>>>>>>> Stashed changes
 
 ## v221 (2026-12-29)
 - **Chutes fideles a l'original** (remplace le ragdoll, qui reste dispo via `?ragdoll=1`). Nouveau `web/lib/fallbody.js` : corps rigide (4 points planche + tete, inertie, restitution, frottements) et controleur d'animation de chute decode de Supreme_Game.dll : 3 modes (roulade, au sol, en chute), fondus 0,065/pas, face/dos selon le sens de rotation, mode rouler selon la hauteur (1 a 3 m).
