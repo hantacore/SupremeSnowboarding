@@ -63,13 +63,8 @@ function devantEcran(){
   return best;
 }
 /* sinon : devant un ecran provisoire. Point d'accroche : la cloture derriere la ligne d'arrivee, dans le sens de la piste ;
-   l'ecran est parallele a elle, juste derriere, et les spectateurs devant. Sans cloture : a cote de la ligne, du cote le plus plat. */
+   l'ecran est parallele a elle, devant (cote piste), et les spectateurs face a lui. Sans cloture : a cote de la ligne, du cote le plus plat. */
 const RECUL=10;
-/* hauteur reelle d'une cloture : ses panneaux sont des modeles FM<n>, F.h n'est qu'une echelle */
-function hautCloture(F){
-  let y=1;for(const k of new Set(F.i||[])){const m=SB.models&&SB.models["FM"+k];if(!m)continue;const g=SB.propGeo(C.THREE,m);g.computeBoundingBox();y=Math.max(y,g.boundingBox.max.y);g.dispose();}
-  return y*(F.h||1);
-}
 function pointCloture(){
   const path=C.path(),n=path.length,f=path[n-2]||path[n-1],a=path[Math.max(0,n-8)];
   let dx=f[0]-a[0],dz=f[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
@@ -81,14 +76,12 @@ function pointCloture(){
       const t=((ax-f[0])*ez-(az-f[1])*ex)/den,u=((ax-f[0])*dz-(az-f[1])*dx)/den;
       if(u<0||u>1||t<3||t>150||(best&&t>=best.t))continue;
       let nx=-ez/lg,nz=ex/lg;if(nx*dx+nz*dz>0){nx=-nx;nz=-nz;}   /* normale vers l'arrivee */
-      const sx=f[0]+dx*t-nx*1.2,sz=f[1]+dz*t-nz*1.2,rec=Math.min(RECUL+2,t+1);
+      /* ecran devant la cloture, cote piste (1,5 m : la cloture suit une courbe, pas tout a fait la corde) */
+      const sx=f[0]+dx*t+nx*1.5,sz=f[1]+dz*t+nz*1.5,rec=Math.min(RECUL+2,Math.max(8,t-2));
       if(Math.abs(C.height(sx+nx*rec,sz+nz*rec)-C.height(sx,sz))>3.5)continue;   /* terrain trop pentu pour voir l'ecran */
       const h0=C.height(f[0],f[1]);let cachee=false;for(let k=3;k<=t;k+=3)if(C.height(f[0]+dx*k,f[1]+dz*k)-h0>4){cachee=true;break;}
       if(cachee)continue;   /* une bosse entre l'arrivee et la cloture masquerait l'ecran */
-      /* ecran rehausse pour que son bord bas depasse de la cloture vu depuis la camera du spectateur */
-      const oeil=C.height(sx+nx*rec,sz+nz*rec)+0.7,haut=C.height(f[0]+dx*t,f[1]+dz*t)+0.2+hautCloture(F)+0.3,D=rec+3.8;
-      const hausse=Math.max(0,Math.min(3,oeil+(haut-oeil)*D/(D-1.2)-C.height(sx,sz)-2.2));
-      best={t,hausse,ex:sx,ez:sz,dx:-nx,dz:-nz,x:sx+nx*rec,z:sz+nz*rec};
+      best={t,ex:sx,ez:sz,dx:-nx,dz:-nz,x:sx+nx*rec,z:sz+nz*rec};
     }
   }
   return best;
@@ -113,7 +106,7 @@ function ecranTemp(veut){
   const M=SB.models&&SB.models.Billboard_Wide;
   if(!veut||!SB.vit||!M)return;
   const THREE=C.THREE,s=pointProvisoire(),sc=M.screens[0];
-  temp=new THREE.Group();temp.position.set(s.ex,C.height(s.ex,s.ez)+(s.hausse||0),s.ez);temp.rotation.y=Math.atan2(-s.dx,-s.dz);
+  temp=new THREE.Group();temp.position.set(s.ex,C.height(s.ex,s.ez),s.ez);temp.rotation.y=Math.atan2(-s.dx,-s.dz);
   temp.add(new THREE.Mesh(SB.propGeo(THREE,M),SB.propMat(THREE,M)));
   const geo=new THREE.PlaneGeometry(sc.w,sc.h),f=(SB.vit.VW/SB.vit.VH)/(sc.w/sc.h),uv=geo.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setY(i,(1-f)/2+uv.getY(i)*f);   /* meme recadrage que sbvit.js */

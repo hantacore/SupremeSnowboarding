@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v220 (2026-12-29)
+- Concours freestyle : l'ecran provisoire est place devant la cloture d'arrivee, cote piste.
+
 ## v219 (2026-12-28)
 - Mobile : blancs "brules". Les hautes lumieres (neige au soleil) saturaient a 255 ; une compression douce (genou a 0,72, asymptote 1) est appliquee par defaut sur mobile. `?soft=1` la force sur PC, `?soft=0` la desactive. Aucun changement sur PC par defaut.
 
