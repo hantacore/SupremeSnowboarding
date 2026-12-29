@@ -9,6 +9,8 @@
 const SB=window.SB=window.SB||{levels:{}};
 const cfg=SB.cams3dCfg=Object.assign({
   enabled:true,        /* interrupteur general (surcharge par le stockage local / l'adresse) */
+  trackDist:14,        /* m : une camera plus proche que ca de l'axe de la piste devient un drone (pas de trepied sur la piste / la rampe) */
+  droneMin:9,          /* m : hauteur mini d'un drone au-dessus du sol */
   near:6,              /* m : en dessous de cette hauteur au-dessus du sol -> trepied, sinon drone */
   range:320,           /* m : au-dela du joueur, objet masque */
   track:160,           /* m : en dessous, l'objet suit le joueur */
@@ -22,6 +24,7 @@ try{const q=new URLSearchParams(location.search).get("cams3d"),ls=localStorage.g
 const C={on:on,g:null,items:[],H:null,mats:null,geos:null,last:0,spin:0};
 SB.cams3d=SB.cams3d||{};
 const API=SB.cams3d;
+function dTrack(P,x,z){let b=1e9;for(let i=0;i<P.length-1;i++){const ax=P[i][0],az=P[i][1],bx=P[i+1][0],bz=P[i+1][1],vx=bx-ax,vz=bz-az,l=vx*vx+vz*vz||1,t=Math.max(0,Math.min(1,((x-ax)*vx+(z-az)*vz)/l)),d=Math.hypot(x-ax-vx*t,z-az-vz*t);if(d<b)b=d;}return b;}
 function wrap(a,b){let d=a-b;return Math.atan2(Math.sin(d),Math.cos(d));}
 function approach(cur,want,rate,dt){const d=wrap(want,cur),m=rate*dt;return cur+Math.max(-m,Math.min(m,d));}
 function mesh(THREE,m){return new THREE.Mesh(SB.propGeo(THREE,m),SB.propMat(THREE,m));}
@@ -43,8 +46,8 @@ API.init=function(L,env){
   let nt=0;
   L.cams.forEach((c,i)=>{
     if(c[0]!==1&&c[0]!==2)return;const x=c[1],y=-c[2],z=c[3],gy=height(x,z);
-    const drone=y-gy>=cfg.near,type=drone?"drone":cfg.tripod==="mix"?(nt++%2?"video":"broadcast"):cfg.tripod;
-    const it=build(THREE,type,gy,i);it.x=x;it.z=z;it.y=drone?y:gy;it.base=it.y;
+    const onTrack=L.path&&L.path.length>1&&dTrack(L.path,x,z)<cfg.trackDist,drone=onTrack||y-gy>=cfg.near,type=drone?"drone":cfg.tripod==="mix"?(nt++%2?"video":"broadcast"):cfg.tripod;
+    const it=build(THREE,type,gy,i);it.x=x;it.z=z;it.y=drone?Math.max(y,gy+cfg.droneMin):gy;it.base=it.y;
     it.dir=c[0]===2&&c[5]?Math.atan2(c[5][0],c[5][2]):null;   /* cap au repos (camera a vue fixe) */
     it.yaw=it.dir!=null?it.dir:Math.atan2(-x,-z);
     it.g.position.set(x,it.y,z);it.g.visible=false;C.g.add(it.g);C.items.push(it);});

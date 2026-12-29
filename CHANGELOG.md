@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v223 (2026-12-29)
+- Cameras 3D : une camera situee a moins de 14 m de l'axe de la piste (rampe, tremplin...) devient un drone au lieu d'un trepied ; un drone reste au moins 9 m au-dessus du sol. Reglages `trackDist` et `droneMin` dans extras/lib/sbcams3d.js.
+
 ## v222 (2026-12-29)
 - **Cameras 3D de bord de piste** (extra, purement visuel, aucun niveau modifie) : a chaque camera de piste (type 1 et 2) du niveau, un objet est pose. Camera proche du sol (moins de 6 m) -> camera sur trepied (modeles broadcast / video alternes) ; camera en l'air -> drone en vol stationnaire (rotors animes). La tete du trepied et le drone visent le joueur de facon fluide (en dessous de 160 m), objets masques au-dela de 320 m et quand on regarde par leur objectif.
 - Debrayable : touche **Y** (memorise), `?cams3d=0` / `?cams3d=1`, ou `SB.cams3dCfg.enabled=false` dans extras/lib/sbcams3d.js (reglages : seuil sol/air, portees, echelles, modele de trepied).
