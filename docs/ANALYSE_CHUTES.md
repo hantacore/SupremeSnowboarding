@@ -57,3 +57,11 @@ Hypothèse de fonctionnement (à valider) : en l'air, `fall_falling_face/back` (
 2. **Déclenchement par impulsion** quand l'impulsion existe (objets, rock-fall déjà là) ; garder les règles d'atterrissage actuelles pour le terrain, car l'original n'en a pas d'équivalent connu (voir `BACKLOG_FIDELITE.md`).
 3. **Clips** : tumble déjà là (ajouter le départ à 25 %) ; chute : jouer `fall_falling_*` puis `fall_ground_*`, `fall_roll` avec fondus de morph_cnf, une fois la sous-machine décodée.
 4. **Interrupteur** `?ragdoll=1` pour comparer, et vanilla/extras : le ragdoll reste disponible comme extra si on veut le garder.
+
+
+## Complements (v221)
+- Table d'ids d'animation du moteur : 17 fall_roll, 18 fall_roll_air, 19/20 fall_ground_face/back, 21/22 fall_falling_face/back, 23-26 tumble front/back/left/right.
+- Controleur de chute FUN_1008a0a0, 3 modes : 0 roulade (temps +0,01/pas, melange par hauteur 1 a 3 m), 1 sol (temps vers 1 a 0,015, face/dos vers m3<0 a 0,065), 2 chute (temps vers 1-penetration a 0,04). Transitions : mode0->2 si dot<pi/2 et contact planche ; ->1 si contact tete et dot<0,2pi ; mode1->0 si h>1 ou (en l'air/sans contact et pen>0,4).
+- Declenchement : impulsion |J|*60 > 700 = chute, > 200 = tumble ; contact du 4e point (tete) force la chute (FUN_100970b0).
+- Fin : chrono lance sous 8 m/s, +0,01/pas, > 2,5 -> reinit joueur (FUN_10085170).
+- Clips : tete-bassin dans fall_falling_face (+7 en y Max) vs back (-9), ground_face (+26) vs back (-22) : face = tete vers +y Max. Signe cote port non verifie en jeu (FSG).

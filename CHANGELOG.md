@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v221 (2026-12-29)
+- **Chutes fideles a l'original** (remplace le ragdoll, qui reste dispo via `?ragdoll=1`). Nouveau `web/lib/fallbody.js` : corps rigide (4 points planche + tete, inertie, restitution, frottements) et controleur d'animation de chute decode de Supreme_Game.dll : 3 modes (roulade, au sol, en chute), fondus 0,065/pas, face/dos selon le sens de rotation, mode rouler selon la hauteur (1 a 3 m).
+- Plus de correction de trajectoire : la vitesse n'est plus multipliee par 0,55 ; seule la collision frontale donne un choc.
+- Fin de chute comme l'original : le chrono demarre quand la vitesse passe sous 8 m/s, respawn a 2,5 s ensuite. Tumble : phase de depart 0,25, +0,013/pas.
+- A calibrer : signe face/dos (FSG), amplitude du choc de collision. Analyse dans docs/ANALYSE_CHUTES.md.
+
 ## v220 (2026-12-29)
 - Concours freestyle : l'ecran provisoire est place devant la cloture d'arrivee, cote piste.
 
