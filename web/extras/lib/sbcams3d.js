@@ -59,7 +59,7 @@ API.init=function(L,env){
 API.tick=function(now,P,cam){
   if(!C.g)return;const dt=Math.min(0.1,Math.max(0,(now-C.last)/1000));C.last=now;if(dt<=0)return;C.spin+=dt;
   const t=now/1000,R2=cfg.range*cfg.range,T2=cfg.track*cfg.track,H2=cfg.hide*cfg.hide;
-  sound(P,t);
+  try{sound(P,t);}catch(e){}
   for(const it of C.items){
     const dx=P.x-it.x,dz=P.z-it.z,d2=dx*dx+dz*dz;
     if(d2>R2){it.g.visible=false;continue;}
@@ -82,7 +82,7 @@ API.tick=function(now,P,cam){
   }
 };
 function sound(P,t){   /* bruit des drones : un petit lot de sources 3D reparties sur les drones les plus proches */
-  if(!SB.snd||!SB.snd.emit)return;if(!C.em){C.em=[];}
+  if(!SB.snd||typeof SB.snd.emit!=="function")return;if(!C.em){C.em=[];}
   if(t-(C.sndT||0)<0.4)return;C.sndT=t;
   const r2=cfg.sndRange*cfg.sndRange,list=[];for(const it of C.items){if(it.type!=="drone"||!it.g.visible)continue;const dx=P.x-it.x,dz=P.z-it.z,d=dx*dx+dz*dz;if(d<r2)list.push([d,it]);}
   list.sort((a,b)=>a[0]-b[0]);const n=Math.min(cfg.sndN,list.length);

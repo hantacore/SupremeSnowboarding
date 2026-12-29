@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v226 (2026-12-29)
+- **Correctif gel** : `SB.snd.emit is not a function` (ancien sbsnd.js encore en cache du navigateur avec le nouvel index.html) plantait la boucle de rendu a chaque image. Les sons 3D de l'helicoptere et des drones sont maintenant proteges (verification de la fonction + try/catch) : au pire ils sont muets, jamais de gel. Un rechargement force (Ctrl+F5) charge le bon sbsnd.js.
+
 ## v225 (2026-12-29)
 - Cameras et drones 3D : palette noir / gris fonce (regenere par tools/build_cams3d.py ; la texture reste remplacable : extras/textures/cam__Palette.png).
 - **Sons 3D en boucle** (extras, fichiers fournis rebouclés sans raccord, mono 64 kb/s, extras/snd/amb_helico.js, amb_drone.js, amb_remontee.js ; outil tools/build_sfx3d.py) : helicoptere (source mobile qui suit l'appareil, coupee quand il disparait) ; drones des cameras (les 4 plus proches a moins de 140 m, source attachee a chaque drone) ; stations de remontee mecanique (aux deux gares, volume `mv` du niveau, coupe si `motor:false`). Le son synthetique "moteur" reste disponible dans la liste des sons d'ambiance. Nouvelle API `SB.snd.emit(nom,{r,ro})` pour sources 3D mobiles ; reglages `sndN`, `sndRange`, `sndVol` dans extras/lib/sbcams3d.js. Les sons suivent la touche M et la touche Y (cameras).
