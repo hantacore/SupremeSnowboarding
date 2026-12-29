@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v222 (2026-12-29)
+- **Cameras 3D de bord de piste** (extra, purement visuel, aucun niveau modifie) : a chaque camera de piste (type 1 et 2) du niveau, un objet est pose. Camera proche du sol (moins de 6 m) -> camera sur trepied (modeles broadcast / video alternes) ; camera en l'air -> drone en vol stationnaire (rotors animes). La tete du trepied et le drone visent le joueur de facon fluide (en dessous de 160 m), objets masques au-dela de 320 m et quand on regarde par leur objectif.
+- Debrayable : touche **Y** (memorise), `?cams3d=0` / `?cams3d=1`, ou `SB.cams3dCfg.enabled=false` dans extras/lib/sbcams3d.js (reglages : seuil sol/air, portees, echelles, modele de trepied).
+- Texture : `extras/textures/cam__Palette.png` (cle `cam/Palette`), remplacable comme les autres textures d'objets ; regenerer les modeles : `python3 tools/build_cams3d.py` (source tools/data/cams3d_src.glb).
+- Backlog : retours de test des chutes et corrections des masques notes dans docs/BACKLOG_FIDELITE.md.
+
 ## v221 (2026-12-29)
 - **Chutes fideles a l'original** (remplace le ragdoll, qui reste dispo via `?ragdoll=1`). Nouveau `web/lib/fallbody.js` : corps rigide (4 points planche + tete, inertie, restitution, frottements) et controleur d'animation de chute decode de Supreme_Game.dll : 3 modes (roulade, au sol, en chute), fondus 0,065/pas, face/dos selon le sens de rotation, mode rouler selon la hauteur (1 a 3 m).
 - Plus de correction de trajectoire : la vitesse n'est plus multipliee par 0,55 ; seule la collision frontale donne un choc.

@@ -113,6 +113,8 @@ body.touch #mini{top:8px}
 <script src="extras/models/billboard.js"></script>
 <script src="extras/models/gondola.js"></script>
 <script src="extras/models/heli.js"></script>
+<script src="extras/models/cams3d.js"></script>
+<script src="extras/lib/sbcams3d.js"></script>
 <script src="extras/models/billboard_curved.js"></script>
 <script src="extras/models/billboard_wide.js"></script>
 <script src="extras/models/speaker.js"></script>
@@ -754,7 +756,7 @@ function buildWorld(L){
     post(p[0]-cx*14,p[1]+sx*14,5,0x444444,0.2);post(p[0]+cx*14,p[1]-sx*14,5,0x444444,0.2);panel(p[0],p[1],4.6,28,1.2,color,psi);}
   {const n0=world.children.length;gate(0,0x2faa4a);gate(path.length-2,0xf2f2f2);GATES=world.children.slice(n0);gatesApply(L);}   /* portiques de depart (vert) et d'arrivee (blanc) : ajouts du prototype ; masquables par niveau (level.json : gates:false, onglet Piste de l'editeur) */
   RINGS=[];cpIdx.forEach(i=>makeRing(i));   // checkpoints : anneaux verts semi-transparents a traverser
-  ghostsInit(L);liftsBuild(L);buildLights(L);LDIRTY=false;shRegen();birdsInit(L);heliInit(L);
+  ghostsInit(L);liftsBuild(L);buildLights(L);LDIRTY=false;shRegen();birdsInit(L);heliInit(L);if(SB.cams3d&&SB.cams3d.init)SB.cams3d.init(L,{THREE,scene,height});
   // rivaux
   rivalGroup=new THREE.Group();world.add(rivalGroup);rivals=[];
   const COL=[0xe63946,0x2a9d8f,0xf4a261,0x8e5ee6,0xe9c46a,0x4cc9f0,0xff6fb5,0x9bde59];
@@ -1807,7 +1809,7 @@ addEventListener("keydown",e=>{
   if(e.code==="KeyR")reset();else if(e.code==="KeyT")S.auto=!S.auto;else if(e.code==="KeyP"&&aiLine)aiLine.visible=!aiLine.visible;
   else if(e.code==="KeyB"&&safetyMesh){safetyMesh.visible=!safetyMesh.visible;shapeShow=safetyMesh.visible;shapeVisApply();}else if(e.code==="KeyX")S.pivReq=true;else if(e.code==="KeyU")wkToggle();else if(e.code==="KeyH")toggleHelp();else if(e.code==="KeyC")camNext();
   else if(e.code==="KeyV"){charIdx=(charIdx+1)%SB.RIDERS.length;setRider();}else if(e.code==="KeyK"){boardIdx=(boardIdx+1)%BOARDS.length;setRider();}
-  else if(e.code==="KeyN"){nextLevel();$("lvl").blur();}else if(e.code==="KeyO"){pisteOn=!pisteOn;try{localStorage.setItem("sb_piste",pisteOn?"1":"0");}catch(e){}toast("Trace de piste : "+(pisteOn?"oui":"non"),900);}else if(e.code==="KeyL"){snowSet(snowLvl+1);toast("Neige : "+["off","legere","normale","forte"][snowLvl],900);}else if(e.code==="KeyM"){AU.on=!AU.on;toast(AU.on?"Son active":"Son coupe",900);}
+  else if(e.code==="KeyN"){nextLevel();$("lvl").blur();}else if(e.code==="KeyO"){pisteOn=!pisteOn;try{localStorage.setItem("sb_piste",pisteOn?"1":"0");}catch(e){}toast("Trace de piste : "+(pisteOn?"oui":"non"),900);}else if(e.code==="KeyY"&&SB.cams3d&&SB.cams3d.toggle){const o=SB.cams3d.toggle();if(Lv)(o?SB.cams3d.init(Lv,{THREE,scene,height}):SB.cams3d.dispose());toast("Cameras 3D : "+(o?"oui":"non"),900);}else if(e.code==="KeyL"){snowSet(snowLvl+1);toast("Neige : "+["off","legere","normale","forte"][snowLvl],900);}else if(e.code==="KeyM"){AU.on=!AU.on;toast(AU.on?"Son active":"Son coupe",900);}
   else if(/^Digit[1-4]$/.test(e.code)){const k=Object.keys(MOODNAME)[+e.code.slice(5)-1];if(Lv.light[k])setMood(k);}
 });
 addEventListener("keyup",e=>{if(window.__edit&&window.__edit.on&&window.__edit.keyup(e))return;keys[e.code]=false;});
@@ -2130,7 +2132,7 @@ function frame(now){
   for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pAge[i]=Math.min(1,1-pLife[i]/pMax[i]);pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;pVel[i*3+1]-=24*dt;if(pLife[i]<=0||(pVel[i*3+1]<0&&pPos[i*3+1]<height(pPos[i*3],pPos[i*3+2])+0.02))pPos[i*3+1]=-9999,pLife[i]=0;}}
   pg.attributes.position.needsUpdate=true;pg.attributes.aAge.needsUpdate=true;pg.attributes.aVel.needsUpdate=true;PU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];
   if(!window.__hold){updateRider(dt);ghostRecord(dt);updateCamera(dt);if(Lv.lobby&&SB.lobby)SB.lobby.post(dt);}ghostsTick(dt);if(SB.peers&&R)SB.peers.tick(dt,{lobby:!!Lv.lobby,THREE,world,rider,R,WK,char:SB.RIDERS[charIdx],board:BOARDS[boardIdx],boards:BOARDS});if(SB.versus&&!SHOW&&Lv)SB.versus.tick(dt);if(SB.concours&&!SHOW&&Lv)SB.concours.tick(dt);audioUpdate();hud();if(SHOW)vitTick(now,dt);
-  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);heliTick(now);liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);(SB.concours&&!SHOW&&SB.concours.tv(now),renderer.render(scene,camera));if(SHOW)vitShot(now);requestAnimationFrame(frame);
+  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);heliTick(now);if(SB.cams3d&&SB.cams3d.tick&&S&&S.p)SB.cams3d.tick(now,S.p,camera);liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=pisteOn?1:0;snowFrame(dt);(SB.concours&&!SHOW&&SB.concours.tv(now),renderer.render(scene,camera));if(SHOW)vitShot(now);requestAnimationFrame(frame);
 }
 setRider();
 $("btex").onclick=e=>{if(e.altKey){SB.texClear().then(()=>{toast("Textures embarquees restaurees - rechargement...",1500);setTimeout(()=>location.reload(),600);});}else SB.texPick((m,ok)=>{toast(m,4000);if(ok)setTimeout(()=>location.reload(),1200);});$("btex").blur();};

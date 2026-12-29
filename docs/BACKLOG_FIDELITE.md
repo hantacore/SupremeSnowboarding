@@ -28,3 +28,7 @@
 - Grip x1,5 des corps rigides IA : non verifie cote port.
 - Inconnues : push_min_time, difference this+0x394 / this+0x398.
 - Validation numerique contre les replays : seulement Alpine Easy.
+
+## Chutes et masques (retour de test v221)
+- Chutes : comportement juge OK mais a adapter (signe face/dos FSG, amplitude du choc de collision, reglages du corps rigide, atterrissages sur terrain / test de la tete en l'air, clip d'atterrissage selon la hauteur).
+- Masques : corrections a faire (reprise annoncee : reglage par personnage, masques des pairs en ligne).

@@ -31,6 +31,10 @@
   "heli/Livery": {
    "f": "heli__Livery.jpg",
    "sha1": "9f61378e6df52d9fb3d12e91e4f1e77005e45156"
+  },
+  "cam/Palette": {
+   "f": "cam__Palette.png",
+   "sha1": "0a5520f8dba1cc19283be25ccca6314d20eec1a8"
   }
  }
 }
