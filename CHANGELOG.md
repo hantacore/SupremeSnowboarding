@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v228 (2026-12-29)
+- **Radios du lobby** (extras/lib/sbmusic.js) : un dossier de `music_src/` = une radio de 2-3 morceaux d'un meme style ; `python3 tools/build_music.py` genere `web/extras/music/` (donnees embarquees, marche en double-clic). Dans le lobby la radio tourne en boucle (morceaux enchaines) et sort des **haut-parleurs du decor** (Speaker_Mid, sources 3D) ; sans haut-parleur : musique d'ambiance. Premier morceau : Progressive Powder (radio "Progressive"). Bouton **♪** (barre du haut) : musique oui / non, volume, choix de la radio, morceau suivant ; memorise ; la touche M coupe aussi la musique.
+- **Haut-parleur** : textures du mauvais cote des faces corrigees (les faces etaient toutes retournees : on voyait l'interieur du modele a travers). Bobinage d'origine rétabli, modele tourne de 180 deg pour garder la face avant (haut-parleurs) du meme cote. Modele regenere (tools/build_speaker.py).
+- **Ecrans du lobby** : priorite 1 aux pistes ou d'autres joueurs jouent en ce moment (presence en ligne), 2 aux **vrais replays** des meilleurs scores des pipes et tremplins (hall of fame : ghost rejoue par la vitrine, etiquette "REPLAY ... pseudo score pts"), 3 sinon demo automatique comme avant. Hors ligne : comportement inchange.
+- Limite connue : le jeu ne diffuse pas en direct les positions d'une course / d'un concours hors des participants ; "parties en cours" = pistes ou des joueurs sont connectes (demo ou meilleur replay de la piste), pas une retransmission en direct.
+
 ## v227 (2026-12-29)
 - Concours freestyle : commentaires beaucoup plus forts depuis l'ecran (volume propre, plein volume jusqu'a 18 m).
 

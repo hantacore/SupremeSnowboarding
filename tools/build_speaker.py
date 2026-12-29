@@ -18,7 +18,8 @@ nd = J["nodes"][0]; S = nd.get("scale", [1, 1, 1])[0]; P = P * S                
 lo, hi = P.min(0), P.max(0); piv = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]); P = P - piv
 UV = UV * [1, -1] + [0, 1] if False else UV                                          # glTF : v vers le bas, comme l'image ; la texture du jeu est chargee avec flipY -> on inverse v
 UVg = np.stack([UV[:, 0], 1 - UV[:, 1]], 1)
-tris = I.reshape(-1, 3)[:, [0, 2, 1]]                                                # meme convention de bobinage que les autres decors (triangles retournes)
+tris = I.reshape(-1, 3)                                                              # v228 : bobinage d'origine conserve (le retournement systematique montrait les faces de l'interieur : textures du mauvais cote)
+P = P * [-1, 1, -1]; lo, hi = P.min(0), P.max(0); piv = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2]); P = P - piv   # rotation de 180 deg autour de Y : la face avant (haut-parleurs) reste du cote +x comme dans le jeu                                                # meme convention de bobinage que les autres decors (triangles retournes)
 US = 2048
 key = {}; verts = []; idx = []; uvs = []
 for t in tris:

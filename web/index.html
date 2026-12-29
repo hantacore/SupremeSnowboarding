@@ -91,7 +91,7 @@ body.ecranzoom #title,body.ecranzoom #sc,body.ecranzoom #time,body.ecranzoom #sp
 <b>En l'air</b> (grabs, table d'origine) : <kbd>Droite</kbd> Mute | <kbd>Haut+Droite</kbd> Slob | <kbd>Haut</kbd> Nosegrab | <kbd>Haut+Gauche</kbd> Method | <kbd>Gauche</kbd> Melancholie | <kbd>Gauche+Bas</kbd> Stalefish | <kbd>Bas</kbd> Tailgrab | <kbd>Bas+Droite</kbd> Indy ; avec <kbd>Alt</kbd> (ou <kbd>E</kbd>/<kbd>F</kbd>/<kbd>G</kbd>) : Japan, Backside Shifty, Nosebone, Frontside Shifty, Lien, Roastbeef, Stiffy, Candle.<br>
 <b>Manette</b> : stick/croix = virage (haut pousse, bas freine) | <kbd>RT</kbd> changement force du sens de glisse | <kbd>LT</kbd>/<kbd>B</kbd> freiner | <kbd>A</kbd> saut (jauges) | <kbd>X</kbd>/<kbd>B</kbd>/<kbd>Y</kbd> = Alt des grabs | <kbd>Menu</kbd> recommencer | <kbd>Vue</kbd> niveau suivant | <kbd>LB</kbd>/<kbd>RB</kbd> ambiance | <kbd>Y</kbd> camera (au sol) | <kbd>L3</kbd>/<kbd>R3</kbd> personnage/planche<br>
 <u><kbd>R</kbd> recommencer - <kbd>T</kbd> demo auto - <kbd>C</kbd> camera - <kbd>N</kbd> niveau suivant - <kbd>V</kbd> personnage - <kbd>K</kbd> planche - <kbd>1</kbd>-<kbd>4</kbd> ambiance - <kbd>M</kbd> son - <kbd>O</kbd> trace de piste, <kbd>L</kbd> neige - <kbd>P</kbd> ligne IA - <kbd>B</kbd> barrieres - <kbd>H</kbd> aide</u></div>
-<div id="topbar"><button id="btex" title="Textures locales : choisir le dossier textures/ (Alt + clic : revenir aux textures embarquees)" aria-label="Textures" style="font-size:13px">TEX</button><button id="bmap" title="Retour au lobby" aria-label="Lobby" style="font-size:12px">LOBBY</button><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="banim" title="Editeur d'animations (nouvelle page)" aria-label="Animations" style="font-size:13px" onclick="window.open('extras/anim_editor.html','_blank')">ANIM</button><button id="bwalk" title="Dechausser / rechausser (U)" aria-label="Dechausser" style="font-size:18px">&#129406;</button><button id="brg" title="Physique d'origine (beta) : adherence de carre de la DLL" aria-label="Physique d'origine" style="font-size:12px">PHYS</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button><button id="blang" data-notr title="Language / Langue" aria-label="Language" style="font-size:13px"></button></div>
+<div id="topbar"><button id="btex" title="Textures locales : choisir le dossier textures/ (Alt + clic : revenir aux textures embarquees)" aria-label="Textures" style="font-size:13px">TEX</button><button id="bmap" title="Retour au lobby" aria-label="Lobby" style="font-size:12px">LOBBY</button><button id="bhud" title="Afficher/masquer les fenetres" aria-label="Fenetres">&#9776;</button><button id="brst" title="Recommencer" aria-label="Recommencer">&#8635;</button><button id="bedit" title="Editeur (Tab)" aria-label="Editeur" style="font-size:14px">EDIT</button><button id="banim" title="Editeur d'animations (nouvelle page)" aria-label="Animations" style="font-size:13px" onclick="window.open('extras/anim_editor.html','_blank')">ANIM</button><button id="bwalk" title="Dechausser / rechausser (U)" aria-label="Dechausser" style="font-size:18px">&#129406;</button><button id="brg" title="Physique d'origine (beta) : adherence de carre de la DLL" aria-label="Physique d'origine" style="font-size:12px">PHYS</button><button id="bgh" title="Ghosts" aria-label="Ghosts">&#128123;</button><button id="bcam" title="Camera" aria-label="Camera" style="font-size:16px">CAM</button><button id="bmus" title="Musique du lobby : reglages" aria-label="Musique" style="font-size:20px">&#9835;</button><button id="blang" data-notr title="Language / Langue" aria-label="Language" style="font-size:13px"></button></div>
 <div id="tc"><div id="joy"><i></i></div><div class="tb" id="bj">SAUT</div><div class="tb" id="ba">GRAB<br>(Alt)</div><div class="tb" id="bf">FREIN</div><div class="tb" id="bs">SWITCH</div></div>
 <div class="hud" id="msg"></div>
 <button id="blobby">Retour au lobby</button>
@@ -144,6 +144,8 @@ body.ecranzoom #title,body.ecranzoom #sc,body.ecranzoom #time,body.ecranzoom #sp
 <script src="extras/lib/sbvit.js"></script>
 <script src="extras/lib/sblobby.js"></script>
 <script src="extras/lib/sbsnd.js"></script>
+<script src="extras/music/music.js"></script>
+<script src="extras/lib/sbmusic.js"></script>
 <script src="extras/lib/sbann.js"></script>
 <script src="lib/cameras.js"></script>
 <script src="lib/judge_cfg.js"></script>
@@ -903,6 +905,7 @@ function reset(){
     for(const d of (Lv.lifts||[])){if(d.motor===false||!d.a)continue;const y=height(clamp(d.a[0],0,XMAX),clamp(d.a[1],0,ZMAX))+5;am.push({s:"remontee",v:d.mv==null?0.5:d.mv,f:0,x:d.a[0],y:y,z:d.a[1],r:12});if(d.b){const y2=height(clamp(d.b[0],0,XMAX),clamp(d.b[1],0,ZMAX))+5;am.push({s:"remontee",v:d.mv==null?0.5:d.mv,f:0,x:d.b[0],y:y2,z:d.b[1],r:12});}}   /* v225 : moteur de chaque remontee (boucle fournie) : son 3D aux deux gares ; d.motor===false le coupe */
     SB.snd.speakersFn=()=>{if(!Lv||!Lv.objects)return null;const r=[];for(const o of Lv.objects)if(o[0]==="Speaker_Mid")r.push({x:o[1],y:height(clamp(o[1],0,XMAX),clamp(o[3],0,ZMAX))+(SB.dyOf?SB.dyOf(o,"Speaker_Mid"):0)+1.7*(o[4]||1),z:o[3]});if(SB.concours)r.unshift(...SB.concours.sons());return r;};   /* v207 : haut-parleurs poses dans le niveau (classe Speaker_Mid) : sources 3D du commentateur */
     SB.snd.ambSet(am);}   /* sons d'ambiance du niveau (level.json : ambiance:[{s,v,f}]) */
+  if(SB.music&&SB.music.onLevel)SB.music.onLevel(Lv);   /* v228 : radio du lobby */
   if(Lv.lobby){WK.st=2;WK.tau=1;WK.mix=1;WK.t=0;S.walked=true;wkUi();toast("Lobby\nSaut devant la carte pour choisir une piste",3200);}   /* lobby : toujours a pied, impossible de chausser */
   else toast(Lv.name+"\nPousse pour partir (haut / RT)",2200);
   if(SB.versus&&!SHOW)SB.versus.onReset();
@@ -2153,19 +2156,33 @@ const VIT={want:null,ok:false,t:0,camT:0,fr:0,sent:0,done:false};
 /* v175 : replays des ecrans = reportage tele : uniquement les cameras de piste (derniere vue), sinon la camera de suivi par defaut si le niveau n'en a pas */
 const vitCam=()=>camTV()?camList().length:Math.max(0,camList().findIndex(c=>c.camera_default));
 function vitSetup(){   /* demo auto d'un autre coureur, camera de piste au hasard */
+  if(VIT.ghost){const g=VIT.ghost;charIdx=Math.max(0,SB.RIDERS.indexOf(g.char));boardIdx=Math.max(0,BOARDS.indexOf(g.board));setRider();reset();SB.hold=true;S.auto=false;S.running=false;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;VIT.gp=null;S.cam=vitCam();return;}   /* v228 : vrai replay (ghost du hall of fame) : la physique est gelee, le surfeur rejoue la trace enregistree */
+  SB.hold=false;
   charIdx=Math.floor(Math.random()*SB.RIDERS.length);boardIdx=Math.floor(Math.random()*BOARDS.length);setRider();reset();S.auto=true;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;
   S.cam=vitCam();}
+const _vq1=new THREE.Quaternion(),_vq2=new THREE.Quaternion();
+function vitGhost(dt){   /* meme lecture que ghostsTick, appliquee au surfeur principal (camera de piste centree sur lui) */
+  const d=VIT.ghost,hz=d.hz||20,n=d.f.length,x=Math.min(n-1.001,Math.max(0,VIT.t*hz)),i=Math.floor(x),fr=x-i,a=d.f[i],b=d.f[Math.min(n-1,i+1)],near=fr<0.5?a:b;
+  const jump=Math.hypot((b[0]-a[0])/100,(b[2]-a[2])/100)>15,k=jump?0:fr;
+  const px=(a[0]+(b[0]-a[0])*k)/100,py=(a[1]+(b[1]-a[1])*k)/100,pz=(a[2]+(b[2]-a[2])*k)/100;
+  const ox=S.p.x,oz=S.p.z;rider.position.set(px,py,pz);S.p.set(px,py,pz);
+  _vq1.set(a[3]/1000,a[4]/1000,a[5]/1000,a[6]/1000);_vq2.set(b[3]/1000,b[4]/1000,b[5]/1000,b[6]/1000);_vq1.slerp(_vq2,k);rider.quaternion.copy(_vq1);
+  if(dt>0&&!jump&&VIT.gp){S.v.set((px-VIT.gp[0])/dt,(py-VIT.gp[1])/dt,(pz-VIT.gp[2])/dt);if(Math.hypot(S.v.x,S.v.z)>1)S.yaw=Math.atan2(S.v.x,S.v.z);}VIT.gp=[px,py,pz];
+  if(R&&R.hasAnim){R.root.scale.z=near[7]<0?-1:1;if(R.inner)R.inner.rotation.y=near[8]/1000;const nl=near[10],ls=[];for(let j=0;j<nl;j++){const o=11+j*4;ls.push({c:d.cn[near[o]],t:near[o+1]/1000,w:near[o+2]/100,loop:near[o+3]===1});}if(ls.length)R.anim(ls,{roll:1,dt});}
+}
 function vitTick(now,dt){
   if(!VIT.want){if(now-(VIT.rt||0)>500){VIT.rt=now;parent.postMessage({sb:"vit-ready"},"*");}return;}if(!Lv)return;
   if(Lv.id!==VIT.want){if(!loading&&VIT.ok!==null){VIT.ok=false;loadLevel(VIT.want);}return;}
   if(!VIT.ok){vitSetup();return;}
+  if(VIT.ghost){VIT.t+=dt;VIT.camT+=dt;S.auto=false;S.running=false;S.done=false;vitGhost(dt);S.cam=vitCam();
+    const g=VIT.ghost,dur=(g.f.length-1)/(g.hz||20);if(!VIT.done&&VIT.t>dur+2){VIT.done=true;setTimeout(()=>parent.postMessage({sb:"vit-done"},"*"),300);}return;}
   VIT.t+=dt;VIT.camT+=dt;S.auto=true;
   S.cam=vitCam();
   if(!VIT.done&&(S.done||VIT.t>150||(S.running&&S.t>1&&S.v.length()<0.3&&VIT.t>40))){VIT.done=true;setTimeout(()=>parent.postMessage({sb:"vit-done"},"*"),1200);}
 }
 function vitShot(now){if(!VIT.ok||!VIT.want||now-VIT.sent<60||!window.createImageBitmap)return;VIT.sent=now;   /* capture juste apres le rendu (sinon le tampon est vide) */
   createImageBitmap(renderer.domElement).then(bm=>parent.postMessage({sb:"vit-frame",bm},"*",[bm])).catch(()=>{});}
-if(SHOW){AU.on=false;addEventListener("message",e=>{const d=e.data;if(d&&d.sb==="vit-load"){VIT.ok=false;VIT.want=d.id;}});}
+if(SHOW){AU.on=false;addEventListener("message",e=>{const d=e.data;if(d&&d.sb==="vit-load"){VIT.ok=false;VIT.want=d.id;VIT.ghost=d.ghost&&Array.isArray(d.ghost.f)&&d.ghost.f.length>10?d.ghost:null;}});}
 const boot=()=>{if(SB.texApply)SB.texApply();
 let start=SHOW?"alpine_easy":"n_lobby";{const q=(location.search.match(/[?&]lv=([\w]+)/)||[])[1];if(q&&LIST.some(l=>l[0]===q))start=q;}   /* le jeu demarre dans le lobby ; ?lv=<id> pour ouvrir directement un niveau (developpement) */
 loadLevel(start);

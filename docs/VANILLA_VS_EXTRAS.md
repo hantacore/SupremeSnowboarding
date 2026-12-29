@@ -53,3 +53,5 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - Masques de ski v214 : sans elastique, origine du modele = encoche du nez ; placement sur le nez dans `sbgog.js` (aucun changement pour les riders sans masque).
 
 - v222 : extras/models/cams3d.js, extras/lib/sbcams3d.js, extras/textures/cam__Palette.png ; tools/build_cams3d.py (cameras 3D de bord de piste, visuelles, debrayables : touche Y / ?cams3d=0 ; aucun niveau modifie, ajout d'objets d'affichage seulement).
+
+- v228 : extras/lib/sbmusic.js, extras/music/ (genere par tools/build_music.py depuis music_src/), extras/models/speaker.js corrige ; sbvit.js : source des ecrans du lobby (joueurs en ligne / replays des meilleurs scores). Aucun niveau modifie.
