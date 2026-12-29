@@ -52,7 +52,7 @@ let lastSt=0;
 function footstep(v){const have=[1,2,3].filter(i=>SB.sndData&&SB.sndData["step_"+i]);if(!have.length){play("snow_crunch",v*0.7,0.9+Math.random()*0.2);return;}
   let i;do{i=have[Math.floor(Math.random()*have.length)];}while(i===lastSt&&have.length>1);lastSt=i;play("step_"+i,v,0.94+Math.random()*0.12);}
 /* ===== sons d'ambiance d'un niveau (level.json : ambiance:[{s:"ambiance1",v:0.5,f:0}]) : s = son, v = volume 0..1, f = frequence : 0 = en boucle continue, sinon intervalle moyen en secondes entre deux lectures (aleatoire +/- 50 %) ===== */
-O.ambList=["ambiance1","ambiance2","ambiance3","ambiance4","moteur"];SB.sndAmb=SB.sndAmb||{};
+O.ambList=["ambiance1","ambiance2","ambiance3","ambiance4","moteur","remontee"];SB.sndAmb=SB.sndAmb||{};
 let AMB=[],ambWant=null,ambBuf={},ambLoad={};
 function ambBuffer(n,cb){if(ambBuf[n]){cb(ambBuf[n]);return;}if(ambBuf[n]===false)return;
   if(n==="moteur"&&O.ctx){const sr=O.ctx.sampleRate,len=sr*2,b=O.ctx.createBuffer(1,len,sr),d=b.getChannelData(0),T=2*Math.PI;   /* moteur de telesiege synthetique : boucle de 2 s (frequences entieres = raccord parfait) */
@@ -62,6 +62,15 @@ function ambBuffer(n,cb){if(ambBuf[n]){cb(ambBuf[n]);return;}if(ambBuf[n]===fals
     O.ctx.decodeAudioData(u.buffer,b=>{ambBuf[n]=b;cb(b);},()=>{ambBuf[n]=false;});};
   if(SB.sndAmb[n]){go();return;}if(ambLoad[n])return;ambLoad[n]=1;loadScript("extras/snd/amb_"+n+".js",go);}
 O.ambStop=function(){for(const a of AMB){a.dead=true;try{if(a.g){a.g.gain.setTargetAtTime(0,O.ctx.currentTime,0.3);[a.src,a.src2].forEach(x=>x&&x.stop(O.ctx.currentTime+1.5));}}catch(e){}}AMB=[];};
+/* v225 : sources 3D mobiles en boucle (helicoptere, drones) : O.emit("drone",{v,r}) -> {pos(x,y,z),vol(v),kill()} ; null tant que le son n'est pas pret (reessayer au tick suivant) */
+O.emit=function(name,o){if(!O.ready||!O.ctx)return null;o=o||{};
+  const e={g:O.ctx.createGain(),p:O.ctx.createPanner(),src:null,v:0,dead:false,pending:true};e.g.gain.value=0;
+  e.p.panningModel="equalpower";e.p.distanceModel="inverse";e.p.refDistance=Math.max(1,o.r||10);e.p.rolloffFactor=o.ro||1.3;e.p.maxDistance=1e5;e.p.connect(e.g);e.g.connect(O.out);
+  e.pos=(x,y,z)=>{e.p.positionX.value=x;e.p.positionY.value=y;e.p.positionZ.value=z;};
+  e.vol=v=>{e.v=v;if(!e.dead)e.g.gain.setTargetAtTime(O.on?Math.max(0,v):0,O.ctx.currentTime,0.25);};
+  e.kill=()=>{e.dead=true;try{e.g.gain.setTargetAtTime(0,O.ctx.currentTime,0.1);if(e.src)e.src.stop(O.ctx.currentTime+0.6);}catch(x){}};
+  ambBuffer(name,b=>{if(e.dead)return;const s=O.ctx.createBufferSource();s.buffer=b;s.loop=true;s.playbackRate.value=o.rate||1;s.connect(e.p);s.start(0,Math.random()*b.duration);e.src=s;e.pending=false;});
+  return e;};
 O.ambInfo=()=>AMB.map(a=>[a.e.s,!!a.b,!!a.src,+a.g.gain.value.toFixed(2)]);
 let ambKey=null;
 O.ambSet=function(list,force){const k=JSON.stringify(list||[]);if(k===ambKey&&!force)return;ambKey=k;ambWant=list&&list.length?list:[];O.ambApply();};

@@ -17,7 +17,10 @@ def prim(m,k):
     r=dict(P=acc(A['POSITION']).astype(float),UV=acc(A['TEXCOORD_0']).astype(float),I=acc(p['indices']).reshape(-1,3).astype(int),mat=p['material']%3)
     if 'JOINTS_0' in A:r['J']=acc(A['JOINTS_0'])[:,0]
     return r
-PAL=np.array(Image.open(R+"/tools/data/cams_palette.png").convert("RGB"))
+_im=np.array(Image.open(R+"/tools/data/cams_palette.png").convert("RGB")).astype(float)
+lum=(_im*[0.299,0.587,0.114]).sum(2)/255;lum=(lum-lum.min())/max(1e-6,lum.max()-lum.min())
+g=(14+52*lum**1.3).astype(np.uint8)   # v225 : palette noir / gris fonce (garde le relief des teintes d'origine en niveaux de gris)
+PAL=np.stack([g,g,g],2);PALIMG=Image.fromarray(PAL)
 def enc(a,t):return base64.b64encode(np.ascontiguousarray(a,t).tobytes()).decode()
 def pack(faces):
     """faces : liste de (tri(3,3), uv(3,2), mat) -> dict propGeo (faces triees par materiau)"""
@@ -56,7 +59,7 @@ for k in range(len(J['meshes'][3]['primitives'])):
             q=list(js)[0];rot[q].append((t-(BASE+np.array(wing[q])),uv,r['mat']))
         else:body.append((t,uv,r['mat']))
 out["drone"]={"body":pack(body),"rotors":[{"g":pack(rot[q]),"at":[round(float(x),3) for x in BASE+np.array(wing[q])],"dir":1 if q in(1,3) else -1} for q in (1,2,3,4)]}
-buf=io.BytesIO();Image.open(R+"/tools/data/cams_palette.png").convert("RGB").save(buf,"PNG",optimize=True);b64=base64.b64encode(buf.getvalue()).decode()
+buf=io.BytesIO();PALIMG.save(buf,"PNG",optimize=True);b64=base64.b64encode(buf.getvalue()).decode()
 os.makedirs(R+"/web/extras/textures",exist_ok=True)
 open(R+"/web/extras/textures/cam__Palette.png","wb").write(buf.getvalue())
 js="/* GENERE par tools/build_cams3d.py (modele : set of four low poly cameras ; texture palette cam/Palette, remplacable via extras/textures/cam__Palette.png) */\n(window.SB=window.SB||{levels:{}});SB.ptex=SB.ptex||{};SB.ptex[\"cam/Palette\"]=\"data:image/png;base64,"+b64+"\";\nSB.cam3d="+json.dumps(out,separators=(",",":"))+";\n"

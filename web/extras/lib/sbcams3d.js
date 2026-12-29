@@ -17,6 +17,9 @@ const cfg=SB.cams3dCfg=Object.assign({
   tripod:"mix",        /* "mix" (alterne), "broadcast" ou "video" */
   scaleTripod:1.25, scaleDrone:2.2,
   turn:1.6,            /* rad/s : vitesse de rotation maximale vers le joueur */
+  sndN:4,              /* nombre maxi de drones qui font du bruit en meme temps (les plus proches) */
+  sndRange:140,        /* m : portee du bruit des drones */
+  sndVol:0.8,
   hide:3               /* m : masque l'objet si la camera de rendu est a moins de cette distance (on regarde par son objectif) */
 },SB.cams3dCfg||{});
 let on=cfg.enabled;
@@ -39,7 +42,7 @@ function build(THREE,type,h,i){
   }
   return it;
 }
-API.dispose=function(){if(C.g&&C.g.parent)C.g.parent.remove(C.g);C.g=null;C.items=[];};
+API.dispose=function(){if(C.em){C.em.forEach(e=>e&&e.kill());C.em=null;}if(C.g&&C.g.parent)C.g.parent.remove(C.g);C.g=null;C.items=[];};
 API.init=function(L,env){
   API.dispose();if(!C.on||!SB.cam3d||!SB.propGeo||!L||!L.cams||!L.cams.length)return;
   const {THREE,scene,height}=env;C.env=env;C.g=new THREE.Group();C.g.name="cams3d";scene.add(C.g);
@@ -56,6 +59,7 @@ API.init=function(L,env){
 API.tick=function(now,P,cam){
   if(!C.g)return;const dt=Math.min(0.1,Math.max(0,(now-C.last)/1000));C.last=now;if(dt<=0)return;C.spin+=dt;
   const t=now/1000,R2=cfg.range*cfg.range,T2=cfg.track*cfg.track,H2=cfg.hide*cfg.hide;
+  sound(P,t);
   for(const it of C.items){
     const dx=P.x-it.x,dz=P.z-it.z,d2=dx*dx+dz*dz;
     if(d2>R2){it.g.visible=false;continue;}
@@ -77,6 +81,13 @@ API.tick=function(now,P,cam){
     }
   }
 };
+function sound(P,t){   /* bruit des drones : un petit lot de sources 3D reparties sur les drones les plus proches */
+  if(!SB.snd||!SB.snd.emit)return;if(!C.em){C.em=[];}
+  if(t-(C.sndT||0)<0.4)return;C.sndT=t;
+  const r2=cfg.sndRange*cfg.sndRange,list=[];for(const it of C.items){if(it.type!=="drone"||!it.g.visible)continue;const dx=P.x-it.x,dz=P.z-it.z,d=dx*dx+dz*dz;if(d<r2)list.push([d,it]);}
+  list.sort((a,b)=>a[0]-b[0]);const n=Math.min(cfg.sndN,list.length);
+  while(C.em.length<n){const e=SB.snd.emit("drone",{r:12,ro:1.3});if(!e)break;C.em.push(e);}
+  C.em.forEach((e,i)=>{if(i<n){const g=list[i][1].g.position;e.pos(g.x,g.y,g.z);e.vol(cfg.sndVol);}else e.vol(0);});}
 API.toggle=function(){on=C.on=!C.on;try{localStorage.setItem("sb_cams3d",on?"1":"0");}catch(e){}return on;};
 API.state=C;API.enabled=()=>C.on;
 })();

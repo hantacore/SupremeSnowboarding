@@ -115,6 +115,9 @@ body.ecranzoom #title,body.ecranzoom #sc,body.ecranzoom #time,body.ecranzoom #sp
 <script src="extras/models/gondola.js"></script>
 <script src="extras/models/heli.js"></script>
 <script src="extras/models/cams3d.js"></script>
+<script src="extras/snd/amb_helico.js"></script>
+<script src="extras/snd/amb_drone.js"></script>
+<script src="extras/snd/amb_remontee.js"></script>
 <script src="extras/lib/sbcams3d.js"></script>
 <script src="extras/models/billboard_curved.js"></script>
 <script src="extras/models/billboard_wide.js"></script>
@@ -897,7 +900,7 @@ function reset(){
   wkReset();S.walked=false;GH.rec=null;pidx=0;place(Lv.start[0],Lv.start[1],Lv.startYaw!=null?Lv.startYaw:pathYaw(0),0);S.sw=!!(SB.home&&SB.home.stance==='goofy');S.dg=S.sw;   /* v150 : pied avant par defaut (enregistre) ; "switch" = pied avant different du defaut */S.t=0;S.running=false;S.done=false;S.cp=0;S.cpOk=0;ringsReset();S.stall=0;S.bestP=0;S.score=0;S.rank=1;S.lastFigure='';S.jres=null;S.mode=SB.modes.get(Lv&&Lv.id);S.limit=SB.modes.limit(Lv&&Lv.id);S.imp=SB.modes.imposed(Lv&&Lv.id);S.impOk=false;resHide();if(SB.judge)SB.judge.init(Lv&&Lv.id);
   rider.rotation.set(0,0,0);if(R)R.mesh.rotation.set(0,0,0);camYaw=S.yaw;camera.position.set(S.p.x-Math.sin(S.yaw)*8,S.p.y+3,S.p.z-Math.cos(S.yaw)*8);
   if(SB.snd){const am=(Lv.ambiance||[]).map(e=>e.x!=null&&e.y==null?Object.assign({},e,{y:height(clamp(e.x,0,XMAX),clamp(e.z,0,ZMAX))+(e.h==null?3:e.h)}):e);
-    for(const d of (Lv.lifts||[])){if(d.motor===false||!d.a)continue;const y=height(clamp(d.a[0],0,XMAX),clamp(d.a[1],0,ZMAX))+5;am.push({s:"moteur",v:d.mv==null?0.5:d.mv,f:0,x:d.a[0],y:y,z:d.a[1],r:12});}   /* moteur de chaque remontee : son 3D a la gare de depart */
+    for(const d of (Lv.lifts||[])){if(d.motor===false||!d.a)continue;const y=height(clamp(d.a[0],0,XMAX),clamp(d.a[1],0,ZMAX))+5;am.push({s:"remontee",v:d.mv==null?0.5:d.mv,f:0,x:d.a[0],y:y,z:d.a[1],r:12});if(d.b){const y2=height(clamp(d.b[0],0,XMAX),clamp(d.b[1],0,ZMAX))+5;am.push({s:"remontee",v:d.mv==null?0.5:d.mv,f:0,x:d.b[0],y:y2,z:d.b[1],r:12});}}   /* v225 : moteur de chaque remontee (boucle fournie) : son 3D aux deux gares ; d.motor===false le coupe */
     SB.snd.speakersFn=()=>{if(!Lv||!Lv.objects)return null;const r=[];for(const o of Lv.objects)if(o[0]==="Speaker_Mid")r.push({x:o[1],y:height(clamp(o[1],0,XMAX),clamp(o[3],0,ZMAX))+(SB.dyOf?SB.dyOf(o,"Speaker_Mid"):0)+1.7*(o[4]||1),z:o[3]});if(SB.concours)r.push(...SB.concours.sons());return r;};   /* v207 : haut-parleurs poses dans le niveau (classe Speaker_Mid) : sources 3D du commentateur */
     SB.snd.ambSet(am);}   /* sons d'ambiance du niveau (level.json : ambiance:[{s,v,f}]) */
   if(Lv.lobby){WK.st=2;WK.tau=1;WK.mix=1;WK.t=0;S.walked=true;wkUi();toast("Lobby\nSaut devant la carte pour choisir une piste",3200);}   /* lobby : toujours a pied, impossible de chausser */
@@ -1945,7 +1948,7 @@ function liftsTick(now){
 /* ================= helicoptere (v152) : un seul a la fois ; tantot il traverse la piste en vol (cap vers un point oppose), tantot il vient stationner pres du joueur puis repart ; rotor principal et rotor de queue animes (sous-objets tournants). ?heli=0 le desactive. ================= */
 const HELK=(()=>{try{const v=new URLSearchParams(location.search).get("heli");return v===null||v===""?1:+v;}catch(e){return 1;}})();
 const HEL={grp:null,rot:null,tail:null,st:"wait",t:0,wait:12,x:0,y:0,z:0,psi:0,vx:0,vz:0,roll:0,pit:0,mode:"cross",tx:0,tz:0,last:0,spin:0};
-function heliDispose(){if(HEL.grp){scene.remove(HEL.grp);HEL.grp=null;}HEL.rot=HEL.tail=null;}
+function heliDispose(){if(HEL.em){HEL.em.kill();HEL.em=null;}if(HEL.grp){scene.remove(HEL.grp);HEL.grp=null;}HEL.rot=HEL.tail=null;}
 function heliInit(L){
   heliDispose();const H=SB.heli;if(!H||!HELK||!L||!SB.propGeo)return;
   const mk=k=>new THREE.Mesh(SB.propGeo(THREE,H[k]),SB.propMat(THREE,H[k]));
@@ -1957,9 +1960,11 @@ function heliSpawn(){
   if(hov){const b=Math.random()*6.283,r=60+Math.random()*90;HEL.tx=clamp(P.x+Math.sin(b)*r,30,XMAX-30);HEL.tz=clamp(P.z+Math.cos(b)*r,30,ZMAX-30);}
   else{const o=(Math.random()-.5)*160;HEL.tx=clamp(P.x-Math.sin(a)*500+Math.cos(a)*o,15,XMAX-15);HEL.tz=clamp(P.z-Math.cos(a)*500-Math.sin(a)*o,15,ZMAX-15);}
   HEL.psi=Math.atan2(HEL.tx-HEL.x,HEL.tz-HEL.z);HEL.vx=Math.sin(HEL.psi)*28;HEL.vz=Math.cos(HEL.psi)*28;HEL.y=height(HEL.x,HEL.z)+70;HEL.roll=0;HEL.pit=0;HEL.st="fly";HEL.t=0;HEL.hold=0;HEL.grp.visible=true;}
+function heliSnd(p,vis){if(!SB.snd)return;if(vis&&!HEL.em){HEL.em=SB.snd.emit("helico",{r:35,ro:1.1});}if(!HEL.em)return;
+  if(vis){HEL.em.pos(p.x,p.y,p.z);HEL.em.vol(0.9);}else{HEL.em.kill();HEL.em=null;}}
 function heliTick(now){
   if(!HEL.grp)return;const dt=Math.min(0.1,Math.max(0,(now-HEL.last)/1000));HEL.last=now;if(dt<=0)return;
-  if(HEL.st==="wait"){HEL.t+=dt;if(HEL.t>HEL.wait)heliSpawn();return;}
+  if(HEL.st==="wait"){if(HEL.em){HEL.em.kill();HEL.em=null;}HEL.t+=dt;if(HEL.t>HEL.wait)heliSpawn();return;}
   HEL.t+=dt;HEL.spin+=dt;const P=S&&S.p?S.p:{x:XMAX/2,z:ZMAX/2};
   let want=0,tvx,tvz;const dx=HEL.tx-HEL.x,dz=HEL.tz-HEL.z,dist=Math.hypot(dx,dz);
   if(HEL.st==="fly"){const sp=HEL.mode==="hover"?clamp(dist*0.22,0,34):34;tvx=dx/(dist||1)*sp;tvz=dz/(dist||1)*sp;
@@ -1975,7 +1980,7 @@ function heliTick(now){
   const ty=hh+(HEL.st==="hold"||HEL.mode==="hover"?42:62)+Math.sin(HEL.t*0.7)*(HEL.st==="hold"?1.2:4);HEL.y+=(ty-HEL.y)*Math.min(1,dt*1.3);
   HEL.pit+=(clamp(sp/34*0.14,0,0.16)-HEL.pit)*Math.min(1,dt*1.5);
   const g=HEL.grp;g.position.set(HEL.x,HEL.y,HEL.z);g.rotation.set(HEL.pit,HEL.psi,HEL.roll,"YXZ");
-  HEL.rot.rotation.y=HEL.spin*38;HEL.tail.rotation.x=HEL.spin*52;
+  HEL.rot.rotation.y=HEL.spin*38;HEL.tail.rotation.x=HEL.spin*52;heliSnd(g.position,g.visible);
   if(HEL.st==="gone"||HEL.t>120){if(Math.hypot(HEL.x-P.x,HEL.z-P.z)>650||HEL.x<12||HEL.x>XMAX-12||HEL.z<12||HEL.z>ZMAX-12||HEL.t>120){g.visible=false;HEL.st="wait";HEL.t=0;HEL.wait=25+Math.random()*50;}}}
 /* ================= oiseaux : groupes en vol libre (modele glTF "Birds", animation de battement cuite en images de sommets, models/birds.js) =================
    quelques groupes en formation en V qui errent au-dessus de la carte (virages lents, planeur / battements), reapparaissent autour du joueur quand ils s'en eloignent ; ?birds=0 les desactive, ?birds=2 double le nombre. */

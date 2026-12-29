@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v225 (2026-12-29)
+- Cameras et drones 3D : palette noir / gris fonce (regenere par tools/build_cams3d.py ; la texture reste remplacable : extras/textures/cam__Palette.png).
+- **Sons 3D en boucle** (extras, fichiers fournis rebouclés sans raccord, mono 64 kb/s, extras/snd/amb_helico.js, amb_drone.js, amb_remontee.js ; outil tools/build_sfx3d.py) : helicoptere (source mobile qui suit l'appareil, coupee quand il disparait) ; drones des cameras (les 4 plus proches a moins de 140 m, source attachee a chaque drone) ; stations de remontee mecanique (aux deux gares, volume `mv` du niveau, coupe si `motor:false`). Le son synthetique "moteur" reste disponible dans la liste des sons d'ambiance. Nouvelle API `SB.snd.emit(nom,{r,ro})` pour sources 3D mobiles ; reglages `sndN`, `sndRange`, `sndVol` dans extras/lib/sbcams3d.js. Les sons suivent la touche M et la touche Y (cameras).
+
 ## v224 (2026-12-29)
 - Concours freestyle : les spectateurs entendent le commentateur depuis l'ecran ; saut devant l'ecran pour le regarder en grand ; classement incruste entre deux passages et, a la fin, sur le replay du meilleur run du vainqueur.
 - Cameras de piste : remontees au-dessus du relief (beaucoup etaient placees dessous) et fondu entre cameras sans traverser le sol.
