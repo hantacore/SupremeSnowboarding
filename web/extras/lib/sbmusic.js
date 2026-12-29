@@ -10,7 +10,7 @@ const KEY="sb_music",T=(s,v)=>SB.t?SB.t(s,v):s;
 const st={on:true,vol:0.6,station:""};
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||"{}"));}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}};
-const M=SB.music={st,lobby:false};
+const M=SB.music={st,lobby:false};M._dbg=()=>({cur:!!cur,bus:!!bus,nodes:nodes.length,src:!!(cur&&cur.src),title});
 if(SB.i18n)SB.i18n.add("en",{"Musique":"Music","Volume":"Volume","Radio":"Radio","Morceau suivant":"Next track","En lecture :":"Now playing:","Musique du lobby (haut-parleurs du decor ; sans haut-parleur : musique d'ambiance)":"Lobby music (speakers in the scenery; without speakers: ambient music)","Aucune musique installee":"No music installed","Musique : ":"Music: "});
 const list=()=>SB.musicList||[];
 const station=()=>list().find(s=>s.id===st.station)||list()[0]||null;
@@ -23,25 +23,27 @@ function load(tr,cb){
     c.decodeAudioData(u.buffer,b=>{buf[tr.key]=b;cb(b);},()=>{buf[tr.key]=false;});};
   if(SB.musicData&&SB.musicData[tr.key]){dec();return;}if(loading[tr.key])return;loading[tr.key]=1;
   const s=document.createElement("script");s.src=tr.file;s.onload=()=>{loading[tr.key]=0;dec();};s.onerror=()=>{loading[tr.key]=0;buf[tr.key]=false;};document.head.appendChild(s);}
-function speakers(){try{const l=SB.snd&&SB.snd.speakersFn&&SB.snd.speakersFn();return l?l.slice(0,24):[];}catch(e){return [];}}
-function route(c){   /* bus -> haut-parleurs (panneurs 3D) ou sortie globale */
+function speakers(){try{const l=SB.snd&&SB.snd.speakersFn&&SB.snd.speakersFn();return l?l.filter(q=>q&&isFinite(q.x)&&isFinite(q.y)&&isFinite(q.z)).slice(0,24):[];}catch(e){return [];}}   /* v230 : positions non finies (haut-parleur pose dans l'editeur) ecartees : un panneur 3D lance une exception sinon */
+function route(c){try{route0(c);}catch(e){try{bus.disconnect();}catch(_){}for(const n of nodes){try{n.disconnect();}catch(_){}}nodes=[];sig="";try{bus.connect(SB.snd.out);}catch(_){}}}   /* v230 : jamais d'exception ici (la radio resterait figee) : repli sur la sortie globale */
+function route0(c){   /* bus -> haut-parleurs (panneurs 3D) ou sortie globale */
   const sp=speakers(),s=JSON.stringify(sp.map(q=>[Math.round(q.x),Math.round(q.y),Math.round(q.z)]));
   if(s===sig&&nodes.length)return;sig=s;
   try{bus.disconnect();}catch(e){}for(const n of nodes){try{n.disconnect();}catch(e){}}nodes=[];
   if(!sp.length){bus.connect(SB.snd.out);return;}
   const k=1/Math.sqrt(sp.length);
-  for(const q of sp){const p=c.createPanner(),g=c.createGain();g.gain.value=k;p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=7;p.rolloffFactor=1.0;p.maxDistance=1e5;
-    p.positionX.value=q.x;p.positionY.value=q.y;p.positionZ.value=q.z;bus.connect(g);g.connect(p);p.connect(SB.snd.out);nodes.push(g,p);}}
+  for(const q of sp){const p=c.createPanner(),g=c.createGain();g.gain.value=k;p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=7;p.rolloffFactor=0.9;p.maxDistance=1e5;
+    p.positionX.value=q.x;p.positionY.value=q.y;p.positionZ.value=q.z;bus.connect(g);g.connect(p);p.connect(SB.snd.out3d||SB.snd.out);nodes.push(g,p);}}
 function playNext(){
   const c=ctx(),S=station();if(!c||!S||!S.tracks.length||!cur)return;
   if(!order.length||wantSt!==S.id){wantSt=S.id;order=S.tracks.map((t,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}pos=0;}
-  const tr=S.tracks[order[pos%order.length]];pos++;const me=cur;
-  load(tr,b=>{if(cur!==me||!cur)return;const s=c.createBufferSource();s.buffer=b;s.connect(bus);me.src=s;title=tr.title;s.onended=()=>{if(cur===me&&me.src===s){me.src=null;playNext();}};s.start();render();});}
-function start(){const c=ctx();if(!c||cur)return;bus=c.createGain();bus.gain.value=0;sig="";cur={src:null};route(c);playNext();}
+  const tr=S.tracks[order[pos%order.length]];pos++;const me=cur;me.t0=performance.now();
+  load(tr,b=>{if(cur!==me||!cur)return;const s=c.createBufferSource();s.buffer=b;s.connect(bus);me.src=s;me.t0=performance.now();title=tr.title;s.onended=()=>{if(cur===me&&me.src===s){me.src=null;playNext();}};s.start();render();});}
+function start(){const c=ctx();if(!c||cur)return;bus=c.createGain();bus.gain.value=0;sig="";cur={src:null,t0:performance.now()};route(c);playNext();}
 function stop(){if(!cur)return;const c=ctx(),me=cur;cur=null;try{bus.gain.setTargetAtTime(0,c.currentTime,0.25);const s=me.src;me.src=null;if(s){s.onended=null;s.stop(c.currentTime+1.2);}}catch(e){}
   const b=bus;setTimeout(()=>{try{b.disconnect();}catch(e){}},1500);bus=null;nodes=[];sig="";title="";render();}
 function tick(){
   const c=ctx(),want=M.lobby&&st.on&&!!c&&!!station();
+  if(cur&&want&&!cur.src&&performance.now()-cur.t0>12000){stop();return;}   /* v230 : surveillance : radio sans morceau en cours depuis 12 s (chargement echoue, niveau recharge...) -> redemarrage au tick suivant */
   if(want&&!cur)start();else if(!want&&cur)stop();
   if(cur&&bus&&c){route(c);const on=SB.snd.on!==false;bus.gain.setTargetAtTime(on?Math.pow(st.vol,1.6)*1.1:0,c.currentTime,0.2);if(c.state==="suspended")c.resume&&c.resume();}}
 setInterval(tick,600);
@@ -64,6 +66,8 @@ function render(){
   const h=el("label","display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer"),cb=el("input");cb.type="checkbox";cb.checked=!!st.on;cb.onchange=()=>M.set("on",cb.checked);h.append(cb,T("Musique"));ui.append(h);
   const vr=el("div","display:flex;align-items:center;gap:8px;margin-top:10px");const sl=el("input","flex:1");sl.type="range";sl.min=0;sl.max=100;sl.value=Math.round(st.vol*100);const vl=el("span","width:34px;text-align:right",Math.round(st.vol*100)+"%");
   sl.oninput=()=>{st.vol=sl.value/100;vl.textContent=sl.value+"%";save();tick();};vr.append(T("Volume"),sl,vl);ui.append(vr);
+  const v3=el("div","display:flex;align-items:center;gap:8px;margin-top:10px"),s3=el("input","flex:1"),n3=el("span","width:34px;text-align:right");s3.type="range";s3.min=0;s3.max=200;s3.value=Math.round((SB.snd.vol3d?SB.snd.vol3d():2.2)/2.2*100);n3.textContent=s3.value+"%";
+  s3.oninput=()=>{n3.textContent=s3.value+"%";if(SB.snd.vol3d)SB.snd.vol3d(s3.value/100*2.2);};v3.append(T("Sons 3D"),s3,n3);ui.append(v3);   /* v230 : niveau global des sons spatialises (100 % = reglage par defaut) */
   if(!L.length){ui.append(el("div","margin-top:10px;opacity:.7",T("Aucune musique installee")));return;}
   const rr=el("div","display:flex;align-items:center;gap:8px;margin-top:10px"),se=el("select","flex:1;padding:3px;border-radius:6px");
   for(const s of L){const o=el("option",null,s.name+" ("+s.tracks.length+")");o.value=s.id;if(s.id===(station()||{}).id)o.selected=true;se.append(o);}

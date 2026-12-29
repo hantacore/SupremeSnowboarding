@@ -142,6 +142,7 @@ body.ecranzoom #title,body.ecranzoom #sc,body.ecranzoom #time,body.ecranzoom #sp
 <script src="physique.js"></script>
 <script src="extras/lib/levels_n.js"></script>
 <script src="extras/lib/sbvit.js"></script>
+<script src="extras/lib/sblive.js"></script>
 <script src="extras/lib/sblobby.js"></script>
 <script src="extras/lib/sbsnd.js"></script>
 <script src="extras/music/music.js"></script>
@@ -170,6 +171,7 @@ body.ecranzoom #title,body.ecranzoom #sc,body.ecranzoom #time,body.ecranzoom #sp
 <script src="extras/lib/sbbob.js"></script>
 <script src="extras/models/skin_akiko_queue.js"></script>
 <script src="extras/models/skin_ulrika_carre.js"></script>
+<script src="extras/models/skin_ulrika_hd.js"></script>
 <script src="rider.js"></script>
 <script>
 (function(){
@@ -656,8 +658,8 @@ function buildWorld(L){
   const treeTess=(geo,m)=>{let g=SB.tessGeo(THREE,geo);if(SB.treeSub==="2"||(SB.treeSub!=="1"&&m.n<=160))g=SB.tessGeo(THREE,g);return g;};
   const TESSOK=(cls,m)=>!QP.has("notess")&&!SB.flatProps&&!MOBQ&&m&&m.n<=700&&!/^(Banner|Fence|Sign|Light|Camera|Tree|Bush|Slab|Lift|Zeppelin|Airplane|Helicopter|Rider|Varoitus|Valo)/.test(cls);   /* v144 : subdivision PN du decor (rendu seulement) */
   function makeClass(cls,cap){
-    const m=MODELS[cls];if(TREEK2.test(cls))m._ang=SB.treeAngle;const geo=cls.startsWith("Banner_")?SB.twoSided(THREE,SB.propGeo(THREE,m)):SB.propGeo(THREE,m);
-    const mat=SB.propMat(THREE,m),rgeo=TESSOK(cls,m)?SB.tessGeo(THREE,geo):TREESUB(cls,m)?treeTess(geo,m):geo;
+    const m=MODELS[cls];if(TREEK2.test(cls))m._ang=SB.treeAngle;const AUD=/^Audience/.test(cls)&&!QP.has("aud0")&&!SB.flatProps;if(AUD&&!m._g)m._ang=88;   /* v230 : spectateurs (extra de rendu) : normales lissees jusqu'a 88 deg + double subdivision, moins anguleux ; ?aud0 = rendu precedent */const geo=cls.startsWith("Banner_")?SB.twoSided(THREE,SB.propGeo(THREE,m)):SB.propGeo(THREE,m);
+    const mat=SB.propMat(THREE,m),rgeo=TESSOK(cls,m)?(AUD&&!MOBQ?SB.tessGeo(THREE,SB.tessGeo(THREE,geo)):SB.tessGeo(THREE,geo)):TREESUB(cls,m)?treeTess(geo,m):geo;
     const im=new THREE.InstancedMesh(rgeo,mat,cap);im.count=0;im.frustumCulled=false;world.add(im);
     const C={cls,m,geo,rgeo,mat,im,items:[],cap};im.userData.C=C;OBJC.set(cls,C);return C;}
   function growClass(C){const cap=C.cap*2,im=new THREE.InstancedMesh(C.rgeo||C.geo,C.mat,cap);im.frustumCulled=false;im.instanceMatrix.array.set(C.im.instanceMatrix.array);im.count=C.items.length;im.instanceMatrix.needsUpdate=true;
@@ -1964,7 +1966,7 @@ function heliSpawn(){
   else{const o=(Math.random()-.5)*160;HEL.tx=clamp(P.x-Math.sin(a)*500+Math.cos(a)*o,15,XMAX-15);HEL.tz=clamp(P.z-Math.cos(a)*500-Math.sin(a)*o,15,ZMAX-15);}
   HEL.psi=Math.atan2(HEL.tx-HEL.x,HEL.tz-HEL.z);HEL.vx=Math.sin(HEL.psi)*28;HEL.vz=Math.cos(HEL.psi)*28;HEL.y=height(HEL.x,HEL.z)+70;HEL.roll=0;HEL.pit=0;HEL.st="fly";HEL.t=0;HEL.hold=0;HEL.grp.visible=true;}
 function heliSnd(p,vis){if(!SB.snd||typeof SB.snd.emit!=="function")return;try{heliSnd0(p,vis);}catch(e){}}
-function heliSnd0(p,vis){if(vis&&!HEL.em){HEL.em=SB.snd.emit("helico",{r:35,ro:1.1});}if(!HEL.em)return;
+function heliSnd0(p,vis){if(vis&&!HEL.em){HEL.em=SB.snd.emit("helico",{r:35,ro:0.7});}if(!HEL.em)return;
   if(vis){HEL.em.pos(p.x,p.y,p.z);HEL.em.vol(0.9);}else{HEL.em.kill();HEL.em=null;}}
 function heliTick(now){
   if(!HEL.grp)return;const dt=Math.min(0.1,Math.max(0,(now-HEL.last)/1000));HEL.last=now;if(dt<=0)return;
@@ -2156,33 +2158,48 @@ const VIT={want:null,ok:false,t:0,camT:0,fr:0,sent:0,done:false};
 /* v175 : replays des ecrans = reportage tele : uniquement les cameras de piste (derniere vue), sinon la camera de suivi par defaut si le niveau n'en a pas */
 const vitCam=()=>camTV()?camList().length:Math.max(0,camList().findIndex(c=>c.camera_default));
 function vitSetup(){   /* demo auto d'un autre coureur, camera de piste au hasard */
+  if(VIT.room&&SB.live){SB.hold=true;S.auto=false;S.running=false;reset();rider.visible=false;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;VIT.gp=null;SB.live.start(VIT.room,{THREE,world,boards:BOARDS});S.cam=vitCam();return;}   /* v230 : partie en cours retransmise (spectateur) */
   if(VIT.ghost){const g=VIT.ghost;charIdx=Math.max(0,SB.RIDERS.indexOf(g.char));boardIdx=Math.max(0,BOARDS.indexOf(g.board));setRider();reset();SB.hold=true;S.auto=false;S.running=false;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;VIT.gp=null;S.cam=vitCam();return;}   /* v228 : vrai replay (ghost du hall of fame) : la physique est gelee, le surfeur rejoue la trace enregistree */
   SB.hold=false;
   charIdx=Math.floor(Math.random()*SB.RIDERS.length);boardIdx=Math.floor(Math.random()*BOARDS.length);setRider();reset();S.auto=true;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;
   S.cam=vitCam();}
 const _vq1=new THREE.Quaternion(),_vq2=new THREE.Quaternion();
-function vitGhost(dt){   /* meme lecture que ghostsTick, appliquee au surfeur principal (camera de piste centree sur lui) */
+function vitCR(p0,p1,p2,p3,k){const k2=k*k,k3=k2*k;return 0.5*((2*p1)+(-p0+p2)*k+(2*p0-5*p1+4*p2-p3)*k2+(-p0+3*p1-3*p2+p3)*k3);}   /* Catmull-Rom : vitesse continue entre deux echantillons a 20 Hz */
+function vitGhost(dt){   /* meme lecture que ghostsTick, appliquee au surfeur principal (camera de piste centree sur lui) ; v230 : trajectoire en spline, calques d'animation interpoles (au lieu de sauter a 20 Hz) */
   const d=VIT.ghost,hz=d.hz||20,n=d.f.length,x=Math.min(n-1.001,Math.max(0,VIT.t*hz)),i=Math.floor(x),fr=x-i,a=d.f[i],b=d.f[Math.min(n-1,i+1)],near=fr<0.5?a:b;
   const jump=Math.hypot((b[0]-a[0])/100,(b[2]-a[2])/100)>15,k=jump?0:fr;
-  const px=(a[0]+(b[0]-a[0])*k)/100,py=(a[1]+(b[1]-a[1])*k)/100,pz=(a[2]+(b[2]-a[2])*k)/100;
-  const ox=S.p.x,oz=S.p.z;rider.position.set(px,py,pz);S.p.set(px,py,pz);
-  _vq1.set(a[3]/1000,a[4]/1000,a[5]/1000,a[6]/1000);_vq2.set(b[3]/1000,b[4]/1000,b[5]/1000,b[6]/1000);_vq1.slerp(_vq2,k);rider.quaternion.copy(_vq1);
+  let px,py,pz;
+  if(jump||n<4){px=(a[0]+(b[0]-a[0])*k)/100;py=(a[1]+(b[1]-a[1])*k)/100;pz=(a[2]+(b[2]-a[2])*k)/100;}
+  else{const z=d.f[Math.max(0,i-1)],c=d.f[Math.min(n-1,i+2)],ok=(u,v)=>Math.hypot((u[0]-v[0])/100,(u[2]-v[2])/100)<15,z0=ok(z,a)?z:a,c0=ok(b,c)?c:b;
+    px=vitCR(z0[0],a[0],b[0],c0[0],k)/100;py=vitCR(z0[1],a[1],b[1],c0[1],k)/100;pz=vitCR(z0[2],a[2],b[2],c0[2],k)/100;}
+  rider.position.set(px,py,pz);S.p.set(px,py,pz);
+  _vq1.set(a[3]/1000,a[4]/1000,a[5]/1000,a[6]/1000);_vq2.set(b[3]/1000,b[4]/1000,b[5]/1000,b[6]/1000);if(_vq1.dot(_vq2)<0){_vq2.x*=-1;_vq2.y*=-1;_vq2.z*=-1;_vq2.w*=-1;}_vq1.slerp(_vq2,k);rider.quaternion.copy(_vq1);
   if(dt>0&&!jump&&VIT.gp){S.v.set((px-VIT.gp[0])/dt,(py-VIT.gp[1])/dt,(pz-VIT.gp[2])/dt);if(Math.hypot(S.v.x,S.v.z)>1)S.yaw=Math.atan2(S.v.x,S.v.z);}VIT.gp=[px,py,pz];
-  if(R&&R.hasAnim){R.root.scale.z=near[7]<0?-1:1;if(R.inner)R.inner.rotation.y=near[8]/1000;const nl=near[10],ls=[];for(let j=0;j<nl;j++){const o=11+j*4;ls.push({c:d.cn[near[o]],t:near[o+1]/1000,w:near[o+2]/100,loop:near[o+3]===1});}if(ls.length)R.anim(ls,{roll:1,dt});}
+  if(R&&R.hasAnim){const same=(a[7]<0)===(b[7]<0);R.root.scale.z=near[7]<0?-1:1;if(R.inner)R.inner.rotation.y=(same&&!jump?a[8]+(b[8]-a[8])*k:near[8])/1000;
+    const nl=near[10],ls=[],oth=near===a?b:a,onl=oth[10];
+    for(let j=0;j<nl;j++){const o=11+j*4;let t=near[o+1],w=near[o+2];
+      if(!jump)for(let m=0;m<onl;m++){const q=11+m*4;if(oth[q]===near[o]&&oth[q+3]===near[o+3]){   /* meme clip dans l'autre echantillon : temps et poids interpoles */
+        const kk=near===a?k:1-k,ta=near===a?t:oth[q+1],tb=near===a?oth[q+1]:t,wa=near===a?w:oth[q+2],wb=near===a?oth[q+2]:w;
+        if(tb>=ta&&tb-ta<400){t=ta+(tb-ta)*k;w=wa+(wb-wa)*k;}else if(near[o+3]!==1){w=wa+(wb-wa)*k;}break;}}
+      ls.push({c:d.cn[near[o]],t:t/1000,w:w/100,loop:near[o+3]===1});}
+    if(ls.length)R.anim(ls,{roll:1,dt});}
 }
 function vitTick(now,dt){
   if(!VIT.want){if(now-(VIT.rt||0)>500){VIT.rt=now;parent.postMessage({sb:"vit-ready"},"*");}return;}if(!Lv)return;
   if(Lv.id!==VIT.want){if(!loading&&VIT.ok!==null){VIT.ok=false;loadLevel(VIT.want);}return;}
   if(!VIT.ok){vitSetup();return;}
+  if(VIT.room&&SB.live){VIT.t+=dt;VIT.camT+=dt;S.auto=false;S.running=false;S.done=false;rider.visible=false;
+    const f=SB.live.tick(dt);if(f){S.p.set(f.x,f.y,f.z);rider.position.set(f.x,f.y,f.z);S.v.set(f.vx,0,f.vz);if(Math.hypot(f.vx,f.vz)>1)S.yaw=Math.atan2(f.vx,f.vz);VIT.who=f.who;}
+    S.cam=vitCam();if(!VIT.done&&((SB.live.idle()>20000&&VIT.t>10)||VIT.t>420)){VIT.done=true;SB.live.stop();setTimeout(()=>parent.postMessage({sb:"vit-done"},"*"),300);}return;}
   if(VIT.ghost){VIT.t+=dt;VIT.camT+=dt;S.auto=false;S.running=false;S.done=false;vitGhost(dt);S.cam=vitCam();
     const g=VIT.ghost,dur=(g.f.length-1)/(g.hz||20);if(!VIT.done&&VIT.t>dur+2){VIT.done=true;setTimeout(()=>parent.postMessage({sb:"vit-done"},"*"),300);}return;}
   VIT.t+=dt;VIT.camT+=dt;S.auto=true;
   S.cam=vitCam();
   if(!VIT.done&&(S.done||VIT.t>150||(S.running&&S.t>1&&S.v.length()<0.3&&VIT.t>40))){VIT.done=true;setTimeout(()=>parent.postMessage({sb:"vit-done"},"*"),1200);}
 }
-function vitShot(now){if(!VIT.ok||!VIT.want||now-VIT.sent<60||!window.createImageBitmap)return;VIT.sent=now;   /* capture juste apres le rendu (sinon le tampon est vide) */
+function vitShot(now){if(!VIT.ok||!VIT.want||now-VIT.sent<(VIT.ghost?28:45)||!window.createImageBitmap)return;VIT.sent=now;   /* capture juste apres le rendu (sinon le tampon est vide) */
   createImageBitmap(renderer.domElement).then(bm=>parent.postMessage({sb:"vit-frame",bm},"*",[bm])).catch(()=>{});}
-if(SHOW){AU.on=false;addEventListener("message",e=>{const d=e.data;if(d&&d.sb==="vit-load"){VIT.ok=false;VIT.want=d.id;VIT.ghost=d.ghost&&Array.isArray(d.ghost.f)&&d.ghost.f.length>10?d.ghost:null;}});}
+if(SHOW){AU.on=false;addEventListener("message",e=>{const d=e.data;if(d&&d.sb==="vit-load"){VIT.ok=false;VIT.want=d.id;VIT.ghost=d.ghost&&Array.isArray(d.ghost.f)&&d.ghost.f.length>10?d.ghost:null;VIT.room=typeof d.room==="string"&&/^[ck]_[a-z0-9]{4,40}$/i.test(d.room)?d.room:null;if(SB.live&&!VIT.room)SB.live.stop();}});}
 const boot=()=>{if(SB.texApply)SB.texApply();
 let start=SHOW?"alpine_easy":"n_lobby";{const q=(location.search.match(/[?&]lv=([\w]+)/)||[])[1];if(q&&LIST.some(l=>l[0]===q))start=q;}   /* le jeu demarre dans le lobby ; ?lv=<id> pour ouvrir directement un niveau (developpement) */
 loadLevel(start);

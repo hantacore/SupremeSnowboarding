@@ -55,3 +55,8 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - v222 : extras/models/cams3d.js, extras/lib/sbcams3d.js, extras/textures/cam__Palette.png ; tools/build_cams3d.py (cameras 3D de bord de piste, visuelles, debrayables : touche Y / ?cams3d=0 ; aucun niveau modifie, ajout d'objets d'affichage seulement).
 
 - v228 : extras/lib/sbmusic.js, extras/music/ (genere par tools/build_music.py depuis music_src/), extras/models/speaker.js corrige ; sbvit.js : source des ecrans du lobby (joueurs en ligne / replays des meilleurs scores). Aucun niveau modifie.
+- Habillage « Ulrika (HD) » (v230) : `web/extras/models/skin_ulrika_hd.js` (textures embarquees, aucune texture d'origine modifiee).
+- Spectateurs plus lisses (v230) : dans `web/index.html` (makeClass), classes `Audience*` uniquement : angle de lissage 88 deg + double subdivision ; `?aud0` rétablit le rendu d'origine. Donnees des niveaux inchangees.
+- Interpolation des replays de la vitrine (v230) : `vitGhost` (spline, calques interpoles) ; ghosts du jeu (`ghostsTick`) inchanges.
+- Sons 3D (v230) : `web/extras/lib/sbsnd.js` (bus `out3d`), `sbmusic.js`, `sbcams3d.js` ; sons du jeu d'origine (hors 3D) inchanges.
+- Diffusion des parties en cours vers le lobby (v230) : `web/extras/lib/sblive.js` (vitrine uniquement), `sbvit.js`, `sbonline.js` (`SB.online.lives`), `sbversus.js` / `sbconcours.js` (`liveRoom`), serveur `cloud/src/index.js` (presence `live`, spectateurs de salle).

@@ -24,8 +24,10 @@ if(SB.i18n)SB.i18n.add("en",{
 const level=()=>SB.modes&&SB.modes.levelId;
 const levelName=id=>{const L=SB.levels&&SB.levels[id];return L&&L.name?(SB.t?SB.t(L.name):L.name):id;};
 const guest=()=>{try{return localStorage.getItem("sb_pseudo")||"";}catch(e){return "";}};
+const live=()=>{try{return (SB.versus&&SB.versus.liveRoom&&SB.versus.liveRoom())||(SB.concours&&SB.concours.liveRoom&&SB.concours.liveRoom())||"";}catch(e){return "";}};
+let sentLive="";
 function hello(full){const l=level();if(!ws||ws.readyState!==1||!l)return;const d={level:l};
-  if(full){const a=N.account();if(a)d.token=a.token;d.name=guest();}ws.send(JSON.stringify(d));sent=l;}
+  if(full){const a=N.account();if(a)d.token=a.token;d.name=guest();}sentLive=live();if(sentLive)d.live=sentLive;ws.send(JSON.stringify(d));sent=l;}   /* v230 : d.live = salle de la partie en cours (le lobby peut la regarder) */
 let attente=0,pingSansReponse=false;
 function couper(){clearTimeout(attente);if(!ws)return;ws.onopen=ws.onmessage=ws.onclose=null;try{ws.close();}catch(e){}ws=null;players=[];sent="";render();}
 function connect(){
@@ -35,7 +37,7 @@ function connect(){
   ws.onmessage=e=>{if(e.data==="pong"){pingSansReponse=false;return;}try{const d=JSON.parse(e.data);players=d.players;you=d.you;}catch(err){return;}render();};
   ws.onclose=()=>{players=[];render();N.check();attente=setTimeout(connect,wait);wait=Math.min(60000,wait*2);};
 }
-setInterval(()=>{const l=level();if(l&&l!==sent)hello(!sent);},1000);
+setInterval(()=>{const l=level();if(l&&(l!==sent||live()!==sentLive))hello(!sent);},1000);
 /* coupure silencieuse (wifi sans internet) : pas de reponse au ping precedent = on reprend la connexion */
 setInterval(()=>{if(!ws||ws.readyState!==1)return;if(pingSansReponse){N.check();connect();return;}pingSansReponse=true;ws.send("ping");},30000);
 const el=(tag,text,css)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(css)e.style.cssText=css;return e;};
@@ -52,7 +54,8 @@ function render(){
 }
 function diagnostic(){const d=panel.querySelector(".diag");d.textContent=(SB.peers?SB.peers.diag():"")+" \u00b7 v"+(SB.version||"?");}
 setInterval(()=>{if(panel&&panel.style.display!=="none")diagnostic();},1000);
-SB.online={count:()=>players.length,levels:()=>players.filter((p,i)=>i!==you&&p.level&&!/lobby/.test(p.level)).map(p=>p.level)};   /* v228 : pistes ou d'autres joueurs jouent en ce moment (vitrine du lobby) */
+SB.online={lives:()=>{const m=new Map();players.forEach((p,i)=>{if(i!==you&&p.live&&/^[ck]_[a-z0-9]{4,40}$/i.test(p.live)&&p.level&&!m.has(p.live))m.set(p.live,{room:p.live,level:p.level,n:0,names:[]});const e=p.live&&m.get(p.live);if(e){e.n++;e.names.push(p.name);}});return [...m.values()];},   /* v230 : parties en cours (course / concours) a regarder */
+  count:()=>players.length,levels:()=>players.filter((p,i)=>i!==you&&p.level&&!/lobby/.test(p.level)).map(p=>p.level)};   /* v228 : pistes ou d'autres joueurs jouent en ce moment (vitrine du lobby) */
 function account(){
   const box=panel.querySelector(".acc");box.textContent="";
   const a=N.account(),bs="margin:6px 6px 0 0;padding:5px 9px;border-radius:7px;cursor:pointer";

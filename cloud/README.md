@@ -14,3 +14,9 @@ Ensuite chaque push sur `main` qui touche `cloud/` redeploie.
 Le navigateur envoie son propre score : un joueur motive peut tricher. 20 entrees par piste et par mode, une par pseudo.
 Un compte reserve son pseudo (mot de passe hache PBKDF2, aucune recuperation ; blocage 15 min apres 5 echecs). Les pseudos
 non reserves restent libres. La liste des joueurs en ligne et leur piste est visible de tous.
+
+## Spectateurs et parties en cours (v230)
+- `WS /salle/<salle>?spec=1` : spectateur en lecture seule (8 au plus, non compte parmi les 16 joueurs, jamais annonce aux joueurs, ses messages sont ignores).
+- `/presence` : le client peut ajouter `live` ("c_<id>" course, "k_<id>" concours) a son message ; la liste des joueurs le republie, le lobby retransmet alors la partie sur ses ecrans.
+- Apres modification : `npx wrangler deploy` dans `cloud/`.
+

@@ -380,6 +380,7 @@ SB.concours={
     const v=C.S().score;envoyer(v);G.finLocal=performance.now();return true;
   },
   spectateur(){return !!(G&&G.spect);},
+  liveRoom(){return G&&G.phase==="jeu"&&G.peers.size?"k_"+G.id:"";},   /* v230 : salle du concours en cours (diffusion vers le lobby) */
   state(){return G?{phase:G.phase,hote:G.hote,tour:G.tour,ordre:G.ordre.length,scores:G.ordre.map(id=>G.scores[id]||[]),spect:!!G.spect,peers:G.peers.size,fini:!!G.fini,ecrans:tv&&tv.on?tv.meshes.length:0}:{phase:null};},
   tick(dt){
     classement();if(!G||!C.R()||!C.Lv()||C.Lv().id!==G.level||G.phase==="charge")return;

@@ -86,7 +86,7 @@ function sound(P,t){   /* bruit des drones : un petit lot de sources 3D repartie
   if(t-(C.sndT||0)<0.4)return;C.sndT=t;
   const r2=cfg.sndRange*cfg.sndRange,list=[];for(const it of C.items){if(it.type!=="drone"||!it.g.visible)continue;const dx=P.x-it.x,dz=P.z-it.z,d=dx*dx+dz*dz;if(d<r2)list.push([d,it]);}
   list.sort((a,b)=>a[0]-b[0]);const n=Math.min(cfg.sndN,list.length);
-  while(C.em.length<n){const e=SB.snd.emit("drone",{r:12,ro:1.3});if(!e)break;C.em.push(e);}
+  while(C.em.length<n){const e=SB.snd.emit("drone",{r:10,ro:0.8});if(!e)break;C.em.push(e);}
   C.em.forEach((e,i)=>{if(i<n){const g=list[i][1].g.position;e.pos(g.x,g.y,g.z);e.vol(cfg.sndVol);}else e.vol(0);});}
 API.toggle=function(){on=C.on=!C.on;try{localStorage.setItem("sb_cams3d",on?"1":"0");}catch(e){}return on;};
 API.state=C;API.enabled=()=>C.on;

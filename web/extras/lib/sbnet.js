@@ -33,7 +33,7 @@ N.submit=async(level,mode,name,value,ghost)=>{const body=await pipe(JSON.stringi
   return (await api("/api/scores?"+qs({level,mode,name,value}),{method:"POST",headers:Object.assign({"Content-Type":"application/gzip"},N.account()?{Authorization:"Bearer "+N.account().token}:{}),body})).json();};
 N.replay=async id=>{const buf=await (await api("/api/replays/"+encodeURIComponent(id))).arrayBuffer();return pipe(buf,DecompressionStream).json();};
 /* temps reel : onMsg({id,d}) ou onMsg({id,left:true}) ; envoyer au plus 10 fois par seconde */
-N.join=(level,onMsg)=>{const ws=new WebSocket(N.url.replace(/^http/,"ws")+"/salle/"+encodeURIComponent(level));let last=0;
+N.join=(level,onMsg,opt)=>{const ws=new WebSocket(N.url.replace(/^http/,"ws")+"/salle/"+encodeURIComponent(level)+(opt&&opt.spec?"?spec=1":""));let last=0;
   ws.onmessage=e=>{try{onMsg(JSON.parse(e.data));}catch(err){console.error("sbnet",err);}};
   return{send(d){const t=performance.now();if(ws.readyState!==1||t-last<90)return false;last=t;ws.send(JSON.stringify(d));return true;},closed:()=>ws.readyState>1,open:()=>ws.readyState===1,close(){ws.onmessage=null;ws.close();}};};
 /* pseudo demande une seule fois ; annuler = ne plus envoyer. ?pseudo=xxx dans l'adresse pour le changer */

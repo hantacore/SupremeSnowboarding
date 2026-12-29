@@ -182,6 +182,7 @@ SB.versus={
     setTimeout(()=>{if(!G&&S_.Lv()===L)inviter();},0);
   },
   accept:accepter,
+  liveRoom(){return G&&(G.phase==="course"||G.phase==="decompte")&&G.peers.size?"c_"+G.id:"";},   /* v230 : salle de la course en cours, annoncee a la presence (diffusion vers le lobby) */
   active(){return !!(G&&(G.phase==="course")&&G.peers.size);},
   times(){return G?[...G.peers.values()].map(p=>p.T).filter(t=>t>0):[];},
   count(){return G?G.peers.size:0;},

@@ -18,17 +18,21 @@ const cfg=()=>SB.sndCfg||{mat:{},col:{},speech:{}};
 const GROUP={snow:"snow00",powder:"powder00",ice:"ice00"};
 O.init=function(ctx){
   O.ctx=ctx;O.out=ctx.createGain();O.out.gain.value=0.9;O.out.connect(ctx.destination);
+  /* v230 : bus des sons 3D (helicoptere, drones, remontees, haut-parleurs, ecrans) : gain commun reglable + limiteur doux, pour un niveau percu coherent quelle que soit la distance */
+  O.out3d=ctx.createGain();O.out3d.gain.value=O.vol3d();const cp=ctx.createDynamicsCompressor();cp.threshold.value=-14;cp.knee.value=14;cp.ratio.value=5;cp.attack.value=0.004;cp.release.value=0.3;O.out3d.connect(cp);cp.connect(O.out);
   if(!loadingCore&&!SB.sndCfg){loadingCore=true;loadScript("extras/snd/core.js",()=>{O.ready=true;mkLoops();if(O.char)O.setChar(O.char);loadScript("extras/snd/steps.js",()=>{});O.ambApply();});}
   else if(SB.sndCfg){O.ready=true;mkLoops();O.ambApply();}};
 O.setChar=function(n){n=(n||"").toLowerCase();O.char=n;if(!n||O.voiceOk[n]||!O.ready)return;O.voiceOk[n]=1;loadScript("extras/snd/voice_"+n+".js",()=>{});};
 /* v172 : file d'attente de voix (commentateur) : enchaine les echantillons sans chevauchement ; vol = volume ; retourne la duree totale prevue */
+O.vol3d=function(v){if(v!==undefined){v=Math.max(0,Math.min(4,+v||0));O._v3=v;try{localStorage.setItem("sb_vol3d",String(v));}catch(e){}if(O.out3d)O.out3d.gain.setTargetAtTime(v,O.ctx.currentTime,0.05);return v;}
+  if(O._v3==null){let q=NaN;try{q=parseFloat(localStorage.getItem("sb_vol3d"));}catch(e){}const m=/[?&]vol3d=([\d.]+)/.exec(location.search);O._v3=m?+m[1]:(q>=0?q:2.2);}return O._v3;};   /* x2,2 par defaut (+7 dB) ; ?vol3d=1 = ancien niveau */
 O.speakersFn=null;   /* fourni par index.html : () => [{x,y,z}] des objets Speaker_Mid du niveau courant */
-function speakers(){try{const l=O.speakersFn&&O.speakersFn();return l?l.slice(0,24):[];}catch(e){return [];}}
+function speakers(){try{const l=O.speakersFn&&O.speakersFn();return l?l.filter(q=>q&&isFinite(q.x)&&isFinite(q.y)&&isFinite(q.z)).slice(0,24):[];}catch(e){return [];}}
 O.voice=function(names,vol){if(!O.ready||!O.on||!O.ctx)return 0;
   const now=O.ctx.currentTime;if(!O.vEnd||O.vEnd<now)O.vEnd=now+0.05;if(O.vEnd-now>6)return 0;   /* file trop longue : on abandonne la phrase */
   const SP=speakers();   /* v207 : haut-parleurs du niveau -> la voix sort uniquement de ces points 3D (tous, sommes) ; aucun -> sortie globale comme avant */
   let t=O.vEnd;for(const n of names){const b=buffer(n);if(!b)continue;const s=O.ctx.createBufferSource(),g=O.ctx.createGain();s.buffer=b;g.gain.value=vol||1;
-    if(SP.length){const k=1/Math.sqrt(SP.length);for(const q of SP){const p=O.ctx.createPanner(),h=O.ctx.createGain();h.gain.value=q.vol||k;   /* v227 : l'ecran regarde par les spectateurs a son propre volume */p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=q.ref||6;p.rolloffFactor=1.1;p.maxDistance=1e5;p.positionX.value=q.x;p.positionY.value=q.y;p.positionZ.value=q.z;g.connect(h);h.connect(p);p.connect(O.out);}}
+    if(SP.length){const k=1/Math.sqrt(SP.length);for(const q of SP){const p=O.ctx.createPanner(),h=O.ctx.createGain();h.gain.value=q.vol||k;   /* v227 : l'ecran regarde par les spectateurs a son propre volume */p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=q.ref||6;p.rolloffFactor=0.9;p.maxDistance=1e5;p.positionX.value=q.x;p.positionY.value=q.y;p.positionZ.value=q.z;g.connect(h);h.connect(p);p.connect(O.out3d||O.out);}}
     else g.connect(O.out);
     s.connect(g);s.start(t);t+=b.duration+0.03;}
   const d=t-O.vEnd;O.vEnd=t+0.15;return d;};
@@ -65,7 +69,7 @@ O.ambStop=function(){for(const a of AMB){a.dead=true;try{if(a.g){a.g.gain.setTar
 /* v225 : sources 3D mobiles en boucle (helicoptere, drones) : O.emit("drone",{v,r}) -> {pos(x,y,z),vol(v),kill()} ; null tant que le son n'est pas pret (reessayer au tick suivant) */
 O.emit=function(name,o){if(!O.ready||!O.ctx)return null;o=o||{};
   const e={g:O.ctx.createGain(),p:O.ctx.createPanner(),src:null,v:0,dead:false,pending:true};e.g.gain.value=0;
-  e.p.panningModel="equalpower";e.p.distanceModel="inverse";e.p.refDistance=Math.max(1,o.r||10);e.p.rolloffFactor=o.ro||1.3;e.p.maxDistance=1e5;e.p.connect(e.g);e.g.connect(O.out);
+  e.p.panningModel="equalpower";e.p.distanceModel="inverse";e.p.refDistance=Math.max(1,o.r||10);e.p.rolloffFactor=o.ro||0.8;e.p.maxDistance=1e5;e.p.connect(e.g);e.g.connect(O.out3d||O.out);
   e.pos=(x,y,z)=>{e.p.positionX.value=x;e.p.positionY.value=y;e.p.positionZ.value=z;};
   e.vol=v=>{e.v=v;if(!e.dead)e.g.gain.setTargetAtTime(O.on?Math.max(0,v):0,O.ctx.currentTime,0.25);};
   e.kill=()=>{e.dead=true;try{e.g.gain.setTargetAtTime(0,O.ctx.currentTime,0.1);if(e.src)e.src.stop(O.ctx.currentTime+0.6);}catch(x){}};
@@ -76,7 +80,7 @@ let ambKey=null;
 O.ambSet=function(list,force){const k=JSON.stringify(list||[]);if(k===ambKey&&!force)return;ambKey=k;ambWant=list&&list.length?list:[];O.ambApply();};
 O.ambApply=function(){if(!O.ready||!O.ctx||ambWant===null)return;O.ambStop();
   for(const e of ambWant){if(!e||!e.s)continue;const a={e,g:O.ctx.createGain(),src:null,next:0,dead:false,b:null};a.g.gain.value=0;
-    if(e.x!=null&&e.z!=null){const p=O.ctx.createPanner();p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=Math.max(1,e.r||10);p.rolloffFactor=1.3;p.maxDistance=1e5;p.positionX.value=e.x;p.positionY.value=e.y==null?0:e.y;p.positionZ.value=e.z;a.g.connect(p);p.connect(O.out);a.pan=p;}   /* son 3D : spatialise (volume = volume au rayon r) */
+    if(e.x!=null&&e.z!=null){const p=O.ctx.createPanner();p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=Math.max(1,e.r||10);p.rolloffFactor=0.8;p.maxDistance=1e5;p.positionX.value=e.x;p.positionY.value=e.y==null?0:e.y;p.positionZ.value=e.z;a.g.connect(p);p.connect(O.out3d||O.out);a.pan=p;}   /* son 3D : spatialise (volume = volume au rayon r) */
     else a.g.connect(O.out);AMB.push(a);
     ambBuffer(e.s,b=>{if(a.dead)return;a.b=b;const t=O.ctx.currentTime;
       if(!(e.f>0)){const s=O.ctx.createBufferSource();s.buffer=b;s.loop=true;s.connect(a.g);s.start();a.src=s;}

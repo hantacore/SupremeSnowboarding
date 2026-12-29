@@ -2,6 +2,14 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v230 (2026-12-29)
+- **Ulrika (HD)** : nouvel habillage (extra) avec les nouvelles textures peau / veste / pantalon (1024 px au lieu de 256 ; bottes d'origine) ; meme maillage, memes UV et animations. A choisir a cote d'Ulrika dans le selecteur de personnage pour comparer. Source : `tools/data/ulrika_hd/`, generateur `tools/build_ulrika_hd.py` -> `extras/models/skin_ulrika_hd.js`.
+- **Public** : les spectateurs 3D (Audience, Audience_2..4, deja tres peu de facettes : 68 a 123) sont maintenant lisses (normales jusqu'a 88 deg au lieu de 55, double subdivision) pour supprimer l'aspect anguleux ; `?aud0` = rendu precedent. Les "Plane_Audience" sont des cartes a 2 faces texturees : rien a lisser.
+- **Replays des ecrans moins saccades** : trajectoire en spline (Catmull-Rom) au lieu de segments, calques d'animation (temps, poids) et torse interpoles entre les echantillons a 20 Hz, image renvoyee a l'ecran toutes les ~30 ms (au lieu de 60) pour les vrais replays.
+- **Sons 3D plus forts et plus coherents** : bus commun (gain x2,2 = +7 dB, limiteur doux) pour helicoptere, drones, remontees, haut-parleurs (musique et commentateur) ; attenuation avec la distance moins raide (rolloff 0,7-0,9 au lieu de 1,1-1,3). Reglage "Sons 3D" dans le menu du bouton note (100 % = defaut, memorise) ; `?vol3d=1` = ancien niveau.
+- **Musique du lobby** : positions de haut-parleurs invalides ecartees (un panneur 3D lancait une exception qui laissait la radio muette), repli sur la sortie globale, surveillance qui relance la radio apres 12 s sans morceau. (Le cas "zip importe avec haut-parleurs" fonctionne dans mes tests ; cause probable corrigee, a reverifier.)
+- **Parties en cours diffusees dans le lobby (EN DIRECT)** : la presence annonce la salle de la course / du concours en cours ; un ecran du lobby s'y connecte en **spectateur** (lecture seule, `?spec=1`), affiche les surfeurs interpoles et la camera de piste suit le plus avance. Priorite 0 dans la vitrine ; sinon replays / demo comme avant. **Necessite de redeployer le serveur (`cloud/`)** : Presence publie `live`, Salle accepte les spectateurs (8 max, non comptes parmi les joueurs). Sans serveur a jour, le lobby retombe sur le comportement v228.
+
 ## v229 (2026-12-29)
 - Commentateur : en concours, il annonce le surfeur qui passe (et non le personnage de chaque spectateur) ; la replique "She's got to do better next time" est reservee aux surfeuses.
 

@@ -2,7 +2,7 @@
 //   GET  /api/scores?level=alpine_easy&mode=trial        -> les 20 meilleurs
 //   POST /api/scores?level=..&mode=..&name=..&value=..   -> corps = ghost JSON compresse en gzip
 //   GET  /api/replays/<id>                               -> ghost gzip
-//   WS   /salle/<piste>                                  -> positions en direct
+//   WS   /salle/<piste>[?spec=1]                         -> positions en direct (spec : spectateur, lecture seule)
 //   POST /api/register, /api/login  {name,password}      -> {name,token} ; un compte reserve le pseudo
 //   WS   /presence                                       -> joueurs connectes et leur piste
 import { DurableObject } from "cloudflare:workers";
@@ -151,18 +151,23 @@ export class Hall extends DurableObject {
 }
 
 // Une salle par piste : relaie chaque message aux autres joueurs. Hibernation : pas de cout quand personne n'envoie.
+// Spectateurs (?spec=1) : ils recoivent tout mais n'envoient rien, ne comptent pas parmi les joueurs et ne sont pas annonces aux autres
+// (le lobby regarde ainsi les courses et concours en cours).
+const MAX_SPECTATORS = 8;
 export class Salle extends DurableObject {
   async fetch(request) {
     if (request.headers.get("Upgrade") !== "websocket") return json({ error: "websocket attendu" }, 426);
-    if (this.ctx.getWebSockets().length >= MAX_PLAYERS) return json({ error: "salle pleine" }, 503);
+    const spec = new URL(request.url).searchParams.get("spec") === "1";
+    const all = this.ctx.getWebSockets(), nSpec = all.filter((w) => w.deserializeAttachment()?.spec).length;
+    if (spec ? nSpec >= MAX_SPECTATORS : all.length - nSpec >= MAX_PLAYERS) return json({ error: "salle pleine" }, 503);
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ id: crypto.randomUUID().slice(0, 8) });
+    server.serializeAttachment({ id: crypto.randomUUID().slice(0, 8), spec });
     return new Response(null, { status: 101, webSocket: client });
   }
 
   webSocketMessage(ws, message) {
-    if (typeof message !== "string" || message.length > MAX_MSG) return;
+    if (typeof message !== "string" || message.length > MAX_MSG || ws.deserializeAttachment()?.spec) return;
     let data;
     try { data = JSON.parse(message); } catch { return; }
     this.broadcast(ws, { id: ws.deserializeAttachment().id, d: data });
@@ -170,7 +175,7 @@ export class Salle extends DurableObject {
 
   webSocketClose(ws) { this.leave(ws); }
   webSocketError(ws) { this.leave(ws); }
-  leave(ws) { this.broadcast(ws, { id: ws.deserializeAttachment().id, left: true }); }
+  leave(ws) { if (!ws.deserializeAttachment()?.spec) this.broadcast(ws, { id: ws.deserializeAttachment().id, left: true }); }
 
   broadcast(from, payload) {
     const text = JSON.stringify(payload);
@@ -212,7 +217,8 @@ export class Presence extends DurableObject {
       }
       me = { name, account };
     }
-    ws.serializeAttachment({ name: me.name, account: me.account, level: d.level });
+    const live = typeof d.live === "string" && /^[ck]_[a-z0-9]{4,40}$/i.test(d.live) ? d.live : ""; // salle de la partie en cours : le lobby peut la regarder
+    ws.serializeAttachment({ name: me.name, account: me.account, level: d.level, live });
     this.publish();
   }
 
