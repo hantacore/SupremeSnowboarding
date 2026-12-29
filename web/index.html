@@ -2158,7 +2158,7 @@ const VIT={want:null,ok:false,t:0,camT:0,fr:0,sent:0,done:false};
 /* v175 : replays des ecrans = reportage tele : uniquement les cameras de piste (derniere vue), sinon la camera de suivi par defaut si le niveau n'en a pas */
 const vitCam=()=>camTV()?camList().length:Math.max(0,camList().findIndex(c=>c.camera_default));
 function vitSetup(){   /* demo auto d'un autre coureur, camera de piste au hasard */
-  if(VIT.room&&SB.live){SB.hold=true;S.auto=false;S.running=false;reset();rider.visible=false;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;VIT.gp=null;SB.live.start(VIT.room,{THREE,world,boards:BOARDS});S.cam=vitCam();return;}   /* v230 : partie en cours retransmise (spectateur) */
+  if(VIT.room&&SB.live){SB.hold=true;S.auto=false;S.running=false;reset();rider.visible=false;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;VIT.gp=null;VIT.gr=false;VIT.py=undefined;SB.live.start(VIT.room,{THREE,world,boards:BOARDS});S.cam=vitCam();return;}   /* v230 : partie en cours retransmise (spectateur) */
   if(VIT.ghost){const g=VIT.ghost;charIdx=Math.max(0,SB.RIDERS.indexOf(g.char));boardIdx=Math.max(0,BOARDS.indexOf(g.board));setRider();reset();SB.hold=true;S.auto=false;S.running=false;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;VIT.gp=null;VIT.gr=false;VIT.py=undefined;S.cam=vitCam();return;}   /* v228 : vrai replay (ghost du hall of fame) : la physique est gelee, le surfeur rejoue la trace enregistree */
   SB.hold=false;
   charIdx=Math.floor(Math.random()*SB.RIDERS.length);boardIdx=Math.floor(Math.random()*BOARDS.length);setRider();reset();S.auto=true;VIT.t=0;VIT.camT=0;VIT.done=false;VIT.ok=true;
@@ -2210,7 +2210,7 @@ function vitTick(now,dt){
   if(Lv.id!==VIT.want){if(!loading&&VIT.ok!==null){VIT.ok=false;loadLevel(VIT.want);}return;}
   if(!VIT.ok){vitSetup();return;}
   if(VIT.room&&SB.live){VIT.t+=dt;VIT.camT+=dt;S.auto=false;S.running=false;S.done=false;rider.visible=false;
-    const f=SB.live.tick(dt);if(f){S.p.set(f.x,f.y,f.z);rider.position.set(f.x,f.y,f.z);S.v.set(f.vx,0,f.vz);if(Math.hypot(f.vx,f.vz)>1)S.yaw=Math.atan2(f.vx,f.vz);VIT.who=f.who;}
+    const f=SB.live.tick(dt);if(f){S.p.set(f.x,f.y,f.z);rider.position.set(f.x,f.y,f.z);S.v.set(f.vx,0,f.vz);if(Math.hypot(f.vx,f.vz)>1)S.yaw=Math.atan2(f.vx,f.vz);VIT.who=f.who;if(R)vitFx(dt,VIT.nofall||(VIT.nofall=[0,0,0,0,0,0,0,0,0,0]));}   /* v232 : particules du surfeur suivi */
     S.cam=vitCam();if(!VIT.done&&((SB.live.idle()>20000&&VIT.t>10)||VIT.t>420)){VIT.done=true;SB.live.stop();setTimeout(()=>parent.postMessage({sb:"vit-done"},"*"),300);}return;}
   if(VIT.ghost){VIT.t+=dt;VIT.camT+=dt;S.auto=false;S.running=false;S.done=false;vitGhost(dt);S.cam=vitCam();
     const g=VIT.ghost,dur=(g.f.length-1)/(g.hz||20);if(!VIT.done&&VIT.t>dur+2){VIT.done=true;setTimeout(()=>parent.postMessage({sb:"vit-done"},"*"),300);}return;}

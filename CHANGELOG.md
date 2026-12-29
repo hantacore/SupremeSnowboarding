@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v232 (2026-12-29)
+- **Particules aussi dans la diffusion en direct** des parties en cours sur les ecrans du lobby (pour le surfeur suivi par la camera).
+
 ## v231 (2026-12-29)
 - **Particules dans les replays des ecrans** (vrais replays du hall of fame) : nuage de poudreuse, gerbes de virage et jet au decollage sont de nouveau emis, deduits de la trajectoire rejouee (vitesse, rotation du lacet, nature de la neige, passage sol -> air) avec les memes formules que le jeu. Les demos automatiques les avaient deja (physique active) ; la retransmission en direct n'en a pas encore.
 
