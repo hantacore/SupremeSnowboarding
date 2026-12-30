@@ -198,6 +198,7 @@ SB.versus={
     if(G.phase!=="charge"){
       if(now-tPose>=100){tPose=now;G.room.pose(maPose());}
       for(const p of G.peers.values())if(!p.parti){if(G.phase==="course"&&now-p.vu>15000){retirer(p);p.s=[];p.parti=true;}else animer(p,now,dt);}
+      if(G.phase==="course"&&!S_.S().done&&!S_.S().winSnd&&SB.snd&&SB.snd.fx&&[...G.peers.values()].some(p=>p.T)){S_.S().winSnd=1;SB.snd.fx("fs_winner",1);}   /* v238 : premier arrive (adversaire en ligne) */
       if(G.phase==="course"&&!S_.S().done){const me=S_.frac();S_.S().rank=1+[...G.peers.values()].filter(p=>p.T||p.f>me).length;}
     }
   }

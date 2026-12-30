@@ -130,9 +130,12 @@ function enSpectateur(){
 function monPassage(){
   G.spect=false;G.run={tour:G.tour,envoye:false,chutes:C.S().crashed||0};
   G.interne=true;C.reset();G.interne=false;
-  SB.hold=true;G.depart=performance.now()+4000;
+  SB.hold=true;G.depart=performance.now()+(G.tour===0?11500:4000);   /* v238 : le 1er passage laisse place a l'intro du concours (9 s) */
+  /* sons de freestyle (v238) : intro de la competition au 1er passage, puis voix d'encouragement ; l'annonce du passage suit */
+  const SN=SB.snd,fx=(n,v,d)=>{if(SN&&SN.fx)SN.fx(n,v,d);};
+  fx(Math.random()<0.5?"fs_turn1":"fs_turn2",1,G.tour===0?9.8:0.4);
   /* annonce du passage, avec le nom de son personnage ; les spectateurs la recoivent comme le reste des commentaires */
-  if(SB.ann&&SB.ann.active(G.level)){if(G.tour===0)SB.ann.say("welcome_to",{event:SB.modes.kind(G.level)==="pipe"?"half_pipe":"big_air"});SB.ann.say("next_up",{});}
+  if(SB.ann&&SB.ann.active(G.level)){const ev=SB.modes.kind(G.level)==="pipe"?"half_pipe":"big_air",d0=G.tour===0?10200:2600;setTimeout(()=>{if(!G||G.run==null)return;if(G.tour===0)SB.ann.say("welcome_to",{event:ev});SB.ann.say("next_up",{});},d0);}
 }
 function envoyer(v){
   if(!G||!G.run||G.run.envoye)return;G.run.envoye=true;G.run.v=Math.max(0,Math.round(v));
@@ -211,8 +214,8 @@ function diffuser(){
 }
 /* nouvel etat (hote ou invite) : a qui le tour ? */
 function appliquer(){
-  if(G.fini){if(G.phase!=="fin"){G.phase="fin";if(!G.spect)enSpectateur();SB.hold=false;}return;}
-  if(G.vu===G.tour)return;G.vu=G.tour;G.debutTour=performance.now();G.run=null;
+  if(G.fini){if(G.phase!=="fin"){G.phase="fin";if(!G.spect)enSpectateur();SB.hold=false;if(SB.snd&&SB.snd.fx)SB.snd.fx("fs_winner",1,0.5);}return;}
+  if(G.vu===G.tour)return;G.vu=G.tour;G.debutTour=performance.now();G.run=null;if(G.tour===0&&SB.snd&&SB.snd.fx)SB.snd.fx("fs_intro",1,0.3);   /* v238 : intro de la competition, pour tous */
   const n=G.ordre.length,qui=G.ordre[G.tour%n];
   if(qui===pid)monPassage();
   else{if(!G.spect)enSpectateur();C.toast(T("Au tour de")+" "+nomDe(qui)+" ("+(Math.floor(G.tour/n)+1)+"/"+RUNS+")",2500);}
@@ -358,7 +361,7 @@ SB.concours={
   post(dt){if(C)regarder(dt);},
   zoom(){return zoom;},
   /* l'ecran regarde est aussi un haut-parleur du commentateur */
-  sons(){return G&&G.spect&&G.ecran?[{x:G.ecran.x,y:G.ecran.y,z:G.ecran.z,vol:1.5,ref:18}]:[];},
+  sons(){return G&&G.spect&&G.ecran?[{x:G.ecran.x,y:G.ecran.y,z:G.ecran.z,vol:6,ref:30}]:[];},
   rejoindre,tv:filmer,
   onReset(){
     const L=C&&C.Lv();if(!L)return;

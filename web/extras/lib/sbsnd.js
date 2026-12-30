@@ -65,6 +65,15 @@ function ambBuffer(n,cb){if(ambBuf[n]){cb(ambBuf[n]);return;}if(ambBuf[n]===fals
   const go=()=>{const d=SB.sndAmb[n];if(!d||!O.ctx){ambBuf[n]=false;return;}const bin=atob(d.slice(d.indexOf(",")+1)),u=new Uint8Array(bin.length);for(let i=0;i<u.length;i++)u[i]=bin.charCodeAt(i);
     O.ctx.decodeAudioData(u.buffer,b=>{ambBuf[n]=b;cb(b);},()=>{ambBuf[n]=false;});};
   if(SB.sndAmb[n]){go();return;}if(ambLoad[n])return;ambLoad[n]=1;loadScript("extras/snd/amb_"+n+".js",go);}
+/* v238 : sons de freestyle. O.fx(nom,vol,delai_s,cb) : voix/jingle global (hors haut-parleurs), charge a la demande ; cb(duree). O.crowd(on,vol) : foule en boucle d'ambiance (fondu). */
+const fxW={};
+function fxGet(n,cb){if(ambBuf[n]){cb(ambBuf[n]);return;}if(ambBuf[n]===false)return;(fxW[n]=fxW[n]||[]).push(cb);if(fxW[n].length>1)return;
+  ambBuffer(n,b=>{const w=fxW[n]||[];fxW[n]=null;w.forEach(f=>f(b));});}
+O.fx=function(n,vol,delay,cb){if(!O.ready||!O.ctx)return;fxGet(n,b=>{if(!O.on)return;const s=O.ctx.createBufferSource(),g=O.ctx.createGain();s.buffer=b;g.gain.value=vol==null?1:vol;s.connect(g);g.connect(O.out);s.start(O.ctx.currentTime+(delay||0));if(cb)cb(b.duration);});};
+let crowd=null,crowdWant=0;
+O.crowd=function(on,vol){crowdWant=on?(vol==null?0.5:vol):0;if(!O.ready||!O.ctx)return;
+  if(crowd){crowd.g.gain.setTargetAtTime(O.on?crowdWant:0,O.ctx.currentTime,on?1.2:0.6);return;}
+  if(!crowdWant)return;fxGet("cheers",b=>{if(crowd)return;const s=O.ctx.createBufferSource(),g=O.ctx.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g);g.connect(O.out);s.start(0,Math.random()*b.duration);crowd={s,g};g.gain.setTargetAtTime(O.on?crowdWant:0,O.ctx.currentTime,1.2);});};
 O.ambStop=function(){for(const a of AMB){a.dead=true;try{if(a.g){a.g.gain.setTargetAtTime(0,O.ctx.currentTime,0.3);[a.src,a.src2].forEach(x=>x&&x.stop(O.ctx.currentTime+1.5));}}catch(e){}}AMB=[];};
 /* v225 : sources 3D mobiles en boucle (helicoptere, drones) : O.emit("drone",{v,r}) -> {pos(x,y,z),vol(v),kill()} ; null tant que le son n'est pas pret (reessayer au tick suivant) */
 O.emit=function(name,o){if(!O.ready||!O.ctx)return null;o=o||{};
@@ -106,5 +115,5 @@ O.cp=function(){play("beep",0.35,1);};
 O.finish=function(rank,n){say(rank===1||!n?pick("victory"):"yippee");};
 O.yippee=function(){say("yippee");};
 O.stop=function(){play("full_stop",0.5,1);};
-O.mute=function(on){O.on=on;if(!on&&O.loops)for(const k in O.loops)if(O.loops[k])O.loops[k].g.gain.value=0;};
+O.mute=function(on){O.on=on;if(crowd)crowd.g.gain.setTargetAtTime(on?crowdWant:0,O.ctx.currentTime,0.1);if(!on&&O.loops)for(const k in O.loops)if(O.loops[k])O.loops[k].g.gain.value=0;};
 })();

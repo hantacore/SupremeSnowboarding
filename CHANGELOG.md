@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v238 (2026-12-30)
+- Sonorisation du freestyle : foule d'ambiance en boucle pendant les runs (freestyle, competition, figure imposee, concours en ligne) ; intro « freestyle competition » au debut d'un concours de 3 runs (pour tous les joueurs ; le 1er depart est repousse pour l'entendre) ; « your turn to shine » / « show us what you got » (au hasard) quand le tour du joueur commence, l'annonce « next up » suit ; « winner » quand le score final est revele (freestyle local, concours en ligne) et, en course classique, quand le premier coureur arrive (joueur, rival, adversaire en ligne).
+- Ecran des spectateurs du concours nettement plus fort (x4) et audible de plus loin.
+- Sons embarques en lazy-load (`web/extras/snd/amb_fs_*.js`, `amb_cheers.js`, ~1,7 Mo, charges a la premiere utilisation) ; outil `tools/build_fs_snd.py`. Aucun Python pour le joueur.
+
 ## v237 (2026-12-30)
 - « Ulrika (sans chapeau) » : les bords de la calotte de cheveux sont resserres (plus de volets sur les joues, epaisseur reduite au bord) et la **coupe au carre animee** (gravite, inertie, collision tete/dos) y est appliquee, au niveau du menton, collee au crane (nouveaux reglages `cx`, `cz`, `rh`, `prf` dans `extras/lib/sbbob.js`, sans effet sur les autres usages).
 - L'habillage « Ulrika (carré) » avec chapeau est retire (rendu peu convaincant) ; « Ulrika (tresses) » est conserve. Un ancien choix enregistre retombe sur le personnage par defaut.
