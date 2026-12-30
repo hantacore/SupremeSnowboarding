@@ -135,6 +135,7 @@ body.ecranzoom #title,body.ecranzoom #sc,body.ecranzoom #time,body.ecranzoom #sp
   for(const k in M.boards)if(SB.boards&&SB.boards[k])SB.boards[k].tex="textures/"+M.boards[k].f+r;SB.skyExt={};for(const w in (M.sky||{}))SB.skyExt[w]=["pz","px","nx","nz","py","ny"].map(n=>M.sky[w][n].f?M.sky[w][n].f+r:null);SB.extTex=true;}catch(e){}})();
 (function(){if(!/^https?:/.test(location.protocol))return;try{const y=new XMLHttpRequest();y.open("GET","extras/textures/manifest.json?"+Date.now(),false);y.send();if(y.status===200){window.SB.ptex=window.SB.ptex||{};const E=JSON.parse(y.responseText),r="?r="+Date.now();for(const k in E.ptex)window.SB.ptex[k]="extras/textures/"+E.ptex[k].f+r;}}catch(e){}   /* textures des modeles ajoutes (extras/models : cabine, helicoptere, panneaux, plan des pistes) */})();</script>
 <script src="models/override.js"></script>
+<script src="extras/models/tex_hd.js"></script>
 <script src="models/sky.js"></script>
 <script src="models/anims.js"></script>
 <script src="extras/models/anims_custom.js"></script>

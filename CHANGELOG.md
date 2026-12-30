@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v239 (2026-12-30)
+- Textures HD : pavés du sol du village (`ground_concrete00`, 512 -> 1024), souche d'arbre (`tree_stump_1`, 256 -> 1024) et panneau des pistes du lobby (nouveau visuel avec logo), fournis par le joueur. Surcharge dans `web/extras/models/tex_hd.js` (data URI, marche en double-clic comme en http) ; textures d'origine conservees dans `models/`. Outil : `tools/build_tex_hd.py`.
+
 ## v238 (2026-12-30)
 - Sonorisation du freestyle : foule d'ambiance en boucle pendant les runs (freestyle, competition, figure imposee, concours en ligne) ; intro « freestyle competition » au debut d'un concours de 3 runs (pour tous les joueurs ; le 1er depart est repousse pour l'entendre) ; « your turn to shine » / « show us what you got » (au hasard) quand le tour du joueur commence, l'annonce « next up » suit ; « winner » quand le score final est revele (freestyle local, concours en ligne) et, en course classique, quand le premier coureur arrive (joueur, rival, adversaire en ligne).
 - Ecran des spectateurs du concours nettement plus fort (x4) et audible de plus loin.
