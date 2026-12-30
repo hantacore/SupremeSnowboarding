@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v235 (2026-12-30)
+- « Ulrika (sans chapeau) » refait : la tete spherique de la v234 etait laide. On garde maintenant le **visage d'origine d'Ulrika** (maillage et texture), on retire le chapeau, son dessous noir et les meches pendantes, et on ajoute une coupe au carre doree (frange, oreilles, nuque) liee a l'os de la tete. Reglage du masque de ski ajuste.
+
 ## v234 (2026-12-30)
 - Nouvel habillage **Ulrika (sans chapeau)** (extra, `web/extras/models/skin_ulrika_nohat.js`) : meme corps, squelette, animations et textures qu'Ulrika, mais sans chapeau ni meches ; tete ronde et classique (ellipsoide en oeuf lisse, nez en relief) avec le visage d'origine peint par projection, et une calotte de cheveux dores (frange, nuque). Il apparait apres « Ulrika » dans le choix du personnage.
 - Le maillage est reconstruit en copie a partir d'Ulrika (hook `patch` d'un habillage dans `rider.js`, tableaux deja decodes acceptes) : Ulrika d'origine et ses autres habillages restent strictement inchanges. Les sommets sont lies a l'os de la tete (animations, chutes, tricks suivent).
