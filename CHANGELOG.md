@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v237 (2026-12-30)
+- « Ulrika (sans chapeau) » : les bords de la calotte de cheveux sont resserres (plus de volets sur les joues, epaisseur reduite au bord) et la **coupe au carre animee** (gravite, inertie, collision tete/dos) y est appliquee, au niveau du menton, collee au crane (nouveaux reglages `cx`, `cz`, `rh`, `prf` dans `extras/lib/sbbob.js`, sans effet sur les autres usages).
+- L'habillage « Ulrika (carré) » avec chapeau est retire (rendu peu convaincant) ; « Ulrika (tresses) » est conserve. Un ancien choix enregistre retombe sur le personnage par defaut.
+
 ## v236 (2026-12-30)
 - « Ulrika (sans chapeau) » : le haut du crane est remonte (crane plus haut et un peu plus profond, proportions realistes : yeux a mi-hauteur de la tete), la frange est ajustee en consequence et le masque de ski recale sur les yeux.
 

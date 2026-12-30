@@ -18,9 +18,9 @@ function attach(THREE,c){
   const brimY=y0+(bb+0.5)/NB*H,brimR=prof[bb];
   /* crane : boite englobante des tranches 20-45 % (sous le chapeau, nez compris) -> centre et rayon moyen */
   let sx0=1e9,sx1=-1e9,sz0=1e9,sz1=-1e9;for(const v of HV){const f=(rest[v*3+1]-y0)/H;if(f>0.2&&f<0.45){sx0=Math.min(sx0,rest[v*3]);sx1=Math.max(sx1,rest[v*3]);sz0=Math.min(sz0,rest[v*3+2]);sz1=Math.max(sz1,rest[v*3+2]);}}
-  const ccx=(sx0+sx1)/2,ccz=(sz0+sz1)/2,rh2=((sx1-sx0)+(sz1-sz0))/4;
+  const ccx=c.cx!=null?c.cx:(sx0+sx1)/2,ccz=c.cz!=null?c.cz:(sz0+sz1)/2,rh2=((sx1-sx0)+(sz1-sz0))/4;   /* c.cx/c.cz/c.rh : reglage explicite (tete sans chapeau, v237) */
   const lo=Math.floor(NB*0.2),hi=Math.max(lo+1,bb-2);let rs=[];for(let b=lo;b<=hi;b++)if(prof[b]>0)rs.push(prof[b]);rs.sort((a,b)=>a-b);const rh0=rs.length?rs[Math.floor(rs.length*0.5)]:brimR*0.7;
-  const rh=(sx1>sx0)?rh2:rh0;
+  const rh=c.rh!=null?c.rh:(sx1>sx0)?rh2:rh0;
   if(c.debug)console.log("bob",{rh,rh0,H,y0,brimY,brimR,rh,prof:Array.from(prof).map(x=>+x.toFixed(3))});
   const yR=(c.yroot!=null?c.yroot:brimY-0.11*H),yE=y0+(c.yend!=null?c.yend:0.02)*H,dy=yR-yE,LEN=c.len||1;
   /* repere de la tete (3 sommets suivis) */
@@ -31,7 +31,7 @@ function attach(THREE,c){
   const F0=frame(rest,{}),inv0=F0.m.clone().invert(),R0=inv0.clone().setPosition(0,0,0);
   const th0=Math.atan2(0,fwd);   /* direction du visage (espace repos) : +z si fwd>0, -z sinon */
   const th=[];for(let k=0;k<K;k++)th.push(th0+GAP+(Math.PI*2-2*GAP)*k/(K-1));
-  const RL=[],prf=[1.04,1.16,1.19,1.10];   /* RL[k][j] : point local (repere de la tete) ; rayon relatif de la forme au repos */
+  const RL=[],prf=c.prf||[1.04,1.16,1.19,1.10];   /* RL[k][j] : point local (repere de la tete) ; rayon relatif de la forme au repos */
   for(let k=0;k<K;k++){const a=th[k],side=Math.abs(Math.sin(a-th0)),ln=(0.9+0.2*side)*LEN,row=[];   /* un peu plus long sur les cotes */
     for(let j=0;j<M;j++){const t=j/(M-1),r=rh*prf[j],y=yR-dy*ln*t;row.push(new THREE.Vector3(ccx+Math.sin(a)*r,y,ccz+Math.cos(a)*r).sub(F0.o).applyMatrix4(R0));}RL.push(row);}
   const segL=RL.map(row=>row.map((p,j)=>j?p.distanceTo(row[j-1]):0));

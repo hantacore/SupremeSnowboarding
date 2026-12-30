@@ -5,7 +5,7 @@ const P={cut:0,wing:8.5,cx:0.8,cy:159.5,cz:-3,rx:9.8,ry:13.5,rz:12,front:0.5,   
   ryLow:13.5,jaw:0.2,   /* hauteur sous le centre (menton) et affinement de la machoire (tete en oeuf) */
   eyeY:158.9,ku:0.021,   /* hauteur des yeux (cm) et echelle horizontale : la texture du visage y est calee */
   nose:{x:0.8,y:154.3,sx:1.6,sy:2.0,h:2.1},   /* bosse du nez */
-  hair:0.06,         /* epaisseur des cheveux au sommet (fraction du rayon) */
+  hair:0.05,         /* epaisseur des cheveux au sommet (fraction du rayon) */
   NL:32,NT:20,
   hairUV:[61/256,135/256,67/256,141/256],      /* zone doree de la texture (u0,v0img,u1,v1img) : cheveux */
   skinUV:[120/256,214/256,136/256,230/256]};  /* zone de peau unie (cou) */
@@ -56,13 +56,13 @@ function patch(C0){
   for(let i=0;i<NT-2;i++)for(let j=0;j<NL;j++){const j1=(j+1)%NL,a=ring[i][j],b=ring[i][j1],c=ring[i+1][j1],d=ring[i+1][j];tris.push([a,b,c,0],[a,c,d,0]);}
   for(let j=0;j<NL;j++){const j1=(j+1)%NL;tris.push([bot,ring[NT-2][j],ring[NT-2][j1],0]);}
   // ---- 3b. coque de cheveux : calotte un peu plus grosse, bord (ligne des cheveux) plus bas derriere (nuque) et sur les cotes (oreilles), frange devant ----
-  const HK=[[0,0.7],[22,0.69],[40,0.58],[60,0.3],[75,0.05],[90,-0.2],[140,-0.6],[180,-0.72]];   // angle depuis l'avant (deg) -> hauteur du bord (-1..1)
+  const HK=[[0,0.7],[22,0.69],[40,0.58],[55,0.34],[70,0.15],[85,0.07],[100,0.02],[140,-0.12],[180,-0.18]];   // angle depuis l'avant (deg) -> hauteur du bord (-1..1)
   for(const k of HK)k[1]=(157.5+k[1]*11-P.cy)/P.ry;   /* hauteurs de bord definies pour une tete de centre 157,5 / rayon 11 : reconverties */
   const edge=la=>{let a=Math.abs(((la*180/Math.PI+180)%360+360)%360-180);for(let k=1;k<HK.length;k++)if(a<=HK[k][0]){const t=(a-HK[k-1][0])/(HK[k][0]-HK[k-1][0]);return HK[k-1][1]+(HK[k][1]-HK[k-1][1])*t*t*(3-2*t);}return HK[HK.length-1][1];};
   const htop=put(0,1,0);{const q=ell(0,1,0,1+P.hair);pos[htop*3]=q[0];pos[htop*3+1]=q[1];pos[htop*3+2]=q[2];}
   const hring=[];
   for(let i=1;i<=NH;i++){const row=[];for(let j=0;j<NL;j++){const la=2*Math.PI*j/NL,ph=Math.acos(edge(la))*i/NH;
-    const dx=Math.sin(ph)*Math.sin(la),dy=Math.cos(ph),dz=-Math.sin(ph)*Math.cos(la),k=1+0.03+(P.hair-0.03)*(1-smooth(0.45,1,i/NH));
+    const dx=Math.sin(ph)*Math.sin(la),dy=Math.cos(ph),dz=-Math.sin(ph)*Math.cos(la),k=1+0.012+(P.hair-0.012)*(1-smooth(0.25,0.85,i/NH));
     const q=ell(dx,dy,dz,k);q[2]-=P.front*Math.max(0,-dz)*smooth(160,167,P.cy+dy*P.ry);dirs[n*3]=dx;dirs[n*3+1]=dy;dirs[n*3+2]=dz;pos[n*3]=q[0];pos[n*3+1]=q[1];pos[n*3+2]=q[2];row.push(n++);}hring.push(row);}
   for(let j=0;j<NL;j++){const j1=(j+1)%NL;tris.push([htop,hring[0][j1],hring[0][j],1]);}
   for(let i=0;i<NH-1;i++)for(let j=0;j<NL;j++){const j1=(j+1)%NL,a=hring[i][j],b=hring[i][j1],c=hring[i+1][j1],d=hring[i+1][j];tris.push([a,b,c,1],[a,c,d,1]);}
@@ -93,5 +93,6 @@ function patch(C0){
     bi2[v*3]=rigHead;bw2[v*3]=255;snN[v]=1;const o=toOff(x,y,z);sbN[ki]=headBone;soN[ki*3]=o[0];soN[ki*3+1]=o[1];soN[ki*3+2]=o[2];swN[ki]=255;ki++;}
   const C=Object.assign({},C0,{name:C0.name+" (sans chapeau)",nv:nvNew,nf:nfNew,p:p2,i:i2,fm:fm2,uv:uv2,bi:bi2,bw:bw2,restF,skin:{bn:SK.bn,n:snN,b:sbN,o:soN,w:swN}});
   cache={src:C0,C};return C;}
-SB.skins.ulrika_nh={base:"ulrika",after:"ulrika",name:"Ulrika (sans chapeau)",patch,gog:{ky:0.09,back:0.04,w:0.95}};   /* gog : reglage du masque de ski pour cette tete (sbgog.js) */
+const BOB=Object.assign({cx:0.008,cz:-0.03,rh:0.098,yroot:1.615,yend:0.2,gap:54,prf:[1.03,1.06,1.07,1.04],strands:26,color:0xd9b46a});
+SB.skins.ulrika_nh={base:"ulrika",after:"ulrika",name:"Ulrika (sans chapeau)",patch,bob:BOB,gog:{ky:0.09,back:0.04,w:0.95}};   /* gog : reglage du masque de ski pour cette tete (sbgog.js) */
 })();
