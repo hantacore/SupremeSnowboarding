@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v236 (2026-12-30)
+- « Ulrika (sans chapeau) » : le haut du crane est remonte (crane plus haut et un peu plus profond, proportions realistes : yeux a mi-hauteur de la tete), la frange est ajustee en consequence et le masque de ski recale sur les yeux.
+
 ## v235 (2026-12-30)
 - « Ulrika (sans chapeau) » refait : la tete spherique de la v234 etait laide. On garde maintenant le **visage d'origine d'Ulrika** (maillage et texture), on retire le chapeau, son dessous noir et les meches pendantes, et on ajoute une coupe au carre doree (frange, oreilles, nuque) liee a l'os de la tete. Reglage du masque de ski ajuste.
 

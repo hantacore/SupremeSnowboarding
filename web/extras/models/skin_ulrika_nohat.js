@@ -1,8 +1,8 @@
 /* Habillage "Ulrika (sans chapeau)" (v234/v235, extra) : meme maillage, squelette, animations et textures qu'Ulrika (visage d'origine conserve), sans chapeau ni meches pendantes, coiffee d'une coupe au carre (coque de cheveux doree liee a l'os de la tete).
    Le personnage de base n'est jamais modifie : le maillage est reconstruit en copie (cache) a partir de SB.chars.ulrika ; hook SB.skins[k].patch dans rider.js. */
 (function(){const SB=window.SB=window.SB||{levels:{}};SB.skins=SB.skins||{};
-const P={cut:0,wing:8.5,cx:0.8,cy:157.5,cz:-3,rx:9.6,ry:11,rz:11.5,front:4,   /* tete (cm, repere du modele) : centre, demi-axes (crane) */
-  ryLow:11,jaw:0.2,   /* hauteur sous le centre (menton) et affinement de la machoire (tete en oeuf) */
+const P={cut:0,wing:8.5,cx:0.8,cy:159.5,cz:-3,rx:9.8,ry:13.5,rz:12,front:0.5,   /* tete (cm, repere du modele) : centre, demi-axes (crane) */
+  ryLow:13.5,jaw:0.2,   /* hauteur sous le centre (menton) et affinement de la machoire (tete en oeuf) */
   eyeY:158.9,ku:0.021,   /* hauteur des yeux (cm) et echelle horizontale : la texture du visage y est calee */
   nose:{x:0.8,y:154.3,sx:1.6,sy:2.0,h:2.1},   /* bosse du nez */
   hair:0.06,         /* epaisseur des cheveux au sommet (fraction du rayon) */
@@ -57,12 +57,13 @@ function patch(C0){
   for(let j=0;j<NL;j++){const j1=(j+1)%NL;tris.push([bot,ring[NT-2][j],ring[NT-2][j1],0]);}
   // ---- 3b. coque de cheveux : calotte un peu plus grosse, bord (ligne des cheveux) plus bas derriere (nuque) et sur les cotes (oreilles), frange devant ----
   const HK=[[0,0.7],[22,0.69],[40,0.58],[60,0.3],[75,0.05],[90,-0.2],[140,-0.6],[180,-0.72]];   // angle depuis l'avant (deg) -> hauteur du bord (-1..1)
+  for(const k of HK)k[1]=(157.5+k[1]*11-P.cy)/P.ry;   /* hauteurs de bord definies pour une tete de centre 157,5 / rayon 11 : reconverties */
   const edge=la=>{let a=Math.abs(((la*180/Math.PI+180)%360+360)%360-180);for(let k=1;k<HK.length;k++)if(a<=HK[k][0]){const t=(a-HK[k-1][0])/(HK[k][0]-HK[k-1][0]);return HK[k-1][1]+(HK[k][1]-HK[k-1][1])*t*t*(3-2*t);}return HK[HK.length-1][1];};
   const htop=put(0,1,0);{const q=ell(0,1,0,1+P.hair);pos[htop*3]=q[0];pos[htop*3+1]=q[1];pos[htop*3+2]=q[2];}
   const hring=[];
   for(let i=1;i<=NH;i++){const row=[];for(let j=0;j<NL;j++){const la=2*Math.PI*j/NL,ph=Math.acos(edge(la))*i/NH;
     const dx=Math.sin(ph)*Math.sin(la),dy=Math.cos(ph),dz=-Math.sin(ph)*Math.cos(la),k=1+0.03+(P.hair-0.03)*(1-smooth(0.45,1,i/NH));
-    const q=ell(dx,dy,dz,k);q[2]-=P.front*Math.max(0,-dz)*smooth(0.25,0.8,dy);dirs[n*3]=dx;dirs[n*3+1]=dy;dirs[n*3+2]=dz;pos[n*3]=q[0];pos[n*3+1]=q[1];pos[n*3+2]=q[2];row.push(n++);}hring.push(row);}
+    const q=ell(dx,dy,dz,k);q[2]-=P.front*Math.max(0,-dz)*smooth(160,167,P.cy+dy*P.ry);dirs[n*3]=dx;dirs[n*3+1]=dy;dirs[n*3+2]=dz;pos[n*3]=q[0];pos[n*3+1]=q[1];pos[n*3+2]=q[2];row.push(n++);}hring.push(row);}
   for(let j=0;j<NL;j++){const j1=(j+1)%NL;tris.push([htop,hring[0][j1],hring[0][j],1]);}
   for(let i=0;i<NH-1;i++)for(let j=0;j<NL;j++){const j1=(j+1)%NL,a=hring[i][j],b=hring[i][j1],c=hring[i+1][j1],d=hring[i+1][j];tris.push([a,b,c,1],[a,c,d,1]);}
   for(let i=tris.length-1;i>=0;i--)if(tris[i][3]===0)tris.splice(i,1);   /* le visage d'origine est conserve : seule la coque de cheveux est ajoutee */
@@ -92,5 +93,5 @@ function patch(C0){
     bi2[v*3]=rigHead;bw2[v*3]=255;snN[v]=1;const o=toOff(x,y,z);sbN[ki]=headBone;soN[ki*3]=o[0];soN[ki*3+1]=o[1];soN[ki*3+2]=o[2];swN[ki]=255;ki++;}
   const C=Object.assign({},C0,{name:C0.name+" (sans chapeau)",nv:nvNew,nf:nfNew,p:p2,i:i2,fm:fm2,uv:uv2,bi:bi2,bw:bw2,restF,skin:{bn:SK.bn,n:snN,b:sbN,o:soN,w:swN}});
   cache={src:C0,C};return C;}
-SB.skins.ulrika_nh={base:"ulrika",after:"ulrika",name:"Ulrika (sans chapeau)",patch,gog:{ky:0.03,back:0.04,w:0.95}};   /* gog : reglage du masque de ski pour cette tete (sbgog.js) */
+SB.skins.ulrika_nh={base:"ulrika",after:"ulrika",name:"Ulrika (sans chapeau)",patch,gog:{ky:0.09,back:0.04,w:0.95}};   /* gog : reglage du masque de ski pour cette tete (sbgog.js) */
 })();
