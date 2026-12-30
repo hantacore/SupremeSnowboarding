@@ -65,3 +65,4 @@ dessus. Les niveaux a modifier sont clones dans `extras/levels_n/`.
 - Sons de freestyle (v238) : `O.fx` / `O.crowd` dans `web/extras/lib/sbsnd.js`, fichiers `web/extras/snd/amb_fs_*.js` et `amb_cheers.js`, crochets dans `sbconcours.js`, `sbversus.js` et quelques lignes d'`index.html` (modes freestyle/course) ; sons du jeu d'origine inchanges.
 - Textures HD (v239) : `web/extras/models/tex_hd.js` surcharge pavés (`ground_concrete00`), souche (`tree_stump_1/tree_stump`) et panneau des pistes ; fichiers d'origine inchanges dans `models/` et `textures/`.
 - Projecteur (v240) : `web/extras/models/projecteur.js` (classe composite), crochets dans `index.html` (`LCLS`/`LT` 7, `instY`, `meltOf`, `speakersFn`) et `sbedit.js` (option haut-parleur) ; niveaux d'origine inchanges, conversion dans `extras/levels_n/n_*` seulement.
+- Texture des gares de remontées (v241) : `lift/station` dans `web/extras/models/tex_hd.js` (surcharge ; l'ancienne reste dans `models/lift.js`).
