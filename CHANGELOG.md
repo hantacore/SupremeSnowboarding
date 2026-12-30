@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v234 (2026-12-30)
+- Nouvel habillage **Ulrika (sans chapeau)** (extra, `web/extras/models/skin_ulrika_nohat.js`) : meme corps, squelette, animations et textures qu'Ulrika, mais sans chapeau ni meches ; tete ronde et classique (ellipsoide en oeuf lisse, nez en relief) avec le visage d'origine peint par projection, et une calotte de cheveux dores (frange, nuque). Il apparait apres « Ulrika » dans le choix du personnage.
+- Le maillage est reconstruit en copie a partir d'Ulrika (hook `patch` d'un habillage dans `rider.js`, tableaux deja decodes acceptes) : Ulrika d'origine et ses autres habillages restent strictement inchanges. Les sommets sont lies a l'os de la tete (animations, chutes, tricks suivent).
+- Masque de ski : reglage par habillage (`skin.gog` -> sbgog.js) pour que les lunettes tombent bien sur cette tete.
+
 ## v233 (2026-12-29)
 - **Sketchy : angle vertical** : en plus de l'ecart horizontal (planche / direction de glisse > 45 deg), une reception est sketchy quand la planche est inclinee de plus de 25 deg par rapport a la pente au contact (nez ou talon qui plante, planche de cote : angle entre le haut de la planche et la normale de la pente). La vitesse verticale n'entre pas en jeu (vitesse et axe de la planche restent projetes dans le plan de la pente pour l'angle horizontal). Seuil : `TILT_COS` dans `lib/judge.js`.
 
