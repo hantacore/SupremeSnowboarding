@@ -110,6 +110,7 @@ body.ecranzoom #title,body.ecranzoom #sc,body.ecranzoom #time,body.ecranzoom #sp
 <script src="models/fire.js"></script>
 <script src="models/ptex.js"></script>
 <script src="extras/models/skimap.js"></script>
+<script src="extras/models/projecteur.js"></script>
 <script src="extras/models/fxtex.js"></script>
 <script src="extras/models/billboard.js"></script>
 <script src="extras/models/gondola.js"></script>
@@ -343,12 +344,13 @@ const LT=[   // [rayon, hauteur lumiere, halo (m), flamme (m, 0 = aucune), {coul
  {r:7.9, h:5.3,  halo:5,  fl:0,   n:{c:[1,.5,.1],i:50},    s:{c:[1,.5,.1],i:50}},       // 3 Streetlight_3
  {r:30,  h:20,   halo:5,  fl:0,   n:{c:[.4,.7,1],i:22},    s:{c:[.4,.7,1],i:22}},      // 4 Valo_Tolppa (projecteur : tete de mat ~21 m)
  {r:45,  h:21,   halo:14, fl:0,   n:{c:[.4,.7,1],i:45},    s:{c:[.4,.7,1],i:45}},      // 5 Valo_Tolppa_Big (tetes de projecteurs ~19-22 m)
- {r:6.1, h:5.75, halo:5,  fl:0,   n:{c:[1,.3,0],i:30},     s:{c:[1,.3,0],i:30}}];       // 6 Tolppa
+ {r:6.1, h:5.75, halo:5,  fl:0,   n:{c:[1,.3,0],i:30},     s:{c:[1,.3,0],i:30}},       // 6 Tolppa
+ {r:45,  h:19.8, halo:14, fl:0,   n:{c:[.4,.7,1],i:45},    s:{c:[.4,.7,1],i:45}}];      // 7 Projecteur (dalle + mat + lampes, v240) : lumiere au centre du bloc de lampes
 const LK=3;   // gain de l'eclairage reel (intensite d'origine / 20)
 let LS=null,lightMood=null,LDIRTY=false,LT0=0;
 /* sources de lumiere liees aux objets : une lumiere est creee automatiquement pour chaque objet de ces classes (hauteur = position reelle de l'objet), elle le suit quand on le deplace, la descend, l'efface ou qu'on en ajoute.
    Les anciennes entrees L.lights qui coincident avec un objet sont ignorees ; les autres (fusees sans modele) restent des lumieres libres. */
-const LCLS={Light_Flare:0,Light_Stand:1,Lamp:2,Streetlight_3:3,Valo_Tolppa:4,Valo_Tolppa_Big:5,Tolppa:6};
+const LCLS={Light_Flare:0,Light_Stand:1,Lamp:2,Streetlight_3:3,Valo_Tolppa:4,Valo_Tolppa_Big:5,Tolppa:6,Projecteur:7};
 function lightList(L){const out=[],keys=new Set(),kk=(t,x,z)=>t+"|"+Math.round(x*2)+"|"+Math.round(z*2);
   for(const o of L.objects){const t=LCLS[o[0]];if(t===undefined||o._g)continue;out.push({t,x:o[1],z:o[3],sc:o[4]||1,y0:o._ly!==undefined?o._ly:height(o[1],o[3])+(o[6]||0)});keys.add(kk(t,o[1],o[3]));}
   for(const l of L.lights||[]){if(keys.has(kk(l[0],l[1],l[2])))continue;out.push({t:l[0],x:l[1],z:l[2],sc:l[3]||1,y0:height(l[1],l[2])});}
@@ -612,12 +614,15 @@ function buildWorld(L){
   const OBJC=new Map();   // classe -> {im, items, geo, m, cap} : instances modifiables par l'editeur
   const POSE_PROTO=QP.get('pose')==='proto';   /* v118 : pose d'origine (FUN_100d38c0) : origine du modele au relief en (x,z) + offset.y, rotation quat du fichier telle quelle ; ?pose=proto rend l'ancienne pose (appui sur la pente, base abaissee, alignement a la normale) */
   /* parametres d'objet : valeur de l'objet si elle est donnee, sinon (niveaux avec meta.classDef) la mediane de sa classe (lib/class_defaults.js), sinon 0 */
-  const CD=(L.meta&&L.meta.classDef)?(SB.classDef||{}):null,meltOf=(o,c)=>o[8]!=null?o[8]:(CD&&CD[c]?CD[c][0]:0),dyOf=(o,c)=>o[6]!=null?o[6]:(CD&&CD[c]?CD[c][1]:0);   /* niveaux d'origine : comportement inchange ; meta.classDef=true : valeurs par defaut de la classe quand l'objet ne les donne pas */
+  const CD=(L.meta&&L.meta.classDef)?(SB.classDef||{}):null,meltOf=(o,c)=>c==="Projecteur"?0.99*(o[4]||1):o[8]!=null?o[8]:(CD&&CD[c]?CD[c][0]:0),dyOf=(o,c)=>o[6]!=null?o[6]:(CD&&CD[c]?CD[c][1]:0);   /* niveaux d'origine : comportement inchange ; meta.classDef=true : valeurs par defaut de la classe quand l'objet ne les donne pas */
   SB.dyOf=dyOf;SB.meltOf=meltOf;
   function instY(o,cls,m,x,z,s,r,Q){const rk=/^(Rock_[0-9]|Boulder|Rock_Wall)/.test(cls),dy=dyOf(o,cls);const PO=!POSE_PROTO&&!o._g;
     const ex=o[9],tilt=ex&&(ex[0]||ex[1]);
     if(Q)qq.set(Q[0],Q[1],Q[2],Q[3]);   // rotation complete d'origine (inclinaison comprise)
     else{eul.set(ex?ex[0]||0:0,r,ex?ex[1]||0:0,'YXZ');qq.setFromEuler(eul);if(!PO&&(rk?!(ex&&ex[2]===1):(ex&&ex[2]===2))){normal(x,z,tn);qn.setFromUnitVectors(Y,tn);qq.premultiply(qn);}}   // rochers : perpendiculaires au sol (option « ignorer la pente ») ; arbres et buissons : verticaux (option « suivre la pente »)   // sans inclinaison d'origine (decor) : base perpendiculaire a la pente
+    if(cls==="Projecteur"&&m.fp){const f=m.fp,cr=Math.cos(r),sr=Math.sin(r);let lo=1e9,hi=-1e9;   /* v240 : dalle posee sur la moyenne du relief sous son emprise (le bas de la dalle epouse le sol, voir meltOf) */
+      for(let i=0;i<=4;i++)for(let j=0;j<=4;j++){const px=(f[0]+(f[2]-f[0])*i/4)*s,pz=(f[1]+(f[3]-f[1])*j/4)*s,h=height(x+cr*px+sr*pz,z-sr*px+cr*pz);lo=Math.min(lo,h);hi=Math.max(hi,h);}
+      return (lo+hi)/2-0.1*s+dy;}
     if(MELT&&o[8]!=null&&!FLOAT.has(cls))return height(x,z)-o[8]*s+dy;   // EXPERIENCE ?melt=1
     if(FLOAT.has(cls))return o[2]+dy;
     if(PO)return height(x,z)+dy+OBJDY+(rk?RDY+RKS*s:0);
@@ -907,7 +912,8 @@ function reset(){
   rider.rotation.set(0,0,0);if(R)R.mesh.rotation.set(0,0,0);camYaw=S.yaw;camera.position.set(S.p.x-Math.sin(S.yaw)*8,S.p.y+3,S.p.z-Math.cos(S.yaw)*8);
   if(SB.snd){const am=(Lv.ambiance||[]).map(e=>e.x!=null&&e.y==null?Object.assign({},e,{y:height(clamp(e.x,0,XMAX),clamp(e.z,0,ZMAX))+(e.h==null?3:e.h)}):e);
     for(const d of (Lv.lifts||[])){if(d.motor===false||!d.a)continue;const y=height(clamp(d.a[0],0,XMAX),clamp(d.a[1],0,ZMAX))+5;am.push({s:"remontee",v:d.mv==null?0.5:d.mv,f:0,x:d.a[0],y:y,z:d.a[1],r:12});if(d.b){const y2=height(clamp(d.b[0],0,XMAX),clamp(d.b[1],0,ZMAX))+5;am.push({s:"remontee",v:d.mv==null?0.5:d.mv,f:0,x:d.b[0],y:y2,z:d.b[1],r:12});}}   /* v225 : moteur de chaque remontee (boucle fournie) : son 3D aux deux gares ; d.motor===false le coupe */
-    SB.snd.speakersFn=()=>{if(!Lv||!Lv.objects)return null;const r=[];for(const o of Lv.objects)if(o[0]==="Speaker_Mid")r.push({x:o[1],y:height(clamp(o[1],0,XMAX),clamp(o[3],0,ZMAX))+(SB.dyOf?SB.dyOf(o,"Speaker_Mid"):0)+1.7*(o[4]||1),z:o[3]});if(SB.concours)r.unshift(...SB.concours.sons());return r;};   /* v207 : haut-parleurs poses dans le niveau (classe Speaker_Mid) : sources 3D du commentateur */
+    SB.snd.speakersFn=()=>{if(!Lv||!Lv.objects)return null;const r=[];for(const o of Lv.objects)if(o[0]==="Speaker_Mid")r.push({x:o[1],y:height(clamp(o[1],0,XMAX),clamp(o[3],0,ZMAX))+(SB.dyOf?SB.dyOf(o,"Speaker_Mid"):0)+1.7*(o[4]||1),z:o[3]});for(const o of Lv.objects)if(o[0]==="Projecteur"&&o[9]&&o[9][3]===1){const sc=o[4]||1;r.push({x:o[1],y:height(clamp(o[1],0,XMAX),clamp(o[3],0,ZMAX))+(SB.dyOf?SB.dyOf(o,"Projecteur"):0)+19.8*sc,z:o[3],ref:25});}   /* v240 : projecteur « haut-parleur » */
+    if(SB.concours)r.unshift(...SB.concours.sons());return r;};   /* v207 : haut-parleurs poses dans le niveau (classe Speaker_Mid) : sources 3D du commentateur */
     SB.snd.ambSet(am);}   /* sons d'ambiance du niveau (level.json : ambiance:[{s,v,f}]) */
   if(SB.music&&SB.music.onLevel)SB.music.onLevel(Lv);   /* v228 : radio du lobby */
   if(Lv.lobby){WK.st=2;WK.tau=1;WK.mix=1;WK.t=0;S.walked=true;wkUi();toast("Lobby\nSaut devant la carte pour choisir une piste",3200);}   /* lobby : toujours a pied, impossible de chausser */

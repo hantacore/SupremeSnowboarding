@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v240 (2026-12-30)
+- Nouvel objet d'éditeur « Projecteur » : dalle de béton (Slab) + mât en treillis (Valo_Tolppa) + bloc de lampes (Valo_Tolppa_Big) en un seul objet (`web/extras/models/projecteur.js`, assemblé au chargement ; les 3 modèles d'origine restent intacts). La dalle est centrée sous le mât, le mât repose sur la face supérieure de la dalle (base du mât à 1,72 m de son origine, dalle de 0,99 m : c'est ce décalage qui laissait les dalles absentes ou flottantes), les lampes gardent l'origine du mât. Dalle posée sur la moyenne du relief de son emprise, le dessous épouse le sol. Une lumière (celle du bloc de lampes) par projecteur.
+- Option « Haut-parleur (bloc de lampes) » dans le panneau de l'objet : les voix de l'annonceur sortent aussi de ce projecteur (comme `Speaker_Mid`).
+- Copies éditables `n_*` : les têtes de lampes et les mâts isolés sont convertis en projecteurs (430 au total), les dalles à moins de 3,5 m sont absorbées, les anciennes lumières libres correspondantes retirées. Les données d'origine ne placent jamais mât, tête et dalle au même endroit (têtes à 5-40 m des mâts) : le regroupement par proximité ne trouvait aucune paire, d'où une tête = un projecteur et un mât seul = un projecteur. Niveaux d'origine non modifiés. Outil : `tools/merge_projecteurs.py` (rejouable sur un niveau n_ neuf).
+
 ## v239 (2026-12-30)
 - Textures HD : pavés du sol du village (`ground_concrete00`, 512 -> 1024), souche d'arbre (`tree_stump_1`, 256 -> 1024) et panneau des pistes du lobby (nouveau visuel avec logo), fournis par le joueur. Surcharge dans `web/extras/models/tex_hd.js` (data URI, marche en double-clic comme en http) ; textures d'origine conservees dans `models/`. Outil : `tools/build_tex_hd.py`.
 
