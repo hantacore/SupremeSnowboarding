@@ -1,6 +1,6 @@
 /* sbhome.js : ecran d'accueil (v144) : personnage, planche et pied avant par defaut (regular / goofy), avec apercu 3D. Valeurs gardees dans localStorage (sb_char, sb_board, sb_stance). */
 (function(){
-const SB=window.SB,TH=window.THREE;let ov=null,ren=null,scene=null,cam=null,grp=null,R=null,ci=0,bi=0,stance="regular",raf=0,onPlay=null,t0=0;
+const SB=window.SB,TH=window.THREE;let shop=false,onCancel=null,ov=null,ren=null,scene=null,cam=null,grp=null,R=null,ci=0,bi=0,stance="regular",raf=0,onPlay=null,t0=0;
 const CSS=`#home{position:fixed;inset:0;z-index:30;display:none;background:radial-gradient(ellipse at 50% 20%,#27456e 0%,#0c1624 70%);color:#fff;font:15px system-ui,sans-serif;align-items:flex-start;justify-content:center;overflow:auto}
 #home .hb{display:flex;gap:40px;align-items:center;flex-wrap:wrap;justify-content:center;padding:20px;max-width:980px;margin:auto}
 #home h1{margin:0 0 4px;font-size:34px;letter-spacing:.04em}#home .sub{opacity:.7;margin-bottom:18px}
@@ -22,12 +22,12 @@ function build(){
    '<div class="row" id="hgr"><b>Masque</b><button data-a="gp">&#9664;</button><div class="nm" id="hgg"></div><button data-a="gn">&#9654;</button></div>'+
    '<div class="row"><b>Planche</b><button data-a="bp">&#9664;</button><div class="nm" id="hbd"></div><button data-a="bn">&#9654;</button></div>'+
    '<div class="row"><b>Pied avant</b><button data-a="sr">Regular (gauche)</button><button data-a="sg">Goofy (droit)</button></div>'+
-   '<button class="go" data-a="go">Jouer</button><div class="hint">Les choix sont gardés pour la prochaine fois. En jeu : V change de personnage, K de planche, X change de pied.</div></div></div>';
+   '<button class="go" data-a="go">Jouer</button><button data-a="cancel" id="hcx" style="display:none;margin-top:8px;width:100%;padding:10px">Annuler</button><div class="hint">Les choix sont gardés pour la prochaine fois. En jeu : V change de personnage, K de planche, X change de pied.</div></div></div>';
   document.body.appendChild(ov);if(SB.i18n)SB.i18n.mountBtn(ov,"position:absolute;right:16px;top:14px;width:44px;height:36px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(12,22,36,.6);color:#fff;font:600 13px system-ui;cursor:pointer");if(SB.fs)SB.fs.mount(ov,"position:absolute;right:68px;top:14px;width:44px;height:36px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(12,22,36,.6);color:#fff;font:600 18px system-ui;cursor:pointer");
   ov.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.a,nb=SB.BOARDS.length;
     if(a==="cp")chr(-1);else if(a==="cn")chr(1);else if(a==="kp")skn(-1);else if(a==="kn")skn(1);else if(a==="gp")gog(-1);else if(a==="gn")gog(1);else if(a==="bp"){bi=(bi+nb-1)%nb;load();}else if(a==="bn"){bi=(bi+1)%nb;load();}
-    else if(a==="sr"){stance="regular";ui();mirror();}else if(a==="sg"){stance="goofy";ui();mirror();}else if(a==="go")play();});
-  addEventListener("keydown",e=>{if(!ov||ov.style.display==="none")return;if(e.code==="Enter"||e.code==="Space"){e.preventDefault();play();}else if(e.code==="ArrowLeft")chr(-1);else if(e.code==="ArrowRight")chr(1);else if(e.code==="ArrowUp")skn(-1);else if(e.code==="ArrowDown")skn(1);});
+    else if(a==="sr"){stance="regular";ui();mirror();}else if(a==="sg"){stance="goofy";ui();mirror();}else if(a==="go")play();else if(a==="cancel")cancel();});
+  addEventListener("keydown",e=>{if(!ov||ov.style.display==="none")return;if(e.code==="Escape"&&shop){e.preventDefault();cancel();return;}if(e.code==="Enter"||e.code==="Space"){e.preventDefault();if(e.repeat||performance.now()-t0<400)return;play();}else if(e.code==="ArrowLeft")chr(-1);else if(e.code==="ArrowRight")chr(1);else if(e.code==="ArrowUp")skn(-1);else if(e.code==="ArrowDown")skn(1);});
   const cv=ov.querySelector("canvas");ren=new TH.WebGLRenderer({canvas:cv,antialias:true,alpha:true});ren.setPixelRatio(1);ren.setSize(680,840,false);
   scene=new TH.Scene();cam=new TH.PerspectiveCamera(32,680/840,0.1,50);cam.position.set(0,1.15,4.3);cam.lookAt(0,0.9,0);
   scene.add(new TH.HemisphereLight(0xffffff,0x6677aa,1.0));const d=new TH.DirectionalLight(0xffffff,1.0);d.position.set(2,4,3);scene.add(d);
@@ -48,11 +48,15 @@ function load(){if(R){grp.remove(R.root);R.dispose&&R.dispose();R=null;}
   if(R.hasAnim&&R.has&&R.has("stance_simple"))R.anim([{c:"stance_simple",t:0,w:1}]);else if(R.hasAnim&&R.has&&R.has("canting_down0"))R.anim([{c:"canting_down0",t:0.52,w:1}]);
   R.root.rotation.y=-Math.PI/2;grp.add(R.root);mirror();ui();}
 function tick(now){raf=requestAnimationFrame(tick);if(!ov||ov.style.display==="none")return;grp.rotation.y=0.55+0.5*Math.sin((now-t0)/1800);if(R&&R.hairStep)R.hairStep();ren.render(scene,cam);}
+function cancel(){const f=onCancel;close();if(f)f();}
 function play(){try{localStorage.setItem("sb_char",SB.RIDERS[ci]);localStorage.setItem("sb_board",SB.BOARDS[bi]);localStorage.setItem("sb_stance",stance);}catch(e){}
   close();if(onPlay)onPlay(SB.RIDERS[ci],SB.BOARDS[bi],stance);}
 function close(){if(ov)ov.style.display="none";cancelAnimationFrame(raf);if(R){grp.remove(R.root);R.dispose&&R.dispose();R=null;}}
-function open(cb){onPlay=cb;if(!ov)build();
+/* v242 : open(cb,{shop:true,onCancel}) = meme ecran, ouvert depuis la boutique du lobby (bouton « Valider » + « Annuler », Echap annule) */
+function open(cb,o){onPlay=cb;onCancel=o&&o.onCancel||null;shop=!!(o&&o.shop);if(!ov)build();
+  const T=k=>SB.t?SB.t(k):k;ov.querySelector("h1").textContent=shop?T("Boutique de looks"):"Supreme Snowboarding";ov.querySelector(".sub").textContent=T(shop?"Changez le look de votre rider":"Choisissez votre rider");
+  ov.querySelector(".go").textContent=T(shop?"Valider":"Jouer");ov.querySelector("#hcx").style.display=shop?"":"none";ov.querySelector("#hcx").textContent=T("Annuler");
   try{const c=localStorage.getItem("sb_char"),b=localStorage.getItem("sb_board"),s=localStorage.getItem("sb_stance");ci=Math.max(0,SB.RIDERS.indexOf(c));bi=Math.max(0,SB.BOARDS.indexOf(b));stance=s==="goofy"?"goofy":"regular";}catch(e){}
   ov.style.display="flex";t0=performance.now();load();cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);}
-SB.home={open,close,get stance(){try{return localStorage.getItem("sb_stance")==="goofy"?"goofy":"regular";}catch(e){return "regular";}}};
+SB.home={open,close,get shop(){return shop&&!!ov&&ov.style.display!=="none";},get stance(){try{return localStorage.getItem("sb_stance")==="goofy"?"goofy":"regular";}catch(e){return "regular";}}};
 })();

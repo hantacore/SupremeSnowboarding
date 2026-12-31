@@ -187,5 +187,6 @@ SB.i18n.add("en",{
 "NIVEAUX EXTRA":"EXTRA LEVELS",
 "Type de niveau":"Level type","Descente":"Downhill","Big air":"Big air","Nouveau niveau…":"New level…","Taille de la grille…":"Grid size…","Nouveau niveau vierge":"New blank level","Créer":"Create","Appliquer":"Apply","Annuler":"Cancel","Orientation du départ":"Start heading","Auto (suivre le tracé)":"Auto (follow the track)",
 
-"Saut : regarder les replays":"Jump: watch the replays","Saut / frein / Echap : retour":"Jump / brake / Esc: back"
+"Saut : regarder les replays":"Jump: watch the replays","Saut / frein / Echap : retour":"Jump / brake / Esc: back",
+"Boutique de looks":"Look shop","Changez le look de votre rider":"Change your rider's look","Valider":"Confirm","Saut : changer de look":"Jump: change your look"
 });

@@ -41,13 +41,14 @@ function playNext(){
 function start(){const c=ctx();if(!c||cur)return;bus=c.createGain();bus.gain.value=0;sig="";cur={src:null,t0:performance.now()};route(c);playNext();}
 function stop(){if(!cur)return;const c=ctx(),me=cur;cur=null;try{bus.gain.setTargetAtTime(0,c.currentTime,0.25);const s=me.src;me.src=null;if(s){s.onended=null;s.stop(c.currentTime+1.2);}}catch(e){}
   const b=bus;setTimeout(()=>{try{b.disconnect();}catch(e){}},1500);bus=null;nodes=[];sig="";title="";render();}
+function hasSpk(){const L=M.lv;if(!L||!L.objects)return false;for(const o of L.objects)if(o[0]==="Speaker_Mid"||(o[0]==="Projecteur"&&o[9]&&o[9][3]===1))return true;return false;}
 function tick(){
-  const c=ctx(),want=M.lobby&&st.on&&!!c&&!!station();
+  const c=ctx(),want=(M.lobby||hasSpk())&&st.on&&!!c&&!!station();
   if(cur&&want&&!cur.src&&performance.now()-cur.t0>12000){stop();return;}   /* v230 : surveillance : radio sans morceau en cours depuis 12 s (chargement echoue, niveau recharge...) -> redemarrage au tick suivant */
   if(want&&!cur)start();else if(!want&&cur)stop();
   if(cur&&bus&&c){route(c);const on=SB.snd.on!==false;bus.gain.setTargetAtTime(on?Math.pow(st.vol,1.6)*1.1:0,c.currentTime,0.2);if(c.state==="suspended")c.resume&&c.resume();}}
 setInterval(tick,600);
-M.onLevel=Lv=>{M.lobby=!!(Lv&&Lv.lobby);tick();};
+M.onLevel=Lv=>{M.lobby=!!(Lv&&Lv.lobby);M.lv=Lv||null;tick();};   /* v242 : un niveau avec haut-parleurs (importe d'un zip, cree dans l'editeur : pas de drapeau lobby) diffuse aussi la radio */
 M.next=()=>{if(!cur)return;const s=cur.src;if(s){s.onended=null;try{s.stop();}catch(e){}cur.src=null;}playNext();};
 M.set=(k,v)=>{st[k]=v;save();if(k==="station"&&cur){const s=cur.src;if(s){s.onended=null;try{s.stop();}catch(e){}cur.src=null;}wantSt="";playNext();}tick();render();};
 /* ---- menu ---- */

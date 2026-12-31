@@ -9,6 +9,7 @@ const KINDS=[["easy","Facile"],["medium","Moyen"],["hard","Difficile"],["pipe","
 const CW=1280,CH=864;let screen=null;
 let C=null,grp=null,face=null,cv=null,cx=null,tex=null,faceL=null,cvL=null,cxL=null,texL=null,hint=null,pos=null,yaw=0;
 const LW=640,ROWS=7,LP={c:[-1.353,1.681,-0.001],w:0.996,h:1.351};   /* ecran vertical isole a gauche du panneau : niveaux extra (v171) */
+let SHOPS=[];   /* v242 : boutiques de look (objets Boutique_Look du niveau) : [{x,z,yaw,hw,zf}] */
 let WD=null;   /* v175 : cible de focus "grand ecran" (Billboard_Wide) : {p,yaw,w,h,dist} */
 const O={wide:false,tw:0,off:0,active:false,t:0,sel:[0,0],near:false,pj:false,rep:0,lastFy:0,lastSt:0,going:0,stage:0,msel:0,avail:[]};   /* stage 0 : choix de la piste ; stage 1 : choix du mode de jeu (v168) */
 O.get=()=>O;
@@ -135,11 +136,22 @@ O.init=function(ctx){
   el.addEventListener("pointerdown",e=>{if(!O.active)return;const t=pick(e);if(t){if(O.stage===1)O.msel=t[1];else O.sel=t;draw();O.go();}});
   addEventListener("keydown",e=>{if(O.wide&&e.code==="Escape"){O.closeWide();e.preventDefault();return;}if(!O.active)return;if(e.code==="Escape"){if(O.stage===1){O.stage=0;draw();}else O.close();e.preventDefault();}else if(e.code==="Enter"||e.code==="NumpadEnter"){O.go();e.preventDefault();}});
 };
+O.shop=false;
+/* v242 : boutique de look. Marche pour chaque objet « Boutique_Look » du niveau, ou qu'il soit place/oriente : zone devant la facade (repere local de l'objet, +z = devant) ; saut = ecran d'accueil (personnage, habillage, masque, planche, pied) ; Valider applique, Annuler/Echap revient. */
+function shopTick(jp){
+  if(O.shop){if(!(SB.home&&SB.home.shop))O.shop=false;else return true;}
+  if(!SHOPS.length||O.active||O.wide||O.going)return false;const S=C.S;
+  for(const h of SHOPS){const dx=S.p.x-h.x,dz=S.p.z-h.z,c=Math.cos(h.yaw),s=Math.sin(h.yaw),lx=dx*c-dz*s,lz=dx*s+dz*c;   /* meme convention que la carte : +z = devant */
+    if(Math.abs(lx)<h.hw+3&&lz>h.zf-0.5&&lz<h.zf+7){hint.textContent=SB.t?SB.t("Saut : changer de look"):"Saut : changer de look";hint.style.display="block";
+      if(jp&&SB.home&&SB.applyLook){O.shop=true;hint.style.display="none";SB.home.open((c,b,st)=>{O.shop=false;SB.applyLook(c,b,st);},{shop:true,onCancel:()=>{O.shop=false;}});}
+      return true;}}
+  return false;}
 O.onLevel=function(L,world){
   SB.vit.use("lobby",false);screen=null;if(grp&&grp.parent)grp.parent.remove(grp);grp=face=faceL=cxL=texL=null;O.active=false;document.body.classList.remove("lobmap");O.t=0;O.near=false;O.going=0;
   document.body.classList.toggle("lobby",!!(L&&L.lobby));if(hint)hint.style.display="none";
-  WD=null;O.wide=false;O.tw=0;
+  WD=null;O.wide=false;O.tw=0;SHOPS=[];O.shop=false;
   if(!(L&&L.lobby))return;
+  {const bm=SB.models&&SB.models.Boutique_Look,sh=bm&&bm.shop;if(sh)for(const bo of(L.objects||[])){if(bo[0]!=="Boutique_Look")continue;const k=bo[4]||1;SHOPS.push({x:bo[1],z:bo[3],yaw:bo[5]||0,hw:sh.halfW*k,zf:sh.zFront*k});}}
   {const bo=(L.objects||[]).find(v=>v[0]==="Billboard_Wide"),bm=SB.models&&SB.models.Billboard_Wide,sc=bm&&bm.screens&&bm.screens[0];
    if(bo&&sc){const k=bo[4]||1,yw=bo[5]||0,V=C.THREE,y0=C.height(bo[1],bo[3])+(bo[6]||0);
      const lx=sc.c[0]*k,lz=sc.c[2]*k,cs=Math.cos(yw),sn=Math.sin(yw);
@@ -164,8 +176,10 @@ O.go=function(){
 };
 /* appele a chaque image dans le lobby (apres la physique) */
 O.update=function(dt){
-  if(!grp&&!WD)return;const S=C.S,INP=C.INP;
+  const S=C.S,INP=C.INP;
   const jp=INP.jump&&!O.pj;O.pj=INP.jump;
+  if(shopTick(jp))return;
+  if(!grp&&!WD){if(hint)hint.style.display="none";return;}
   /* grand ecran de replays : meme principe que la carte (saut devant l'ecran = vue de face, saut / frein / Echap = retour) */
   O.tw+=((O.wide?1:0)-O.tw)*Math.min(1,dt*5);if(!O.wide&&O.tw<0.003)O.tw=0;
   if(WD&&!O.active){

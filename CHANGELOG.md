@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v242 (2026-12-31)
+- Boutique de looks : nouvelle classe `Boutique_Look` (modèle de magasin fourni, 3,4 k faces, vitrine en verre, logo en relief retiré de la devanture). Placable dans l'éditeur, elle garde sa fonction où qu'elle soit : devant la vitrine, « Saut » ouvre le même écran que l'accueil (personnage, skin, lunettes, board, stance) avec Valider / Annuler. Posée dans le lobby.
+- Nouvelles options de niveau (onglet Piste de l'éditeur) : « Checkpoints » et « Tracé de la piste » peuvent être masqués (`rings:false`, `trace:false`, exportés dans le zip). Activé dans le lobby.
+- Haut-parleurs et zip : un niveau créé ou importé n'avait aucun moyen d'être « lobby », donc la radio ne jouait jamais. Case « Niveau lobby » ajoutée dans l'éditeur, et tout niveau contenant un haut-parleur (Speaker_Mid ou projecteur haut-parleur) diffuse désormais la radio.
+
 ## v241 (2026-12-30)
 - Nouvelle texture des gares de remontées mécaniques (`Lift_Station`) : même dépliage UV que l'ancienne (vérifié en superposant les UV du modèle), réduite de 1254 à 1024 px, en PNG (le moteur rend ce matériau double face). Surcharge dans `web/extras/models/tex_hd.js` (`lift/station`) ; les pylônes, sièges et cabines ne changent pas. Outil : `tools/build_tex_hd.py` (4e argument).
 
