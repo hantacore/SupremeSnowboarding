@@ -231,7 +231,7 @@ let mood="day",groundU=null,groundMat=null;
 /* skybox d'origine (Alpine) : cube.HX + textures par ambiance, chargees a la demande (models/sky_<ambiance>.js) */
 const skyBox={mesh:null,mats:{}};
 const baseId=id=>String(id).replace(/^n_/,"");   /* niveaux convertis : n_<id> -> <id> */
-const skyWorld=()=>Lv&&(/^(alpine|lobby)/.test(baseId(Lv.id))?"alpine":/^village/.test(baseId(Lv.id))?"village":/^forest/.test(baseId(Lv.id))?"forest":null);
+const skyWorld=()=>Lv&&(/^(alpine|lobby|procedural)/.test(baseId(Lv.id))?"alpine":/^village/.test(baseId(Lv.id))?"village":/^forest/.test(baseId(Lv.id))?"forest":null);
 function skyAvail(){return !!(SB.skyGeo&&skyWorld());}
 function applySky(k){
   const on=skyAvail();sky.visible=!on;if(skyBox.mesh)skyBox.mesh.visible=false;if(!on)return;
@@ -702,6 +702,7 @@ function buildWorld(L){
     setGenVisible(v){OBJC.forEach(C=>{C.items.forEach((o,i)=>{if(!o._g)return;if(v)instSet(C,o,i,true);else{mtx.makeScale(0,0,0);C.im.setMatrixAt(i,mtx);}});C.im.instanceMatrix.needsUpdate=true;});},
     asset(cls){cls=SUBST[cls]||cls;if(!MODELS[cls])return null;const C=OBJC.get(cls)||makeClass(cls,256);return {geo:C.geo,mat:C.mat};},
     classes:()=>[...OBJC.keys()],
+    circle:(x,z,r,cls)=>addCircle(x,z,r,cls),uncircle:o=>delCircle(o),   /* v248 : collisions ajoutees par le mode procedural (troncs couches) */
     models:()=>Object.keys(MODELS)};
   const by=t=>rest.filter(o=>o[0]===t);
   for(const t in POLE){const l=by(t);if(!l.length)continue;const [h,r,c]=POLE[t];
@@ -862,7 +863,7 @@ function frAt(x,z){const M=MATS,t=Lv&&Lv.ground&&Lv.ground.mats;if(!M||!M.fr||M.
 let SNOWF=null;function snowAt(x,z){if(!SNOWF)return null;const c=Math.floor((x+GO[0])/SNOWF.cell),r=Math.floor((z+GO[1])/SNOWF.cell);if(c<0||r<0||c>=SNOWF.w||r>=SNOWF.h)return null;const i=r*SNOWF.w+c;return [SNOWF.ice[i]/255,SNOWF.pw[i]/255];}
 function loadUrb(GR){URB=null;if(!GR||!GR.urban)return;const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);URB={w:im.width,h:im.height,d:x.getImageData(0,0,im.width,im.height).data};};im.src=GR.urban;}
 function matAt(x,z){MS.pw=MS.ice=MS.rk=0;MS.ur=0;MS.fr=1;MS.ua=MS.uc=0;
-  if(PROCON){const q=SB.proc.snow(x,z);MS.ice=q[0];MS.pw=q[1];return MS;}
+  if(PROCON){const q=SB.proc.snow(x,z);MS.ice=q[0];MS.pw=q[1];MS.rk=SB.proc.rock(x,z);return MS;}
   if(URB&&Lv){const u=(x+GO[0])/(W*C),v=(z+GO[1])/(H*C);if(u>=0&&v>=0&&u<1&&v<1){const j=((v*URB.h|0)*URB.w+(u*URB.w|0))*4,a=URB.d[j]/255,c=(URB.d[j+1]+URB.d[j+2])/255;MS.ur=Math.min(1,a+c);MS.fr=1+0.8*a-0.3*c;MS.ua=a;MS.uc=c;}}   // Asphalt00 : friction 1,8 ; Concrete00/01 : 0,7 (Material_Configs d'origine)
   const M=MATS;if(!M){const q=snowAt(x,z);if(q){MS.ice=q[0];MS.pw=q[1];}return MS;}const u=(x+GO[0])/M.span[0],v=(z+GO[1])/M.span[1];if(u<0||v<0||u>=1||v>=1)return MS;
   const g=(o,c)=>o.d[((v*o.h|0)*o.w+(u*o.w|0))*4+c]/255,pm=g(M.mk,0);if(pm<0.5)return MS;

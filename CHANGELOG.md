@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v248 (2026-12-31)
+- Procédural : plus de relief dans le couloir (bosses, petits ravins, massifs plus marqués) ; plaques de roche au sol (aspect et physique) en plus de la roche des pentes raides ; ciel Alpine en arrière-plan.
+- Décor plus chaotique : bosquets denses, clairières, grands vides et arbres isolés (trois échelles de bruit), champs de blocs séparés par de grands vides, pitons plus fréquents dans les champs de blocs.
+- Troncs : zones de tempête avec troncs morts debout, souches et troncs couchés en travers de la pente (avec collisions le long du tronc), y compris des sapins entiers tombés.
+
 ## v247 (2026-12-31)
 - Procédural : relief de montagne. Grands massifs (450 et 220 m), ravins en V allongés dans le sens de la pente, crêtes et barres rocheuses, zones de bosses en alternance avec des zones lisses ; le couloir central garde un fond plus doux mais avec bosses et petits ravins. Pente locale : médiane 48-49°, 95 % des points sous 53° dans le couloir et sous 62° hors couloir.
 

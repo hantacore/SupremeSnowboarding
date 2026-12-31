@@ -13,3 +13,5 @@ Niveau `n_procedural` (« Procedural - descente infinie »), code dans `web/extr
 ## Neige et décor (v246)
 - `SB.proc.snow(x,z)` -> [glace, poudreuse] : période de 1500 m (zones dans `SNZ`), lue par `matAt` (physique) et encodée dans l'attribut `aSn` du sol (poids de texture glace / poudreuse du shader d'origine).
 - Décor : `cellObjs` (cellules de 32 m, graine + coordonnées de cellule) ; ajout/retrait via `EDOBJ.add/remove` (instances + collisions) dans un rayon de 300 m, 1 cellule ajoutée et 2 retirées par image. Les ombres dynamiques sont désactivées en procédural.
+
+(v248) `SB.proc.rock(x,z)` : plaques de roche (physique + aspect). Zones de tempête : troncs debout, souches, troncs couchés (`ex` = inclinaison, collisions ajoutées via `EDOBJ.circle`). Ciel : `skyWorld()` renvoie alpine pour `procedural`.
