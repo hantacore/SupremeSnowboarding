@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v244 (2026-12-31)
+- « Slam gasp » remplacé par la nouvelle version fournie (3,1 s).
+
 ## v243 (2026-12-31)
 - Boutique : la petite enseigne ronde en drapeau est conservée, seules les lettres en relief de la devanture restent supprimées.
 - Freestyle multijoueur : plus d'annonce d'introduction d'origine (« welcome to… », « next up ») ni de nom de personnage dans les commentaires. Le surfeur qui passe entend les annonces sortir de l'écran, comme les spectateurs.
