@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v252 (2026-01-01)
+- Mode procedural : ressenti des pistes Alpine (mesures sur alpine_easy/medium/hard : pente mediane 13 deg sur la trajectoire, p95 25-31 deg, ~620 m de denivele sur 2,8 km, vallees larges aux parois raides). Vallee sinueuse de pente moderee (mediane ~24 deg, de 8 a 40 deg), parois montagneuses de part et d'autre (50-60 deg), rouleaux lisses, et des crevasses (tranchees douces de ~10 m de large, 1,5-4 m de profondeur) a traverser ou a sauter, par zones et apres 120 m de depart.
+- Reglages en tete de sbproc.js : `SLOPE0` (pente de base), `MAMP`/`VW0`/`VW1` (parois, largeur de la vallee), `CW`/`CD` (largeur/profondeur des crevasses).
+
 ## v251 (2026-12-31)
 - Mode procedural : plus de piste dessinee. Terrain en pente naturelle vallonnee (eperons arrondis et vallons orientes dans le sens de la descente, 100-300 m de relief), a peine un thalweg le long de la ligne centrale pour ne pas se retrouver bloque. Surface lissee : plus de bosses ni de moguls ; les variations sont des rouleaux de 25 a 100 m d'amplitude 1 a 7 m, a l'echelle du surfeur. Pente mediane ~48 deg.
 

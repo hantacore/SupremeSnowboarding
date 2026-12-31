@@ -17,7 +17,7 @@ const sm=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x);};
 /* ---------- couloir de descente (trace de reference de la piste) ---------- */
 O.xc=function(z){const q=z-O.Z0;return O.X0+55*Math.sin(q/260)+30*Math.sin(q/97+1.3)+18*Math.sin(q/41+SEED*0.01);};
 /* ---------- relief ---------- */
-const SLOPE0=0.78,SLOPE_V=0.2,SLOPE_P=900;   /* v246 : pente moyenne 1,0 (45 deg), variant de 0,75 a 1,25 (37 a 51 deg) sur ~5,6 km */
+const SLOPE0=0.27,SLOPE_V=0.1,SLOPE_P=900;   /* v246 : pente moyenne 1,0 (45 deg), variant de 0,75 a 1,25 (37 a 51 deg) sur ~5,6 km */
 /* bruit de gradient (Perlin) avec derivees : ND = [valeur (~ -1..1), d/dx, d/dz] ; pas de motif de grille visible comme avec le bruit de valeur */
 function nd(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*fx*(fx*(fx*6-15)+10),v=fz*fz*fz*(fz*(fz*6-15)+10),du=30*fx*fx*(fx-1)*(fx-1),dv=30*fz*fz*(fz-1)*(fz-1),
   ta=hash(ix,iz)*6.2832,tb=hash(ix+1,iz)*6.2832,tc=hash(ix,iz+1)*6.2832,td=hash(ix+1,iz+1)*6.2832,
@@ -26,20 +26,25 @@ function nd(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx
   ND[0]=(va+u*(vb-va)+v*(vc-va)+u*v*k4)*1.4;
   ND[1]=(ax+u*(bx-ax)+v*(cx-ax)+u*v*(ax-bx-cx+dx)+du*(vb-va+v*k4))*1.4;
   ND[2]=(ay+u*(by-ay)+v*(cy-ay)+u*v*(ay-by-cy+dy)+dv*(vc-va+u*k4))*1.4;}
-const ND=[0,0,0],MWL=300,MAMP=120,MG=0.42,MOCT=5,MK=0.9,GFLOOR=0.4,ROLL1=95,ROLL2=48,ROLL3=24,R1A=7,R2A=3,R3A=0.8;
+const ND=[0,0,0],MWL=300,MAMP=170,MG=0.42,MOCT=5,MK=0.9,GFLOOR=0,VW0=20,VW1=300,CW=6,CD=3.2,ROLL1=95,ROLL2=48,ROLL3=24,R1A=7,R2A=3,R3A=0.8;
 /* montagnes erodees : fbm a cretes (1-|2n-1|) dont chaque octave est amortie par le gradient cumule (les pentes fortes restent lisses, les creux se ramifient en vallees) */
 function mtn(x,z){let px=x/MWL+3.7,pz=z/(MWL*1.7)+9.2,t=0,b=1,dx=0,dz=0;
   for(let i=0;i<MOCT;i++){nd(px,pz);const s=Math.max(-1,Math.min(1,ND[0])),r0=1-Math.abs(s),r=r0*(1.2-0.2*r0);dx+=ND[1]*b;dz+=ND[2]*b;t+=b*r/(1+MK*(dx*dx+dz*dz));b*=MG;
     const qx=px*CA*0.6+px*0.4-pz*SA*0.5,qz=px*SA*0.5+pz*CA*0.6+pz*0.4;px=qx*2.03+17.3;pz=qz*2.03+5.1;}
   return t;}
 function relief(x,z){
-  /* v251 : pente naturelle vallonnee, sans piste dessinee. Grandes ondulations (arrondies) + rouleaux a l'echelle du surfeur (20-90 m), lisses : aucune bosse < 14 m. Un leger "thalweg" (a peine marque) suit la ligne O.xc pour que la descente ne se bloque pas. */
-  const zz=z-O.Z0,dc=Math.abs(x-O.xc(z)),start=sm(0,200,zz),g=GFLOOR+(1-GFLOOR)*sm(15,300,dc);
+  /* v252 : ressenti des pistes Alpine (mesure : pente mediane 13 deg, p95 25-31 deg, ~620 m de denivele sur 2,8 km, vallees larges aux parois raides). Vallee sinueuse (O.xc) de pente moderee, parois montagneuses de part et d'autre, rouleaux lisses a l'echelle du surfeur et quelques crevasses (tranchees douces) a traverser. */
+  const zz=z-O.Z0,dc=Math.abs(x-O.xc(z)),start=sm(0,200,zz),g=GFLOOR+(1-GFLOOR)*sm(VW0,VW1,dc);
   const M=MAMP*mtn(x,z)*g;
-  nd(x/ROLL1+5.5,z/(ROLL1*1.4)+1.7);const r1=ND[0]*R1A;
-  nd(x/ROLL2+2.2,z/(ROLL2*1.3)+8.8);const r2=ND[0]*R2A;
+  const inside=1-sm(30,160,dc),ra=0.35+0.65*inside;
+  nd(x/ROLL1+5.5,z/(ROLL1*1.4)+1.7);const r1=ND[0]*R1A*ra;
+  nd(x/ROLL2+2.2,z/(ROLL2*1.3)+8.8);const r2=ND[0]*R2A*ra;
   nd(x/ROLL3+7.7,z/ROLL3+3.3);const r3=ND[0]*R3A;
-  return (M+r1+r2+r3)*start;}
+  /* crevasses : lignes ou un champ de bruit s'annule, profil en cloche (largeur ~10 m, profondeur 1,5-4 m), presentes par zones */
+  nd(x/260+11.1,z/200+4.4);const cv=ND[0],cg=ND[1]/260,cz=ND[2]/200,cgm=Math.hypot(cg,cz)+1e-6,dist=Math.abs(cv)/cgm;
+  nd(x/500+31.7,z/380+2.9);const pres=sm(0.05,0.35,ND[0]),w=CW*(0.7+0.6*vn(x/90+3,z/90+9)),q=dist/w;
+  const crev=-CD*pres*(q<3?Math.exp(-q*q):0)*sm(120,500,zz);
+  return (M+r1+r2+r3+crev)*start;}
 O.h=function(x,z){const zz=z-O.Z0;return -SLOPE0*zz+SLOPE_V*SLOPE_P*Math.cos(zz/SLOPE_P)+relief(x,z);};
 const _e=0.6;
 O.n=function(x,z,o){const hx=(O.h(x+_e,z)-O.h(x-_e,z))/(2*_e),hz=(O.h(x,z+_e)-O.h(x,z-_e))/(2*_e);return o.set(-hx,1,-hz).normalize();};

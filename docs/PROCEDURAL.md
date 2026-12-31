@@ -21,3 +21,6 @@ Inspire de alpine_test2 (pentes hors couloir p50 55 deg, p95 77 deg ; couloir me
 
 ## v251
 Plus de couloir lisse : `relief()` = `mtn()` (amplitude 120 m, arrondi, 5 octaves, fondu GFLOOR=0.4 pres de `O.xc`) + 3 rouleaux gradient-noise (lambda 95/48/24 m, amplitudes 7/3/0.8 m). Constantes `MWL, MAMP, ROLL*, R*A` en tete de `mtn`.
+
+## v252 (profil Alpine)
+Pente de base `SLOPE0=0.27` (+/- `SLOPE_V`), vallee centrée sur `O.xc` (parois `mtn()` montant de `VW0`=20 m a `VW1`=300 m), crevasses = lignes d'annulation d'un champ gradient-noise, profil en cloche (`CW`, `CD`), presence modulee par un second champ.
