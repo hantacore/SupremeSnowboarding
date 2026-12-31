@@ -144,6 +144,7 @@ body.ecranzoom #title,body.ecranzoom #sc,body.ecranzoom #time,body.ecranzoom #sp
 <script src="lib/version.js"></script>
 <script src="physique.js"></script>
 <script src="extras/lib/levels_n.js"></script>
+<script src="extras/lib/sbproc.js"></script>
 <script src="extras/lib/sbvit.js"></script>
 <script src="extras/lib/sblive.js"></script>
 <script src="extras/lib/sblobby.js"></script>
@@ -265,6 +266,7 @@ function buildModeButtons(){
 }
 
 /* ================= niveau courant ================= */
+let PROCON=false;   /* v245 : niveau procedural (extras/lib/sbproc.js) : relief analytique SB.proc.h/n au lieu de la heightmap */
 let Lv=null,world=null,W=0,H=0,C=4,hv=null,XMAX=0,ZMAX=0,M=null;
 let path=[],cum=[],ptotal=1,rivals=[],cpIdx=[],aiLine=null,safetyMesh=null,rivalGroup=null,fenceGrp=null;const Q0=new THREE.Quaternion();
 const grid=new Map(),CELL=16;
@@ -284,6 +286,7 @@ function rampTop(x,z){let best=-1e9;
   return best;}
 function height(x,z){const h=height0(x,z);if(RAMPS.size){const r=rampTop(x,z);if(r>h)return r;}return h;}
 function height0(x,z){
+  if(PROCON)return SB.proc.h(x,z);
   const fx=x/C,fz=z/C,c=Math.floor(fx),r=Math.floor(fz),tx=fx-c,tz=fz-r;
   const a=cr(gh(c-1,r-1),gh(c,r-1),gh(c+1,r-1),gh(c+2,r-1),tx),b=cr(gh(c-1,r),gh(c,r),gh(c+1,r),gh(c+2,r),tx),d=cr(gh(c-1,r+1),gh(c,r+1),gh(c+1,r+1),gh(c+2,r+1),tx),e=cr(gh(c-1,r+2),gh(c,r+2),gh(c+1,r+2),gh(c+2,r+2),tx);
   return cr(a,b,d,e,tz)+micro(x,z);
@@ -293,7 +296,7 @@ function microD(x,z,g){const A=x*0.78+z*0.31+1.3,B=z*0.69-x*0.22+0.4,C2=x*1.4-z*
   g[0]=MICRO*(0.06*(0.78*cA*sB-0.22*sA*cB)+0.03*(1.4*cC*sD+0.6*sC*cD));g[1]=MICRO*(0.06*(0.31*cA*sB+0.69*sA*cB)+0.03*(-0.9*cC*sD+1.3*sC*cD));}
 const _mg=[0,0];
 /* PHYS : pente analytique (gradient du Catmull-Rom), comme FUN_100ca9f0 du DLL (hauteur + gradient) ; hors rampes uniquement */
-function normalA(x,z,o){const fx=x/C,fz=z/C,c=Math.floor(fx),r=Math.floor(fz),tx=fx-c,tz=fz-r;
+function normalA(x,z,o){if(PROCON)return SB.proc.n(x,z,o);const fx=x/C,fz=z/C,c=Math.floor(fx),r=Math.floor(fz),tx=fx-c,tz=fz-r;
   const g0=gh(c-1,r-1),g1=gh(c,r-1),g2=gh(c+1,r-1),g3=gh(c+2,r-1),h0=gh(c-1,r),h1=gh(c,r),h2=gh(c+1,r),h3=gh(c+2,r),i0=gh(c-1,r+1),i1=gh(c,r+1),i2=gh(c+1,r+1),i3=gh(c+2,r+1),j0=gh(c-1,r+2),j1=gh(c,r+2),j2=gh(c+1,r+2),j3=gh(c+2,r+2);
   const a=cr(g0,g1,g2,g3,tx),b=cr(h0,h1,h2,h3,tx),d=cr(i0,i1,i2,i3,tx),e=cr(j0,j1,j2,j3,tx);
   const dz=crd(a,b,d,e,tz)/C,dx=cr(crd(g0,g1,g2,g3,tx),crd(h0,h1,h2,h3,tx),crd(i0,i1,i2,i3,tx),crd(j0,j1,j2,j3,tx),tz)/C;
@@ -509,7 +512,7 @@ function scatterDecor0(L){ // sapins + rochers : liste d'objets au meme format q
 }
 let GATES=[];function gatesApply(L){L=L||Lv;const on=!(L&&L.gates===false);for(const m of GATES)m.visible=on;}
 function buildWorld(L){
-  disposeWorld();grid.clear();RAMPS.clear();world=new THREE.Group();scene.add(world);
+  PROCON=false;disposeWorld();grid.clear();RAMPS.clear();world=new THREE.Group();scene.add(world);
   // terrain
   M=L.meta;W=M.w;H=M.h;C=M.cell;XMAX=(W-1)*C;ZMAX=(H-1)*C;
   const hq=L.hq,hs=(M.hmax-M.hmin)/65535;hv=new Float32Array(W*H);for(let i=0;i<hv.length;i++)hv[i]=M.hmin+hq[i]*hs;
@@ -519,7 +522,7 @@ function buildWorld(L){
     for(let r=0;r<H;r++)for(let c=0;c<W;c++)tt[r*W+c]=(hv[r*W+Math.max(c-2,0)]+4*hv[r*W+Math.max(c-1,0)]+hv[r*W+c])/6;
     for(let r=0;r<H;r++)for(let c=0;c<W;c++)hv[r*W+c]=(tt[Math.max(r-2,0)*W+c]+4*tt[Math.max(r-1,0)*W+c]+tt[r*W+c])/6;}
   SNOWF=null;if(L.snow){const dec=b=>{const t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u;};SNOWF={w:L.snow.w,h:L.snow.h,cell:L.snow.cell,ice:L.snow.ice,pw:L.snow.pw};}
-  prepDecor(L);if(M.edge_walls!==false)raiseEdges(L);
+  if(!L.proc){prepDecor(L);if(M.edge_walls!==false)raiseEdges(L);}
   {
     const cs=M.norm?Math.max(C,Math.sqrt(W*H*C*C/(MOBQ||SHOW?250000:700000))):C/SUBQ,NW=Math.floor((W-1)*C/cs)+1,NH=Math.floor((H-1)*C/cs)+1,NV=NW*NH;   /* format normalise : maillage visuel a 2 m, la physique lit la texture a 1 m */
     const pos=new Float32Array(NV*3),col=new Float32Array(NV*3),rk=new Float32Array(NV),nrm=new Float32Array(NV*3);
@@ -545,7 +548,7 @@ function buildWorld(L){
       const mat=new THREE.MeshPhongMaterial({vertexColors:true,specular:0x000000,shininess:1}),U={uTV:{value:0},uBump:{value:0.1*BUMP},tSnow:{value:lt(TX.ground_snow)},tRock:{value:lt(TX.ground_rock)},tIce:{value:lt(TX.ground_ice||TX.ground_snow)},tSnow1:{value:lt(TX.ground_snow01||TX.ground_snow)},tPowder:{value:lt(TX.ground_powder||TX.ground_snow)},
         uSpan:{value:new THREE.Vector2(W*C,H*C)},uGO:{value:new THREE.Vector2(GSH(L)[0],GSH(L)[1])},uHas:{value:GR?1:0},uSh:{value:new THREE.Vector4(1,0,0,0)},uCl:{value:new THREE.Vector4(0,0,1/12,0.14)},uClT:{value:0.5}};
       if(GR){U.tSplat={value:lm(GR.splat)};U.tMask=U.tMask||{value:lm(GR.mask)};U.tMask.value.magFilter=THREE.NearestFilter;U.tShD={value:shSetup()};if(GR.pw)U.tPw={value:lm(GR.pw)};if(GR.urban){U.tUrban={value:lm(GR.urban)};U.tAsph={value:lt(TX.ground_asphalt||TX.ground_rock)};U.tConc0={value:lt(TX.ground_concrete00||TX.ground_rock)};U.tConc1={value:lt(TX.ground_concrete01||TX.ground_concrete00||TX.ground_rock)};}}
-      if(!L.pisteMap&&L.path&&L.path.length>1){L.pisteMap=autoPiste(L);L._autoPiste=true;}   // trace de la piste en jeu (largeur 2 x la trace de la planche), non enregistre dans le niveau
+      if(!L.pisteMap&&L.path&&L.path.length>1&&!L.proc){L.pisteMap=autoPiste(L);L._autoPiste=true;}   // trace de la piste en jeu (largeur 2 x la trace de la planche), non enregistre dans le niveau
       if(L.pisteMap){U.tPiste={value:gdTex(L.pisteMap)};U.uPiste={value:(pisteOn&&L.trace!==false)?1:0};const dk=/hard/.test(L.id)?[1,0.18,0.12]:/medium/.test(L.id)?[1,0.58,0.1]:[0.42,0.92,0.1];U.uPisteCol={value:new THREE.Color(dk[0],dk[1],dk[2])};}
       groundU=U;groundMat=mat;mat.customProgramCacheKey=()=>(U.tHeat?'h':'n')+(U.tPiste?'p':'n')+(U.tUrban?'u':'n');mat.extensions={derivatives:true};if(L.gd)useGD(L,U);else loadMats(GR,U.uSpan.value);loadUrb(GR);
       mat.onBeforeCompile=sh=>{
@@ -594,6 +597,7 @@ function buildWorld(L){
     }else world.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));
     TERR={g,pos,nrm,col,rk,NW,NH,cs,sm};
   }
+  if(L.proc){XMAX=ZMAX=1e7;}   /* v245 : monde procedural illimite (le terrain factice 3x3 ne sert qu'a fabriquer le materiau du sol) */
   // piste de reference
   path=L.path;cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));ptotal=Math.max(1,cum[cum.length-1]);
   buildPipe(L);buildShapeWalls(L);
@@ -1885,7 +1889,7 @@ addEventListener("resize",resize);resize();
 let loading=false;
 function loadLevel(id){
   if(loading)return;const go=()=>{
-    Lv=SB.levels[id];buildWorld(Lv);if(SB.lobby)SB.lobby.onLevel(Lv,world);if(SB.vit)SB.vit.onLevel(Lv,world,height,THREE);$("lvl").value=id;SB.modes.levelId=id;modeUi(id);buildModeButtons();let m="day";try{m=localStorage.getItem("sb_mood")||"day";}catch(e){}
+    Lv=SB.levels[id];buildWorld(Lv);PROCON=!!Lv.proc;if(SB.proc)SB.proc.onLevel(Lv,world,groundMat,TERR,scene,camera,THREE);if(SB.lobby)SB.lobby.onLevel(Lv,world);if(SB.vit)SB.vit.onLevel(Lv,world,height,THREE);$("lvl").value=id;SB.modes.levelId=id;modeUi(id);buildModeButtons();let m="day";try{m=localStorage.getItem("sb_mood")||"day";}catch(e){}
     setMood(Lv.light[m]?m:"day");reset();$("load").style.display="none";loading=false;if(!SHOW)try{localStorage.setItem("sb_level",id);}catch(e){}
   };
   if(SB.levels[id]){go();return;}
@@ -2168,7 +2172,7 @@ function frame(now){
   for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pAge[i]=Math.min(1,1-pLife[i]/pMax[i]);pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;pVel[i*3+1]-=24*dt;if(pLife[i]<=0||(pVel[i*3+1]<0&&pPos[i*3+1]<height(pPos[i*3],pPos[i*3+2])+0.02))pPos[i*3+1]=-9999,pLife[i]=0;}}
   pg.attributes.position.needsUpdate=true;pg.attributes.aAge.needsUpdate=true;pg.attributes.aVel.needsUpdate=true;PU.uScale.value=renderer.domElement.height*0.5*camera.projectionMatrix.elements[5];
   if(!window.__hold){updateRider(dt);ghostRecord(dt);updateCamera(dt);if(Lv.lobby&&SB.lobby)SB.lobby.post(dt);if(SB.concours&&!SHOW)SB.concours.post(dt);}ghostsTick(dt);if(SB.peers&&R)SB.peers.tick(dt,{lobby:!!Lv.lobby,THREE,world,rider,R,WK,char:SB.RIDERS[charIdx],board:BOARDS[boardIdx],boards:BOARDS});if(SB.versus&&!SHOW&&Lv)SB.versus.tick(dt);if(SB.concours&&!SHOW&&Lv)SB.concours.tick(dt);audioUpdate();hud();if(SHOW)vitTick(now,dt);
-  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);birdsTick(now);heliTick(now);if(SB.cams3d&&SB.cams3d.tick&&S&&S.p){try{SB.cams3d.tick(now,S.p,camera);}catch(e){}}liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=(pisteOn&&!(Lv&&Lv.trace===false))?1:0;snowFrame(dt);(SB.concours&&!SHOW&&SB.concours.tv(now),renderer.render(scene,camera));if(SHOW)vitShot(now);requestAnimationFrame(frame);
+  if(window.__edit&&window.__edit.on){window.__edit.frame(dt);followSky();}updateLights(now/1000);shTick(now);if(PROCON)SB.proc.tick(S.p.x,S.p.z,scene.fog);birdsTick(now);heliTick(now);if(SB.cams3d&&SB.cams3d.tick&&S&&S.p){try{SB.cams3d.tick(now,S.p,camera);}catch(e){}}liftsTick(now);if(groundU&&groundU.uCl)groundU.uCl.value.x=now/1000;if(LDIRTY&&now-LT0>150){LDIRTY=false;lightsRebuild();}camera.updateMatrixWorld();if(groundU&&groundU.uPiste&&!(window.__edit&&window.__edit.on))groundU.uPiste.value=(pisteOn&&!(Lv&&Lv.trace===false))?1:0;snowFrame(dt);(SB.concours&&!SHOW&&SB.concours.tv(now),renderer.render(scene,camera));if(SHOW)vitShot(now);requestAnimationFrame(frame);
 }
 setRider();
 $("btex").onclick=e=>{if(e.altKey){SB.texClear().then(()=>{toast("Textures embarquees restaurees - rechargement...",1500);setTimeout(()=>location.reload(),600);});}else SB.texPick((m,ok)=>{toast(m,4000);if(ok)setTimeout(()=>location.reload(),1200);});$("btex").blur();};

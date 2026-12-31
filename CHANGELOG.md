@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v245 (2026-12-31)
+- Mode procédural, étape 1 : niveau « Procedural - descente infinie » (`n_procedural`). Relief généré par une fonction de la graine (`?seed=1234`, sinon la dernière graine, sinon aléatoire), forte pente variable, relief chaotique adouci autour d'un couloir sinueux ; sol découpé en tuiles de 64 m chargées devant le joueur et libérées derrière (3 niveaux de détail, sans fractures). Compteur de distance, record et graine affichés en haut. Pas encore d'arbres, de rochers ni de poudreuse (étapes suivantes). Voir docs/PROCEDURAL.md.
+
 ## v244 (2026-12-31)
 - « Slam gasp » remplacé par la nouvelle version fournie (3,1 s).
 
