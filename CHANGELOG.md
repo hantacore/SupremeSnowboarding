@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v247 (2026-12-31)
+- Procédural : relief de montagne. Grands massifs (450 et 220 m), ravins en V allongés dans le sens de la pente, crêtes et barres rocheuses, zones de bosses en alternance avec des zones lisses ; le couloir central garde un fond plus doux mais avec bosses et petits ravins. Pente locale : médiane 48-49°, 95 % des points sous 53° dans le couloir et sous 62° hors couloir.
+
 ## v246 (2026-12-31)
 - Procédural : pente deux fois plus raide (moyenne 45°, de 37° à 51°), éclairage adapté à la pente.
 - Qualité de neige en alternance prévisible tous les 1500 m : normale, poudreuse légère, poudreuse profonde, normale, poudreuse moyenne, neige dure, glace. Elle agit sur la physique (glisse, poudreuse) et sur l'aspect du sol (texture glace / poudreuse, teinte).

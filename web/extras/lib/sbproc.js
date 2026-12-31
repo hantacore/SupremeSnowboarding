@@ -19,21 +19,24 @@ O.xc=function(z){const q=z-O.Z0;return O.X0+55*Math.sin(q/260)+30*Math.sin(q/97+
 /* ---------- relief ---------- */
 const SLOPE0=1.0,SLOPE_V=0.25,SLOPE_P=900;   /* v246 : pente moyenne 1,0 (45 deg), variant de 0,75 a 1,25 (37 a 51 deg) sur ~5,6 km */
 function relief(x,z){
-  const zz=z-O.Z0,dc=Math.abs(x-O.xc(z)),k=sm(8,75,dc),lo=0.55+0.45*k,hi=0.4+0.6*k,start=sm(0,160,zz);
-  /* deformation de domaine : crees des formes moins regulieres */
-  const wx=x+9*(vn(x*0.011+7.3,z*0.011)-0.5)*2,wz=z+9*(vn(x*0.011,z*0.011+3.1)-0.5)*2;
-  let h=lo*14*(vn(wx/170,wz/170)-0.5)*2;
-  { const a=wx*CA-wz*SA,b=wx*SA+wz*CA;
-    h+=lo*9*(vn(a/75+11.7,b/75)-0.5)*2;
-    const a2=a*CA-b*SA,b2=a*SA+b*CA;
-    h+=hi*4.5*(vn(a2/34+3.3,b2/34+9.1)-0.5)*2;
-    const a3=a2*CA-b2*SA,b3=a2*SA+b2*CA;
-    h+=hi*1.1*(vn(a3/16+5.5,b3/16+1.7)-0.5)*2;
-    h+=hi*0.3*(vn(a/8+2.2,b/8+8.8)-0.5)*2;
-    /* cretes vives (hors couloir) : rochers et barres */
-    const r=1-Math.abs(vn(a/120+20.1,b/120+6.6)*2-1);h+=k*k*12*r*r; }
+  const zz=z-O.Z0,dc=Math.abs(x-O.xc(z)),k=sm(10,90,dc),kk=0.3+0.7*k,lo=0.4+0.6*k,hi=0.45+0.55*k,start=sm(0,160,zz);
+  /* deformation de domaine : des formes moins regulieres */
+  const wx=x+14*(vn(x*0.008+7.3,z*0.008)-0.5)*2,wz=z+14*(vn(x*0.008,z*0.008+3.1)-0.5)*2;
+  const a=wx*CA-wz*SA,b=wx*SA+wz*CA;
+  let h=0;
+  /* massifs : grandes ondulations (lambda 450 et 220 m) */
+  h+=lo*42*(vn(wx/450+2.1,wz/450+8.4)-0.5)*2;
+  h+=lo*20*(vn(a/220+11.7,b/220)-0.5)*2;
+  /* ravins : creux en V allonges dans le sens de la pente (maille etiree : 55 m en x, 300 m en z), plus marques hors couloir */
+  { const v=Math.abs(vn(wx/55+4.4,wz/300+1.9)*2-1);h+=kk*(0.25+0.75*sm(0.25,0.75,vn(wx/380+9,wz/380+5)))*22*(Math.pow(v,0.85)-0.45);
+    const v2=Math.abs(vn(wx/26+14.1,wz/120+6.2)*2-1);h+=kk*7*(v2-0.5); }
+  /* cretes et barres rocheuses */
+  { const r=1-Math.abs(vn(a/140+20.1,b/140+6.6)*2-1);h+=k*k*20*r*r*r; }
+  /* bosses : zones de moguls (lambda 14 m) en alternance avec des zones lisses */
+  { const mg=sm(0.42,0.68,vn(wx/210+40.3,wz/210+12.9));h+=(0.6+0.4*k)*mg*1.5*(vn(a/14+5.5,b/14+1.7)-0.5)*2; h+=hi*(0.3+0.7*mg)*0.9*(vn(a/24+2.2,b/24+8.8)-0.5)*2; }
+  h+=hi*0.25*(vn(a/8+3.3,b/8+9.1)-0.5)*2;
   /* cuvette autour du couloir : murs lateraux doux pour guider la descente */
-  const w=Math.max(0,dc-28);h+=Math.min(35,0.0011*w*w);
+  const w=Math.max(0,dc-30);h+=Math.min(60,0.0014*w*w);
   return h*start;}
 O.h=function(x,z){const zz=z-O.Z0;return -SLOPE0*zz+SLOPE_V*SLOPE_P*Math.cos(zz/SLOPE_P)+relief(x,z);};
 const _e=0.6;
