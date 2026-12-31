@@ -862,6 +862,7 @@ function frAt(x,z){const M=MATS,t=Lv&&Lv.ground&&Lv.ground.mats;if(!M||!M.fr||M.
 let SNOWF=null;function snowAt(x,z){if(!SNOWF)return null;const c=Math.floor((x+GO[0])/SNOWF.cell),r=Math.floor((z+GO[1])/SNOWF.cell);if(c<0||r<0||c>=SNOWF.w||r>=SNOWF.h)return null;const i=r*SNOWF.w+c;return [SNOWF.ice[i]/255,SNOWF.pw[i]/255];}
 function loadUrb(GR){URB=null;if(!GR||!GR.urban)return;const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.width;c.height=im.height;const x=c.getContext("2d");x.drawImage(im,0,0);URB={w:im.width,h:im.height,d:x.getImageData(0,0,im.width,im.height).data};};im.src=GR.urban;}
 function matAt(x,z){MS.pw=MS.ice=MS.rk=0;MS.ur=0;MS.fr=1;MS.ua=MS.uc=0;
+  if(PROCON){const q=SB.proc.snow(x,z);MS.ice=q[0];MS.pw=q[1];return MS;}
   if(URB&&Lv){const u=(x+GO[0])/(W*C),v=(z+GO[1])/(H*C);if(u>=0&&v>=0&&u<1&&v<1){const j=((v*URB.h|0)*URB.w+(u*URB.w|0))*4,a=URB.d[j]/255,c=(URB.d[j+1]+URB.d[j+2])/255;MS.ur=Math.min(1,a+c);MS.fr=1+0.8*a-0.3*c;MS.ua=a;MS.uc=c;}}   // Asphalt00 : friction 1,8 ; Concrete00/01 : 0,7 (Material_Configs d'origine)
   const M=MATS;if(!M){const q=snowAt(x,z);if(q){MS.ice=q[0];MS.pw=q[1];}return MS;}const u=(x+GO[0])/M.span[0],v=(z+GO[1])/M.span[1];if(u<0||v<0||u>=1||v>=1)return MS;
   const g=(o,c)=>o.d[((v*o.h|0)*o.w+(u*o.w|0))*4+c]/255,pm=g(M.mk,0);if(pm<0.5)return MS;
@@ -1889,7 +1890,7 @@ addEventListener("resize",resize);resize();
 let loading=false;
 function loadLevel(id){
   if(loading)return;const go=()=>{
-    Lv=SB.levels[id];buildWorld(Lv);PROCON=!!Lv.proc;if(SB.proc)SB.proc.onLevel(Lv,world,groundMat,TERR,scene,camera,THREE);if(SB.lobby)SB.lobby.onLevel(Lv,world);if(SB.vit)SB.vit.onLevel(Lv,world,height,THREE);$("lvl").value=id;SB.modes.levelId=id;modeUi(id);buildModeButtons();let m="day";try{m=localStorage.getItem("sb_mood")||"day";}catch(e){}
+    Lv=SB.levels[id];buildWorld(Lv);PROCON=!!Lv.proc;if(SB.proc)SB.proc.onLevel(Lv,world,groundMat,TERR,scene,camera,THREE,EDOBJ);if(SB.lobby)SB.lobby.onLevel(Lv,world);if(SB.vit)SB.vit.onLevel(Lv,world,height,THREE);$("lvl").value=id;SB.modes.levelId=id;modeUi(id);buildModeButtons();let m="day";try{m=localStorage.getItem("sb_mood")||"day";}catch(e){}
     setMood(Lv.light[m]?m:"day");reset();$("load").style.display="none";loading=false;if(!SHOW)try{localStorage.setItem("sb_level",id);}catch(e){}
   };
   if(SB.levels[id]){go();return;}
@@ -2119,7 +2120,7 @@ function shRegen(){
   const img=wc.getImageData(0,0,tw,th).data,st=k==="cloudy"?0.35:k==="night"?0.7:0.9,d=SHD.data;
   for(let i=0,n=tw*th;i<n;i++){const v=img[i*4+3]*st,t=terr?terr[i]:0;d[i*4]=v>t?v:t;}
   SHD.tex.needsUpdate=true;}
-function shTouch(){SHD.dirty=true;SHD.touch=performance.now();}
+function shTouch(){if(PROCON)return;SHD.dirty=true;SHD.touch=performance.now();}
 function shGridInit(){const st=2,sx=W*C,sz=H*C,gw=Math.ceil(sx/st)+2,gh2=Math.ceil(sz/st)+2;return {a:new Float32Array(gw*gh2),gw,gh:gh2,st,mx:-1e9,j:0};}
 function shJobRun(J,ms){const t0=performance.now();
   if(J.hg){const g=J.hg;while(g.j<g.gh){for(let i=0;i<g.gw;i++){const h=height0(i*g.st,g.j*g.st);g.a[g.j*g.gw+i]=h;if(h>g.mx)g.mx=h;}g.j++;if(performance.now()-t0>ms)return false;}SHD.hg=g;J.hg=null;}
@@ -2134,6 +2135,7 @@ function shJobRun(J,ms){const t0=performance.now();
     J.iz++;if(performance.now()-t0>ms)return false;}
   return true;}
 function shTick(now){
+  if(PROCON)return;
   if(SHD.tpend&&now-SHD.ttouch>1200){SHD.tpend=false;SHD.tver++;SHD.hg=null;SHD.dirty=true;SHD.touch=now-1000;}
   if(SHD.job){const J=SHD.job;if(J.lv!==Lv){SHD.job=null;}else if(shJobRun(J,5)){SHD.job=null;if(SHD.terrC.size>6)SHD.terrC.clear();SHD.terrC.set(J.tkey,J.out);SHD.dirty=true;SHD.touch=now-1000;}}
   if(SHD.dirty&&now-SHD.touch>350)shRegen();}

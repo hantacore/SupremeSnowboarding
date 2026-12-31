@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v246 (2026-12-31)
+- Procédural : pente deux fois plus raide (moyenne 45°, de 37° à 51°), éclairage adapté à la pente.
+- Qualité de neige en alternance prévisible tous les 1500 m : normale, poudreuse légère, poudreuse profonde, normale, poudreuse moyenne, neige dure, glace. Elle agit sur la physique (glisse, poudreuse) et sur l'aspect du sol (texture glace / poudreuse, teinte).
+- Décor généré par cellules de 32 m et chargé/déchargé autour du joueur : arbres (sapins, arbres enneigés, arbre mort, souche) en forêts irrégulières autour du couloir, rochers et blocs, pitons rocheux (grands pans de roche) hors couloir, et arches de roche posées sur le couloir, ouvertes dans le sens de la descente. Les arches n'ont pas de collision (comme dans les niveaux d'origine).
+
 ## v245 (2026-12-31)
 - Mode procédural, étape 1 : niveau « Procedural - descente infinie » (`n_procedural`). Relief généré par une fonction de la graine (`?seed=1234`, sinon la dernière graine, sinon aléatoire), forte pente variable, relief chaotique adouci autour d'un couloir sinueux ; sol découpé en tuiles de 64 m chargées devant le joueur et libérées derrière (3 niveaux de détail, sans fractures). Compteur de distance, record et graine affichés en haut. Pas encore d'arbres, de rochers ni de poudreuse (étapes suivantes). Voir docs/PROCEDURAL.md.
 

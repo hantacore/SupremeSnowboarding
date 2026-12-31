@@ -17,7 +17,7 @@ const sm=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x);};
 /* ---------- couloir de descente (trace de reference de la piste) ---------- */
 O.xc=function(z){const q=z-O.Z0;return O.X0+55*Math.sin(q/260)+30*Math.sin(q/97+1.3)+18*Math.sin(q/41+SEED*0.01);};
 /* ---------- relief ---------- */
-const SLOPE0=0.5,SLOPE_V=0.15,SLOPE_P=900;   /* pente moyenne 0,5 (27 deg), variant de 0,35 a 0,65 sur ~5,6 km */
+const SLOPE0=1.0,SLOPE_V=0.25,SLOPE_P=900;   /* v246 : pente moyenne 1,0 (45 deg), variant de 0,75 a 1,25 (37 a 51 deg) sur ~5,6 km */
 function relief(x,z){
   const zz=z-O.Z0,dc=Math.abs(x-O.xc(z)),k=sm(8,75,dc),lo=0.55+0.45*k,hi=0.4+0.6*k,start=sm(0,160,zz);
   /* deformation de domaine : crees des formes moins regulieres */
@@ -38,6 +38,12 @@ function relief(x,z){
 O.h=function(x,z){const zz=z-O.Z0;return -SLOPE0*zz+SLOPE_V*SLOPE_P*Math.cos(zz/SLOPE_P)+relief(x,z);};
 const _e=0.6;
 O.n=function(x,z,o){const hx=(O.h(x+_e,z)-O.h(x-_e,z))/(2*_e),hz=(O.h(x,z+_e)-O.h(x,z-_e))/(2*_e);return o.set(-hx,1,-hz).normalize();};
+/* ---------- qualite de neige : alternance previsible tous les 1500 m (graine sans effet) ---------- */
+const SNP=1500,SNT=60,SNZ=[[0,0,0],[0.18,0,0.45],[0.38,0,1],[0.55,0,0],[0.68,0,0.7],[0.78,0.85,0],[0.92,1,0],[0.97,0,0]];   /* [debut (fraction de la periode), glace, poudreuse] : normale, poudreuse legere, profonde, normale, moyenne, dure, glace, normale */
+O.snowZones=SNZ;O.snowPeriod=SNP;
+O.snow=function(x,z){const zz=z-O.Z0;if(zz<250)return [0,0];const m=((zz%SNP)+SNP)%SNP;let ic=SNZ[0][1],pw=SNZ[0][2];
+  for(let k=1;k<SNZ.length;k++){const b=SNZ[k][0]*SNP;if(m<b-SNT/2)break;const w=sm(b-SNT/2,b+SNT/2,m);ic+=(SNZ[k][1]-SNZ[k-1][1])*w;pw+=(SNZ[k][2]-SNZ[k-1][2])*w;}
+  return [ic,pw];};
 /* ---------- niveau ---------- */
 function makePath(){const P=[],step=15,n=Math.round(300000/step);for(let i=0;i<n;i++){const z=O.Z0+10+i*step;P.push([+O.xc(z).toFixed(2),z]);}return P;}
 function makeLevel(){
@@ -45,10 +51,10 @@ function makeLevel(){
     meta:{w:3,h:3,cell:4,hmin:-30000,hmax:1000,edge_walls:false,gsh:[0,0]},hq:new Uint16Array(9).fill(32768),
     objects:[],fences:[],checkpoints:[],rivals:[],aiTimes:[],lights:[],noGen:true,gates:false,rings:false,trace:false,
     start:[0,0],startYaw:0,path:[],
-    light:{day:{amb:[0.38,0.52,0.62],ambI:1.0,sun:[1.0,0.93,0.82],sunI:5.5,dir:[0.5,0.8,-0.25]},
-      sunset:{amb:[0.25,0.25,0.35],ambI:1.0,sun:[1.0,0.6,0.35],sunI:4.5,dir:[0.6,0.45,-0.3]},
-      night:{amb:[0.12,0.16,0.28],ambI:1.0,sun:[0.45,0.55,0.9],sunI:1.6,dir:[0.4,0.7,-0.3]},
-      cloudy:{amb:[0.45,0.5,0.55],ambI:1.0,sun:[0.8,0.82,0.85],sunI:3.0,dir:[0.5,0.8,-0.25]}}};
+    light:{day:{amb:[0.38,0.52,0.62],ambI:1.0,sun:[1.0,0.93,0.82],sunI:5.5,dir:[0.3,0.8,0.5]},
+      sunset:{amb:[0.25,0.25,0.35],ambI:1.0,sun:[1.0,0.6,0.35],sunI:4.5,dir:[0.5,0.6,0.55]},
+      night:{amb:[0.12,0.16,0.28],ambI:1.0,sun:[0.45,0.55,0.9],sunI:1.6,dir:[0.3,0.75,0.4]},
+      cloudy:{amb:[0.45,0.5,0.55],ambI:1.0,sun:[0.8,0.82,0.85],sunI:3.0,dir:[0.3,0.8,0.5]}}};
   L.path=makePath();L.start=[L.path[0][0],L.path[0][1]];return L;}
 function register(){SEED=(O.seed|0)||1;SB.levels[ID]=makeLevel();}
 (function init(){let s=NaN;try{const q=/[?&]seed=(-?\d+)/.exec(location.search);if(q)s=+q[1];else s=parseInt(localStorage.getItem("sb_procseed"));}catch(e){}
@@ -69,17 +75,17 @@ const _o={x:0,y:1,z:0,set(a,b,c){this.x=a;this.y=b;this.z=c;return this;},normal
 let T=null,CK=new Map(),ctx=null;
 function buildChunk(ci,cj,lod){
   const THREE=ctx.THREE,CH=O.CH,cell=LODS[lod].cell,n=CH/cell,nv=(n+1)*(n+1),ns=4*(n+1),NV=nv+ns,x0=ci*CH,z0=cj*CH;
-  const pos=new Float32Array(NV*3),nrm=new Float32Array(NV*3),col=new Float32Array(NV*3),rk=new Float32Array(NV);
+  const pos=new Float32Array(NV*3),nrm=new Float32Array(NV*3),col=new Float32Array(NV*3),rk=new Float32Array(NV),sn=new Float32Array(NV*2);
   for(let r=0;r<=n;r++)for(let c=0;c<=n;c++){const i=r*(n+1)+c,x=x0+c*cell,z=z0+r*cell,e=Math.min(1,cell*0.5);
     const hx=(O.h(x+e,z)-O.h(x-e,z))/(2*e),hz=(O.h(x,z+e)-O.h(x,z-e))/(2*e),l=Math.hypot(hx,1,hz);
     pos[i*3]=x;pos[i*3+1]=O.h(x,z);pos[i*3+2]=z;nrm[i*3]=-hx/l;nrm[i*3+1]=1/l;nrm[i*3+2]=-hz/l;
-    const sl=Math.acos(Math.min(1,Math.max(0,nrm[i*3+1]))),t=sm(0.78,1.12,sl),j=hash(Math.floor(x/cell),Math.floor(z/cell))*0.05-0.025;
-    rk[i]=t;col[i*3]=col[i*3+1]=col[i*3+2]=1+j;}
+    const sl=Math.acos(Math.min(1,Math.max(0,nrm[i*3+1]))),t=sm(1.05,1.35,sl),j=hash(Math.floor(x/cell),Math.floor(z/cell))*0.05-0.025;
+    rk[i]=t;col[i*3]=col[i*3+1]=col[i*3+2]=1+j;const q=O.snow(x,z);sn[i*2]=q[0];sn[i*2+1]=q[1];col[i*3]*=1-0.2*q[0]+0.02*q[1];col[i*3+1]*=1-0.09*q[0]+0.02*q[1];col[i*3+2]*=1+0.03*q[0]+0.03*q[1];}
   /* jupe : copie des sommets de bord, abaissee de 6 m (meme ordre que indexFor) */
   let q=nv;const E=[[],[],[],[]];for(let i=0;i<=n;i++){E[0].push(i);E[1].push(n*(n+1)+i);E[2].push(i*(n+1));E[3].push(i*(n+1)+n);}
-  for(const e of E)for(const s of e){pos[q*3]=pos[s*3];pos[q*3+1]=pos[s*3+1]-6;pos[q*3+2]=pos[s*3+2];nrm[q*3]=nrm[s*3];nrm[q*3+1]=nrm[s*3+1];nrm[q*3+2]=nrm[s*3+2];col[q*3]=col[s*3];col[q*3+1]=col[s*3+1];col[q*3+2]=col[s*3+2];rk[q]=rk[s];q++;}
+  for(const e of E)for(const s of e){pos[q*3]=pos[s*3];pos[q*3+1]=pos[s*3+1]-6;pos[q*3+2]=pos[s*3+2];nrm[q*3]=nrm[s*3];nrm[q*3+1]=nrm[s*3+1];nrm[q*3+2]=nrm[s*3+2];col[q*3]=col[s*3];col[q*3+1]=col[s*3+1];col[q*3+2]=col[s*3+2];rk[q]=rk[s];sn[q*2]=sn[s*2];sn[q*2+1]=sn[s*2+1];q++;}
   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(pos,3));g.setAttribute("normal",new THREE.BufferAttribute(nrm,3));
-  g.setAttribute("color",new THREE.BufferAttribute(col,3));g.setAttribute("aRock",new THREE.BufferAttribute(rk,1));g.setIndex(new THREE.BufferAttribute(indexFor(n),1));
+  g.setAttribute("color",new THREE.BufferAttribute(col,3));g.setAttribute("aRock",new THREE.BufferAttribute(rk,1));g.setAttribute("aSn",new THREE.BufferAttribute(sn,2));g.setIndex(new THREE.BufferAttribute(indexFor(n),1));
   g.computeBoundingSphere();g.computeBoundingBox();
   return g;}
 function lodOf(d){return d<LODS[0].r?0:d<LODS[1].r?1:2;}
@@ -94,23 +100,67 @@ function ensure(px,pz,max){const CH=O.CH,R=O.R,ci0=Math.floor((px-R)/CH),ci1=Mat
   want.sort((a,b)=>a[0]-b[0]);let n=0;for(const w of want){if(n>=max)break;mk(w[1],w[2],w[3]);n++;}
   for(const [k,c] of CK){const d=Math.hypot((c.ci+0.5)*CH-px,(c.cj+0.5)*CH-pz);if(d>R+CH*1.5)drop(k);}
   return want.length-n;}
+/* ---------- decor : arbres, rochers, pitons, arches (generes par cellule de 32 m, a partir de la graine) ---------- */
+const CS=32,DEC=new Map();let ED=null,decCls=null;
+const TREES=[["Tree_Fir_1",.3],["Tree_Fir_2",.3],["Tree",.14],["Tree_Alpine02",.1],["Tree_Snow_P1",.05],["Tree_Snow_P2",.05],["Tree_Old",.04],["Tree_Stump_1",.02]],
+  ROCKS=[["Rock_1",1],["Rock_3",.9],["Boulder_1",.6],["Rock_4",.5],["Rock_2",.5]],PITONS=[["Rock_Wall_2",1],["Rock_Wall_1",.7]],ARCHES=[["Arch_Rock_2",1],["Arch_Rock_2",1],["Arch_Snow",.5],["Arch_Rock",.5]];
+function rngOf(ci,cj,salt){let st=(Math.imul(ci,73856093)^Math.imul(cj,19349663)^Math.imul(SEED,83492791)^Math.imul(salt,2654435761))|0;
+  return()=>{st=(st+0x6D2B79F5)|0;let t=Math.imul(st^(st>>>15),1|st);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
+function pickW(L,r){let t=0;for(const a of L)t+=a[1];let q=r*t;for(const a of L){q-=a[1];if(q<=0)return a[0];}return L[0][0];}
+function archOf(b){const ra=rngOf(b,7,3);if(ra()>0.6)return null;const z=O.Z0+b*420+80+ra()*260,x=O.xc(z)+(ra()-0.5)*16,k=pickW(ARCHES,ra());
+  return {k,x,z,s:k==="Arch_Rock_2"?1.1+ra()*0.6:0.7+ra()*0.3,yaw:Math.PI*Math.round(ra())};}
+O.archOf=archOf;
+function cellObjs(ci,cj){
+  const R=rngOf(ci,cj,1),out=[],x0=ci*CS,z0=cj*CS,pts=[];
+  if(z0+CS<O.Z0+60)return out;
+  const near=(x,z,d)=>{for(const q of pts)if((q[0]-x)**2+(q[1]-z)**2<d*d)return true;return false;};
+  /* arches : une bande de 420 m peut en contenir une, posee sur le couloir et ouverte dans le sens de la descente */
+  const b0=Math.floor((z0-O.Z0)/420),b1=Math.floor((z0+CS-O.Z0)/420);
+  for(let b=b0;b<=b1;b++){const A=archOf(b);if(!A)continue;
+    if(A.z>=z0&&A.z<z0+CS&&A.x>=x0&&A.x<x0+CS){out.push([A.k,A.x,0,A.z,A.s,A.yaw,0,0,0]);pts.push([A.x,A.z]);}}
+  /* arbres */
+  for(let k=0;k<8;k++){const x=x0+R()*CS,z=z0+R()*CS,u=R(),dc=Math.abs(x-O.xc(z));
+    const clear=sm(11,46,dc),forest=sm(0.32,0.62,vn(x/240+31.7,z/240+4.4)),dens=clear*(0.25+0.75*forest);
+    if(u>dens||near(x,z,4.2))continue;const kind=pickW(TREES,R()),s=(kind==="Tree_Stump_1"?0.9:0.8+R()*0.8);out.push([kind,x,0,z,s,R()*6.283,0,0,0]);pts.push([x,z]);}
+  /* rochers */
+  for(let k=0;k<3;k++){const x=x0+R()*CS,z=z0+R()*CS,u=R(),dc=Math.abs(x-O.xc(z));
+    const dens=sm(7,30,dc)*(0.18+0.5*sm(0.4,0.75,vn(x/90+9.1,z/90+2.2)));
+    if(u>dens||near(x,z,4))continue;const s=Math.exp(Math.log(0.9)+R()*Math.log(3.4));out.push([pickW(ROCKS,R()),x,0,z,s,R()*6.283,0,0,0]);pts.push([x,z]);}
+  /* pitons rocheux : rares, hors couloir */
+  { const x=x0+R()*CS,z=z0+R()*CS,u=R(),dc=Math.abs(x-O.xc(z));
+    if(u<0.07*sm(26,90,dc)&&!near(x,z,9)){out.push([pickW(PITONS,R()),x,0,z,2.2+R()*2.6,R()*6.283,0,0,0]);pts.push([x,z]);} }
+  return out;}
+let decQ=[];
+function decTick(px,pz,maxAdd,maxDel){if(!ED)return;const RR=O.RD,ci0=Math.floor((px-RR)/CS),ci1=Math.floor((px+RR)/CS),cj0=Math.floor((pz-RR)/CS),cj1=Math.floor((pz+RR)/CS),want=[];
+  for(let cj=cj0;cj<=cj1;cj++)for(let ci=ci0;ci<=ci1;ci++){const d=Math.hypot((ci+0.5)*CS-px,(cj+0.5)*CS-pz);if(d<RR&&!DEC.has(ci+","+cj))want.push([d,ci,cj]);}
+  want.sort((a,b)=>a[0]-b[0]);let n=0;for(const w of want){if(n>=maxAdd)break;const list=cellObjs(w[1],w[2]),objs=[];
+    for(const o of list){o._g=1;if(ED.add(o))objs.push(o);}DEC.set(w[1]+","+w[2],objs);n++;}
+  let m=0;for(const [k,objs] of DEC){if(m>=maxDel)break;const p=k.split(","),d=Math.hypot((+p[0]+0.5)*CS-px,(+p[1]+0.5)*CS-pz);if(d>RR+CS*2.5){for(const o of objs)ED.remove(o);DEC.delete(k);m++;}}}
+function decClear(){if(ED)for(const objs of DEC.values())for(const o of objs)ED.remove(o);DEC.clear();}
+O.RD=300;
 /* ---------- interface avec index.html ---------- */
 let hud=null,x0=0,z0=0,best=0,lastZ=0;
 function fmtM(m){return m>=1000?(m/1000).toFixed(2)+" km":Math.round(m)+" m";}
 function mkHud(){if(hud)return;hud=document.createElement("div");hud.id="procHud";hud.style.cssText="position:fixed;top:66px;left:50%;transform:translateX(-50%);padding:6px 16px;border-radius:10px;background:rgba(10,20,34,.55);color:#fff;font:600 15px/1.3 system-ui,sans-serif;text-align:center;z-index:5;pointer-events:none;display:none;white-space:nowrap";document.body.appendChild(hud);}
-O.onLevel=function(L,world,mat,terr,scene,camera,THREE){
+/* qualite de neige dans le sol : attribut aSn = [glace, poudreuse] -> poids de texture (glace, poudreuse) du shader d'origine */
+function patchMat(mat){if(!mat||mat._proc)return;mat._proc=1;const orig=mat.onBeforeCompile,key=mat.customProgramCacheKey;
+  mat.onBeforeCompile=sh=>{orig&&orig(sh);
+    sh.vertexShader=sh.vertexShader.replace("attribute float aRock;varying float vRock;","attribute float aRock;attribute vec2 aSn;varying vec2 vSn;varying float vRock;").replace("vRock=aRock;","vRock=aRock;vSn=aSn;");
+    sh.fragmentShader=sh.fragmentShader.replace("varying float vRock;","varying vec2 vSn;varying float vRock;").replace("float wr=vRock,wi=0.0,ws=0.0,wp=0.0;","float wr=vRock,wi=vSn.x,ws=0.0,wp=vSn.y;");};
+  mat.customProgramCacheKey=()=>(key?key.call(mat):"")+"S";}
+O.onLevel=function(L,world,mat,terr,scene,camera,THREE,edobj){
   O.on=!!(L&&L.proc);mkHud();
   const row=document.getElementById("dist")&&document.getElementById("dist").parentNode,mini=document.getElementById("mini");
-  if(!O.on){clear();ctx=null;if(hud)hud.style.display="none";if(row)row.style.display="";if(mini)mini.style.display="";return;}
-  SEED=(L.seed|0)||1;ctx={world,mat,scene,camera,THREE};CK=new Map();
+  if(!O.on){clear();decClear();ED=null;ctx=null;if(hud)hud.style.display="none";if(row)row.style.display="";if(mini)mini.style.display="";return;}
+  SEED=(L.seed|0)||1;ctx={world,mat,scene,camera,THREE};CK=new Map();DEC.clear();ED=edobj||null;patchMat(mat);
   if(terr&&terr.g)world.traverse(o=>{if(o.isMesh&&o.geometry===terr.g)o.visible=false;});   /* terrain factice (3x3) du chargeur d'origine : masque, on garde son materiau */
   if(row)row.style.display="none";if(mini)mini.style.display="none";
   x0=L.start[0];z0=L.start[1];best=0;
-  ensure(x0,z0+20,9999);   /* premiere couronne complete tout de suite (sinon le surfeur partirait dans le vide) */
+  ensure(x0,z0+20,9999);if(ED)decTick(x0,z0+20,60,0);   /* premiere couronne complete tout de suite (sinon le surfeur partirait dans le vide) */
   hud.style.display="block";O.hud(x0,z0);};
 O.hud=function(x,z){if(!hud||!O.on)return;const d=Math.max(0,z-z0);if(d>best)best=d;
   hud.textContent=fmtM(d)+"   |   "+(window.SB&&SB.t?SB.t("Record"):"Record")+" "+fmtM(best)+"   |   seed "+O.seed;};
 let acc=0;
-O.tick=function(px,pz,fog){if(!O.on||!ctx)return;ensure(px,pz,2);if(((acc=(acc+1)%6))===0)O.hud(px,pz);
+O.tick=function(px,pz,fog){if(!O.on||!ctx)return;ensure(px,pz,2);decTick(px,pz,1,2);if(((acc=(acc+1)%6))===0)O.hud(px,pz);
   if(fog&&fog.near!==undefined){fog.near=O.R*0.3;fog.far=O.R*1.0;}};
 })();
