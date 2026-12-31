@@ -23,7 +23,7 @@ O.words=function(raw){const R=SB.annRules||{},w=String(raw||"").split(/\s+/).fil
   return out.map(o=>o.tok);};
 /* dit un evenement. o : {raw (figure), char, event (big_air | half_pipe)} */
 O.say=function(ev,o){o=o||{};if(!O.on||!SB.snd||!SB.snd.ready)return;
-  load(()=>{const vars={},ch=String(o.char||SB.snd.char||"").toLowerCase();
+  load(()=>{const vars={},mp=!!(SB.concours&&SB.concours.state().phase),ch=mp?"":String(o.char||SB.snd.char||"").toLowerCase();   /* v243 : en multijoueur, jamais de nom de personnage */
     vars.CHARACTER_NAME=CHARS.indexOf(ch)>=0?[[1,[ch]]]:[[1,[]]];
     vars.TRICK_NAME=[[1,O.words(o.raw)]];
     if(o.event)vars.EVENT_NAME=[[1,[o.event]]];

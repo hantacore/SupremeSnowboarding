@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v243 (2026-12-31)
+- Boutique : la petite enseigne ronde en drapeau est conservée, seules les lettres en relief de la devanture restent supprimées.
+- Freestyle multijoueur : plus d'annonce d'introduction d'origine (« welcome to… », « next up ») ni de nom de personnage dans les commentaires. Le surfeur qui passe entend les annonces sortir de l'écran, comme les spectateurs.
+- Nouveaux sons : acclamation selon le score de la figure (petit < 250 pts, moyen < 400, gros au-delà), « ending cheer » en même temps que « we got a winner », « slam gasp » sur une chute violente (vitesse > 16 m/s, atterrissage trop dur, roche). Les spectateurs entendent aussi les acclamations et le gasp du surfeur qui passe. Une acclamation en remplace une autre en fondu.
+
 ## v242 (2026-12-31)
 - Boutique de looks : nouvelle classe `Boutique_Look` (modèle de magasin fourni, 3,4 k faces, vitrine en verre, logo en relief retiré de la devanture). Placable dans l'éditeur, elle garde sa fonction où qu'elle soit : devant la vitrine, « Saut » ouvre le même écran que l'accueil (personnage, skin, lunettes, board, stance) avec Valider / Annuler. Posée dans le lobby.
 - Nouvelles options de niveau (onglet Piste de l'éditeur) : « Checkpoints » et « Tracé de la piste » peuvent être masqués (`rings:false`, `trace:false`, exportés dans le zip). Activé dans le lobby.

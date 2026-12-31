@@ -69,7 +69,9 @@ function ambBuffer(n,cb){if(ambBuf[n]){cb(ambBuf[n]);return;}if(ambBuf[n]===fals
 const fxW={};
 function fxGet(n,cb){if(ambBuf[n]){cb(ambBuf[n]);return;}if(ambBuf[n]===false)return;(fxW[n]=fxW[n]||[]).push(cb);if(fxW[n].length>1)return;
   ambBuffer(n,b=>{const w=fxW[n]||[];fxW[n]=null;w.forEach(f=>f(b));});}
-O.fx=function(n,vol,delay,cb){if(!O.ready||!O.ctx)return;fxGet(n,b=>{if(!O.on)return;const s=O.ctx.createBufferSource(),g=O.ctx.createGain();s.buffer=b;g.gain.value=vol==null?1:vol;s.connect(g);g.connect(O.out);s.start(O.ctx.currentTime+(delay||0));if(cb)cb(b.duration);});};
+O.fx=function(n,vol,delay,cb){if(!O.ready||!O.ctx)return;if(n==="fs_winner")O.fx("fs_end",vol,delay);   /* v243 : « ending cheer » en meme temps que « we got a winner » */fxGet(n,b=>{if(!O.on)return;const s=O.ctx.createBufferSource(),g=O.ctx.createGain();s.buffer=b;g.gain.value=vol==null?1:vol;s.connect(g);g.connect(O.out);const t0=O.ctx.currentTime+(delay||0);
+    if(/^fs_(cheer[123]|gasp)$/.test(n)){if(O._ch){try{O._ch.g.gain.setTargetAtTime(0,t0,0.25);O._ch.s.stop(t0+1.5);}catch(e){}}O._ch={s,g};s.onended=()=>{if(O._ch&&O._ch.s===s)O._ch=null;};}   /* v243 : une acclamation en remplace une autre (fondu), elles durent 8 a 22 s */
+    s.start(t0);if(cb)cb(b.duration);});};
 let crowd=null,crowdWant=0;
 O.crowd=function(on,vol){crowdWant=on?(vol==null?0.5:vol):0;if(!O.ready||!O.ctx)return;
   if(crowd){crowd.g.gain.setTargetAtTime(O.on?crowdWant:0,O.ctx.currentTime,on?1.2:0.6);return;}

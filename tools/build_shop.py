@@ -19,7 +19,7 @@ parts={"etc":[],"wall":[],"glass":[]};removed=0
 for m in M:
     P=np.array(m["P"]).reshape(-1,3,3);U=np.array(m["U"]).reshape(-1,3,2)
     if m["name"]=="Trim_Etc":
-        logo=P[:,:,2].min(1)>4.3   # tout ce qui est en saillie devant la facade (z > 4,3 m) : lettres en relief « 도투맘 조 » + soulignement (~1990 faces) et enseigne ronde en drapeau (96 faces)
+        logo=(P[:,:,2].min(1)>4.3)&~(P[:,:,0].max(1)<-2.5)   # v243 : on GARDE la petite enseigne ronde en drapeau (x < -2,5 m) ;   # tout ce qui est en saillie devant la facade (z > 4,3 m) : lettres en relief « 도투맘 조 » + soulignement (~1990 faces) et enseigne ronde en drapeau (96 faces)
         removed+=int(logo.sum());P=P[~logo];U=U[~logo]
     grp="glass" if m["mat"].endswith("Glass") else ("wall" if m["name"] in("Trim_Wall","Frame") else "etc")
     parts[grp].append((P,U))

@@ -135,7 +135,7 @@ function monPassage(){
   const SN=SB.snd,fx=(n,v,d)=>{if(SN&&SN.fx)SN.fx(n,v,d);};
   fx(Math.random()<0.5?"fs_turn1":"fs_turn2",1,G.tour===0?9.8:0.4);
   /* annonce du passage, avec le nom de son personnage ; les spectateurs la recoivent comme le reste des commentaires */
-  if(SB.ann&&SB.ann.active(G.level)){const ev=SB.modes.kind(G.level)==="pipe"?"half_pipe":"big_air",d0=G.tour===0?10200:2600;setTimeout(()=>{if(!G||G.run==null)return;if(G.tour===0)SB.ann.say("welcome_to",{event:ev});SB.ann.say("next_up",{});},d0);}
+  if(SB.ann&&SB.ann.active(G.level)){const ev=SB.modes.kind(G.level)==="pipe"?"half_pipe":"big_air",d0=G.tour===0?10200:2600;void ev;void d0;}   /* v243 : plus d'annonce d'introduction d'origine (welcome_to / next_up) en multijoueur */
 }
 function envoyer(v){
   if(!G||!G.run||G.run.envoye)return;G.run.envoye=true;G.run.v=Math.max(0,Math.round(v));
@@ -258,6 +258,7 @@ function recevoir(m){
   if(d.t==="voix"){   /* commentaires du surfeur qui passe : les spectateurs les entendent sortir de l'ecran */
     if(G.spect&&d.pid===G.ordre[G.tour%G.ordre.length]&&Array.isArray(d.v)&&SB.snd){const v=d.v.slice(0,30).map(String).filter(n=>/^announcer\//.test(n));if(SB.ann)SB.ann.load(()=>SB.snd.voice(v,1));}
     return;}
+  if(d.t==="fx"){if(G.spect&&d.pid===G.ordre[G.tour%G.ordre.length]&&/^fs_(cheer[123]|gasp)$/.test(String(d.n))&&SB.snd&&SB.snd.fx)SB.snd.fx(d.n,1);return;}
   if(d.t==="bye"){const p=G.peers.get(d.pid);if(p){p.parti=true;p.s=[];if(p.g&&p.g.parent)p.g.parent.remove(p.g);p.g=null;if(G.phase==="invitation"||G.phase==="attente")G.peers.delete(d.pid);}
     if(!G.hote&&d.pid===G.pidHote&&!G.fini)quitter(T("Concours annule"));return;}
   if(G.hote)return;
@@ -357,11 +358,12 @@ function filmer(now){
 SB.concours={
   init(c){C=c;setInterval(maintenance,250);
     /* les commentaires entendus par celui qui ride sont relayes aux spectateurs */
-    if(SB.snd){const dire=SB.snd.voice;SB.snd.voice=function(noms){if(G&&G.phase==="jeu"&&!G.spect)G.room.ordre({t:"voix",pid,v:noms});return dire.apply(this,arguments);};}},
+    if(SB.snd){const dire=SB.snd.voice;SB.snd.voice=function(noms){if(G&&G.phase==="jeu"&&!G.spect)G.room.ordre({t:"voix",pid,v:noms});return dire.apply(this,arguments);};
+      const fx0=SB.snd.fx;if(fx0)SB.snd.fx=function(n){if(G&&G.phase==="jeu"&&!G.spect&&/^fs_(cheer[123]|gasp)$/.test(n))G.room.ordre({t:"fx",pid,n});return fx0.apply(this,arguments);};}},   /* v243 : les spectateurs entendent aussi les acclamations et le « slam gasp » du surfeur qui passe */
   post(dt){if(C)regarder(dt);},
   zoom(){return zoom;},
   /* l'ecran regarde est aussi un haut-parleur du commentateur */
-  sons(){return G&&G.spect&&G.ecran?[{x:G.ecran.x,y:G.ecran.y,z:G.ecran.z,vol:6,ref:30}]:[];},
+  sons(){return G&&G.ecran&&(G.spect||G.phase==="jeu")?[{x:G.ecran.x,y:G.ecran.y,z:G.ecran.z,vol:6,ref:30}]:[];},
   rejoindre,tv:filmer,
   onReset(){
     const L=C&&C.Lv();if(!L)return;
