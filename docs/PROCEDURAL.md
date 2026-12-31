@@ -18,3 +18,6 @@ Niveau `n_procedural` (« Procedural - descente infinie »), code dans `web/extr
 
 ## Relief (v249)
 Inspire de alpine_test2 (pentes hors couloir p50 55 deg, p95 77 deg ; couloir median 33-48 deg). `mtn()` : fbm a cretes (1-|n|)^2 avec amortissement par gradient cumule (bruit de gradient `nd`), 6 octaves, longueur d'onde 320 m (x) / 640 m (z), amplitude 260 m, fondu `sm(5,135,dc)` depuis le couloir. Les decors sont ignores si la pente depasse 1.35 (arbres) / 1.5 (rochers).
+
+## v251
+Plus de couloir lisse : `relief()` = `mtn()` (amplitude 120 m, arrondi, 5 octaves, fondu GFLOOR=0.4 pres de `O.xc`) + 3 rouleaux gradient-noise (lambda 95/48/24 m, amplitudes 7/3/0.8 m). Constantes `MWL, MAMP, ROLL*, R*A` en tete de `mtn`.

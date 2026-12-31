@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v251 (2026-12-31)
+- Mode procedural : plus de piste dessinee. Terrain en pente naturelle vallonnee (eperons arrondis et vallons orientes dans le sens de la descente, 100-300 m de relief), a peine un thalweg le long de la ligne centrale pour ne pas se retrouver bloque. Surface lissee : plus de bosses ni de moguls ; les variations sont des rouleaux de 25 a 100 m d'amplitude 1 a 7 m, a l'echelle du surfeur. Pente mediane ~48 deg.
+
 ## v250 (2026-12-31)
 - Mode procedural : plus de plaques de roche dans le couloir ni a proximite (la roche texturee n'apparait qu'a partir de ~22 m du centre, pleine force vers 70 m).
 - Mode procedural : les gros pitons rocheux (Rock_Wall_1/2) utilisent le "melt" d'origine (pied du maillage ecrase sur le relief), ils sont donc ancres dans la pente. Crochet inerte dans index.html : `o._mg` autorise le melt pour un objet genere (`_g`) ; niveaux d'origine inchanges.

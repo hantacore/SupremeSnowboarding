@@ -26,19 +26,20 @@ function nd(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx
   ND[0]=(va+u*(vb-va)+v*(vc-va)+u*v*k4)*1.4;
   ND[1]=(ax+u*(bx-ax)+v*(cx-ax)+u*v*(ax-bx-cx+dx)+du*(vb-va+v*k4))*1.4;
   ND[2]=(ay+u*(by-ay)+v*(cy-ay)+u*v*(ay-by-cy+dy)+dv*(vc-va+u*k4))*1.4;}
-const ND=[0,0,0],MWL=320,MAMP=260,MG=0.46,MOCT=6,MK=1.2;
+const ND=[0,0,0],MWL=300,MAMP=120,MG=0.42,MOCT=5,MK=0.9,GFLOOR=0.4,ROLL1=95,ROLL2=48,ROLL3=24,R1A=7,R2A=3,R3A=0.8;
 /* montagnes erodees : fbm a cretes (1-|2n-1|) dont chaque octave est amortie par le gradient cumule (les pentes fortes restent lisses, les creux se ramifient en vallees) */
-function mtn(x,z){let px=x/MWL+3.7,pz=z/(MWL*2.0)+9.2,t=0,b=1,dx=0,dz=0;
-  for(let i=0;i<MOCT;i++){nd(px,pz);const s=Math.max(-1,Math.min(1,ND[0])),r0=1-Math.abs(s),r=r0*r0;dx+=ND[1]*b;dz+=ND[2]*b;t+=b*r/(1+MK*(dx*dx+dz*dz));b*=MG;
-    if(i===1){pz*=1.4;}const qx=px*CA*0.6+px*0.4-pz*SA*0.5,qz=px*SA*0.5+pz*CA*0.6+pz*0.4;px=qx*2.03+17.3;pz=qz*2.03+5.1;}
+function mtn(x,z){let px=x/MWL+3.7,pz=z/(MWL*1.7)+9.2,t=0,b=1,dx=0,dz=0;
+  for(let i=0;i<MOCT;i++){nd(px,pz);const s=Math.max(-1,Math.min(1,ND[0])),r0=1-Math.abs(s),r=r0*(1.2-0.2*r0);dx+=ND[1]*b;dz+=ND[2]*b;t+=b*r/(1+MK*(dx*dx+dz*dz));b*=MG;
+    const qx=px*CA*0.6+px*0.4-pz*SA*0.5,qz=px*SA*0.5+pz*CA*0.6+pz*0.4;px=qx*2.03+17.3;pz=qz*2.03+5.1;}
   return t;}
 function relief(x,z){
-  const zz=z-O.Z0,dc=Math.abs(x-O.xc(z)),start=sm(0,220,zz);
-  /* parois : les montagnes montent depuis le couloir (pas de relief negatif : les vallees affluentes rejoignent le niveau du couloir) */
-  const g=sm(5,135,dc),M=MAMP*mtn(x,z)*g;
-  /* fond du couloir : lisse, legerement bombe, avec quelques bosses */
-  const inside=1-sm(14,70,dc),bump=(vn(x/18+5.5,z/18+1.7)-0.5)*2*2.4+(vn(x/9+2.2,z/9+8.8)-0.5)*2*0.5;
-  return (M+bump*(0.35+0.65*inside)+0.0012*Math.min(dc,30)*Math.min(dc,30))*start;}
+  /* v251 : pente naturelle vallonnee, sans piste dessinee. Grandes ondulations (arrondies) + rouleaux a l'echelle du surfeur (20-90 m), lisses : aucune bosse < 14 m. Un leger "thalweg" (a peine marque) suit la ligne O.xc pour que la descente ne se bloque pas. */
+  const zz=z-O.Z0,dc=Math.abs(x-O.xc(z)),start=sm(0,200,zz),g=GFLOOR+(1-GFLOOR)*sm(15,300,dc);
+  const M=MAMP*mtn(x,z)*g;
+  nd(x/ROLL1+5.5,z/(ROLL1*1.4)+1.7);const r1=ND[0]*R1A;
+  nd(x/ROLL2+2.2,z/(ROLL2*1.3)+8.8);const r2=ND[0]*R2A;
+  nd(x/ROLL3+7.7,z/ROLL3+3.3);const r3=ND[0]*R3A;
+  return (M+r1+r2+r3)*start;}
 O.h=function(x,z){const zz=z-O.Z0;return -SLOPE0*zz+SLOPE_V*SLOPE_P*Math.cos(zz/SLOPE_P)+relief(x,z);};
 const _e=0.6;
 O.n=function(x,z,o){const hx=(O.h(x+_e,z)-O.h(x-_e,z))/(2*_e),hz=(O.h(x,z+_e)-O.h(x,z-_e))/(2*_e);return o.set(-hx,1,-hz).normalize();};
