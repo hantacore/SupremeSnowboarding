@@ -15,3 +15,6 @@ Niveau `n_procedural` (« Procedural - descente infinie »), code dans `web/extr
 - Décor : `cellObjs` (cellules de 32 m, graine + coordonnées de cellule) ; ajout/retrait via `EDOBJ.add/remove` (instances + collisions) dans un rayon de 300 m, 1 cellule ajoutée et 2 retirées par image. Les ombres dynamiques sont désactivées en procédural.
 
 (v248) `SB.proc.rock(x,z)` : plaques de roche (physique + aspect). Zones de tempête : troncs debout, souches, troncs couchés (`ex` = inclinaison, collisions ajoutées via `EDOBJ.circle`). Ciel : `skyWorld()` renvoie alpine pour `procedural`.
+
+## Relief (v249)
+Inspire de alpine_test2 (pentes hors couloir p50 55 deg, p95 77 deg ; couloir median 33-48 deg). `mtn()` : fbm a cretes (1-|n|)^2 avec amortissement par gradient cumule (bruit de gradient `nd`), 6 octaves, longueur d'onde 320 m (x) / 640 m (z), amplitude 260 m, fondu `sm(5,135,dc)` depuis le couloir. Les decors sont ignores si la pente depasse 1.35 (arbres) / 1.5 (rochers).

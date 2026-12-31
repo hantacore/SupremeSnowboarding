@@ -17,27 +17,28 @@ const sm=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x);};
 /* ---------- couloir de descente (trace de reference de la piste) ---------- */
 O.xc=function(z){const q=z-O.Z0;return O.X0+55*Math.sin(q/260)+30*Math.sin(q/97+1.3)+18*Math.sin(q/41+SEED*0.01);};
 /* ---------- relief ---------- */
-const SLOPE0=1.0,SLOPE_V=0.25,SLOPE_P=900;   /* v246 : pente moyenne 1,0 (45 deg), variant de 0,75 a 1,25 (37 a 51 deg) sur ~5,6 km */
+const SLOPE0=0.78,SLOPE_V=0.2,SLOPE_P=900;   /* v246 : pente moyenne 1,0 (45 deg), variant de 0,75 a 1,25 (37 a 51 deg) sur ~5,6 km */
+/* bruit de gradient (Perlin) avec derivees : ND = [valeur (~ -1..1), d/dx, d/dz] ; pas de motif de grille visible comme avec le bruit de valeur */
+function nd(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx*fx*(fx*(fx*6-15)+10),v=fz*fz*fz*(fz*(fz*6-15)+10),du=30*fx*fx*(fx-1)*(fx-1),dv=30*fz*fz*(fz-1)*(fz-1),
+  ta=hash(ix,iz)*6.2832,tb=hash(ix+1,iz)*6.2832,tc=hash(ix,iz+1)*6.2832,td=hash(ix+1,iz+1)*6.2832,
+  ax=Math.cos(ta),ay=Math.sin(ta),bx=Math.cos(tb),by=Math.sin(tb),cx=Math.cos(tc),cy=Math.sin(tc),dx=Math.cos(td),dy=Math.sin(td),
+  va=ax*fx+ay*fz,vb=bx*(fx-1)+by*fz,vc=cx*fx+cy*(fz-1),vd=dx*(fx-1)+dy*(fz-1),k4=va-vb-vc+vd;
+  ND[0]=(va+u*(vb-va)+v*(vc-va)+u*v*k4)*1.4;
+  ND[1]=(ax+u*(bx-ax)+v*(cx-ax)+u*v*(ax-bx-cx+dx)+du*(vb-va+v*k4))*1.4;
+  ND[2]=(ay+u*(by-ay)+v*(cy-ay)+u*v*(ay-by-cy+dy)+dv*(vc-va+u*k4))*1.4;}
+const ND=[0,0,0],MWL=320,MAMP=260,MG=0.46,MOCT=6,MK=1.2;
+/* montagnes erodees : fbm a cretes (1-|2n-1|) dont chaque octave est amortie par le gradient cumule (les pentes fortes restent lisses, les creux se ramifient en vallees) */
+function mtn(x,z){let px=x/MWL+3.7,pz=z/(MWL*2.0)+9.2,t=0,b=1,dx=0,dz=0;
+  for(let i=0;i<MOCT;i++){nd(px,pz);const s=Math.max(-1,Math.min(1,ND[0])),r0=1-Math.abs(s),r=r0*r0;dx+=ND[1]*b;dz+=ND[2]*b;t+=b*r/(1+MK*(dx*dx+dz*dz));b*=MG;
+    if(i===1){pz*=1.4;}const qx=px*CA*0.6+px*0.4-pz*SA*0.5,qz=px*SA*0.5+pz*CA*0.6+pz*0.4;px=qx*2.03+17.3;pz=qz*2.03+5.1;}
+  return t;}
 function relief(x,z){
-  const zz=z-O.Z0,dc=Math.abs(x-O.xc(z)),k=sm(10,90,dc),kk=0.6+0.4*k,lo=0.65+0.35*k,hi=0.7+0.3*k,start=sm(0,160,zz);
-  /* deformation de domaine : des formes moins regulieres */
-  const wx=x+14*(vn(x*0.008+7.3,z*0.008)-0.5)*2,wz=z+14*(vn(x*0.008,z*0.008+3.1)-0.5)*2;
-  const a=wx*CA-wz*SA,b=wx*SA+wz*CA;
-  let h=0;
-  /* massifs : grandes ondulations (lambda 450 et 220 m) */
-  h+=lo*42*(vn(wx/450+2.1,wz/450+8.4)-0.5)*2;
-  h+=lo*20*(vn(a/220+11.7,b/220)-0.5)*2;
-  /* ravins : creux en V allonges dans le sens de la pente (maille etiree : 55 m en x, 300 m en z), plus marques hors couloir */
-  { const v=Math.abs(vn(wx/55+4.4,wz/300+1.9)*2-1);h+=kk*(0.25+0.75*sm(0.25,0.75,vn(wx/380+9,wz/380+5)))*22*(Math.pow(v,0.85)-0.45);
-    const v2=Math.abs(vn(wx/26+14.1,wz/120+6.2)*2-1);h+=kk*7*(v2-0.5); }
-  /* cretes et barres rocheuses */
-  { const r=1-Math.abs(vn(a/140+20.1,b/140+6.6)*2-1);h+=k*k*20*r*r*r; }
-  /* bosses : zones de moguls (lambda 14 m) en alternance avec des zones lisses */
-  { const mg=sm(0.42,0.68,vn(wx/210+40.3,wz/210+12.9));h+=(0.8+0.2*k)*mg*2.0*(vn(a/14+5.5,b/14+1.7)-0.5)*2; h+=hi*(0.4+0.6*mg)*1.3*(vn(a/24+2.2,b/24+8.8)-0.5)*2; }
-  h+=hi*0.25*(vn(a/8+3.3,b/8+9.1)-0.5)*2;
-  /* cuvette autour du couloir : murs lateraux doux pour guider la descente */
-  const w=Math.max(0,dc-38);h+=Math.min(60,0.0012*w*w);
-  return h*start;}
+  const zz=z-O.Z0,dc=Math.abs(x-O.xc(z)),start=sm(0,220,zz);
+  /* parois : les montagnes montent depuis le couloir (pas de relief negatif : les vallees affluentes rejoignent le niveau du couloir) */
+  const g=sm(5,135,dc),M=MAMP*mtn(x,z)*g;
+  /* fond du couloir : lisse, legerement bombe, avec quelques bosses */
+  const inside=1-sm(14,70,dc),bump=(vn(x/18+5.5,z/18+1.7)-0.5)*2*2.4+(vn(x/9+2.2,z/9+8.8)-0.5)*2*0.5;
+  return (M+bump*(0.35+0.65*inside)+0.0012*Math.min(dc,30)*Math.min(dc,30))*start;}
 O.h=function(x,z){const zz=z-O.Z0;return -SLOPE0*zz+SLOPE_V*SLOPE_P*Math.cos(zz/SLOPE_P)+relief(x,z);};
 const _e=0.6;
 O.n=function(x,z,o){const hx=(O.h(x+_e,z)-O.h(x-_e,z))/(2*_e),hz=(O.h(x,z+_e)-O.h(x,z-_e))/(2*_e);return o.set(-hx,1,-hz).normalize();};
@@ -82,9 +83,9 @@ function buildChunk(ci,cj,lod){
   const THREE=ctx.THREE,CH=O.CH,cell=LODS[lod].cell,n=CH/cell,nv=(n+1)*(n+1),ns=4*(n+1),NV=nv+ns,x0=ci*CH,z0=cj*CH;
   const pos=new Float32Array(NV*3),nrm=new Float32Array(NV*3),col=new Float32Array(NV*3),rk=new Float32Array(NV),sn=new Float32Array(NV*2);
   for(let r=0;r<=n;r++)for(let c=0;c<=n;c++){const i=r*(n+1)+c,x=x0+c*cell,z=z0+r*cell,e=Math.min(1,cell*0.5);
-    const hx=(O.h(x+e,z)-O.h(x-e,z))/(2*e),hz=(O.h(x,z+e)-O.h(x,z-e))/(2*e),l=Math.hypot(hx,1,hz);
-    pos[i*3]=x;pos[i*3+1]=O.h(x,z);pos[i*3+2]=z;nrm[i*3]=-hx/l;nrm[i*3+1]=1/l;nrm[i*3+2]=-hz/l;
-    const sl=Math.acos(Math.min(1,Math.max(0,nrm[i*3+1]))),t=sm(1.05,1.35,sl),j=hash(Math.floor(x/cell),Math.floor(z/cell))*0.05-0.025;
+    const h0=O.h(x,z),hx=(O.h(x+e,z)-h0)/e,hz=(O.h(x,z+e)-h0)/e,l=Math.hypot(hx,1,hz);
+    pos[i*3]=x;pos[i*3+1]=h0;pos[i*3+2]=z;nrm[i*3]=-hx/l;nrm[i*3+1]=1/l;nrm[i*3+2]=-hz/l;
+    const sl=Math.acos(Math.min(1,Math.max(0,nrm[i*3+1]))),t=sm(0.92,1.3,sl),j=hash(Math.floor(x/cell),Math.floor(z/cell))*0.05-0.025;
     rk[i]=Math.max(t,O.rock(x,z));col[i*3]=col[i*3+1]=col[i*3+2]=1+j;const q=O.snow(x,z);sn[i*2]=q[0];sn[i*2+1]=q[1];col[i*3]*=1-0.2*q[0]+0.02*q[1];col[i*3+1]*=1-0.09*q[0]+0.02*q[1];col[i*3+2]*=1+0.03*q[0]+0.03*q[1];}
   /* jupe : copie des sommets de bord, abaissee de 6 m (meme ordre que indexFor) */
   let q=nv;const E=[[],[],[],[]];for(let i=0;i<=n;i++){E[0].push(i);E[1].push(n*(n+1)+i);E[2].push(i*(n+1));E[3].push(i*(n+1)+n);}
@@ -115,6 +116,7 @@ function pickW(L,r){let t=0;for(const a of L)t+=a[1];let q=r*t;for(const a of L)
 function archOf(b){const ra=rngOf(b,7,3);if(ra()>0.6)return null;const z=O.Z0+b*420+80+ra()*260,x=O.xc(z)+(ra()-0.5)*16,k=pickW(ARCHES,ra());
   return {k,x,z,s:k==="Arch_Rock_2"?1.1+ra()*0.6:0.7+ra()*0.3,yaw:Math.PI*Math.round(ra())};}
 O.archOf=archOf;
+const slopeAt=(x,z)=>{const h=O.h(x,z);return Math.hypot((O.h(x+1.5,z)-h)/1.5,(O.h(x,z+1.5)-h)/1.5);};
 function cellObjs(ci,cj){
   const R=rngOf(ci,cj,1),out=[],x0=ci*CS,z0=cj*CS,pts=[];
   if(z0+CS<O.Z0+60)return out;
@@ -127,11 +129,11 @@ function cellObjs(ci,cj){
   for(let k=0;k<12;k++){const x=x0+R()*CS,z=z0+R()*CS,u=R(),dc=Math.abs(x-O.xc(z));
     const f1=vn(x/55+31.7,z/55+4.4),f2=vn(x/180+5.9,z/180+13.3),f3=vn(x/560+1.1,z/560+60.2),
       thick=sm(0.5,0.63,f1*0.4+f2*0.6)*sm(0.22,0.5,f3),dens=sm(11,46,dc)*(0.03+0.97*thick);
-    if(u>dens||near(x,z,2.6+2.2*(1-thick)))continue;
+    if(u>dens||near(x,z,2.6+2.2*(1-thick))||slopeAt(x,z)>1.35)continue;
     const kind=pickW(TREES,R()),s=(0.6+R()*R()*1.3)*(1.15-0.35*thick);out.push([kind,x,0,z,s,R()*6.283,0,0,0]);pts.push([x,z]);}
   /* zones de tempete : troncs debout, souches et troncs couches en travers de la pente */
   for(let k=0;k<5;k++){const x=x0+R()*CS,z=z0+R()*CS,u=R(),dc=Math.abs(x-O.xc(z)),storm=sm(0.58,0.7,vn(x/120+77,z/120+5.5));
-    if(u>storm*0.65*sm(8,28,dc)||near(x,z,3.4))continue;const q=R();
+    if(u>storm*0.65*sm(8,28,dc)||near(x,z,3.4)||slopeAt(x,z)>1.5)continue;const q=R();
     if(q<0.42){out.push(["Tree_Old",x,0,z,1.0+R()*0.9,R()*6.283,0,0,0]);}
     else if(q<0.6){out.push([R()<0.5?"Tree_Stump_1":"Tree_Stump_2",x,0,z,0.8+R()*0.7,R()*6.283,0,0,0]);}
     else{const fir=R()<0.3,sc=fir?0.9+R()*0.4:1.1+R()*0.9,yaw=Math.PI/2*(R()<0.5?1:-1)+(R()-0.5)*1.2;

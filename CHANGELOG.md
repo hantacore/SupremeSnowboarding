@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v249 (2026-12-31)
+- Mode procedural : relief refait d'apres le profil de "Test 2". Montagnes erodees (bruit a cretes amorti par le gradient, vallees ramifiees, aretes, couloirs radiaux orientes dans le sens de la descente), parois de 100 a 300 m de relief autour du couloir, pentes hors couloir 50-80 deg, fond du couloir lisse et legerement bombe (pente mediane ~45 deg). Arbres et troncs non generes sur les pentes trop raides.
+
 ## v248 (2026-12-31)
 - Procédural : plus de relief dans le couloir (bosses, petits ravins, massifs plus marqués) ; plaques de roche au sol (aspect et physique) en plus de la roche des pentes raides ; ciel Alpine en arrière-plan.
 - Décor plus chaotique : bosquets denses, clairières, grands vides et arbres isolés (trois échelles de bruit), champs de blocs séparés par de grands vides, pitons plus fréquents dans les champs de blocs.
