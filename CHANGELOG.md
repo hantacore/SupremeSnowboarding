@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v250 (2026-12-31)
+- Mode procedural : plus de plaques de roche dans le couloir ni a proximite (la roche texturee n'apparait qu'a partir de ~22 m du centre, pleine force vers 70 m).
+- Mode procedural : les gros pitons rocheux (Rock_Wall_1/2) utilisent le "melt" d'origine (pied du maillage ecrase sur le relief), ils sont donc ancres dans la pente. Crochet inerte dans index.html : `o._mg` autorise le melt pour un objet genere (`_g`) ; niveaux d'origine inchanges.
+
 ## v249 (2026-12-31)
 - Mode procedural : relief refait d'apres le profil de "Test 2". Montagnes erodees (bruit a cretes amorti par le gradient, vallees ramifiees, aretes, couloirs radiaux orientes dans le sens de la descente), parois de 100 a 300 m de relief autour du couloir, pentes hors couloir 50-80 deg, fond du couloir lisse et legerement bombe (pente mediane ~45 deg). Arbres et troncs non generes sur les pentes trop raides.
 

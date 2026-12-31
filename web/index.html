@@ -656,7 +656,7 @@ function buildWorld(L){
   function instSet(C,o,i,noCol){
     if(RAMPS.size)RAMPS.delete(o);
     const cls=C.cls,m=C.m,x=o[1],z=o[3],s=o[4]||1,r=o[5],Q=o[7],y=instY(o,cls,m,x,z,s,r,Q);
-    tp.set(x,y,z);ts.set(s,s,s);mtx.compose(tp,qq,ts);if(DEFORM&&meltOf(o,cls)>0&&!o._g&&!/^(Ramp_|Banner_)/.test(cls)&&!BRIDGE.test(cls)&&!FLOAT.has(cls)){deformObj(C,o,x,y,z,s,meltOf(o,cls));mtx.makeScale(0,0,0);}else if(o._dm){world.remove(o._dm);o._dm=null;}C.im.setMatrixAt(i,mtx);C.im.instanceMatrix.needsUpdate=true;o._i=i;o._ly=y;if(LCLS[cls]!==undefined){LDIRTY=true;LT0=performance.now();}shTouch();
+    tp.set(x,y,z);ts.set(s,s,s);mtx.compose(tp,qq,ts);if(DEFORM&&meltOf(o,cls)>0&&(!o._g||o._mg)&&!/^(Ramp_|Banner_)/.test(cls)&&!BRIDGE.test(cls)&&!FLOAT.has(cls)){deformObj(C,o,x,y,z,s,meltOf(o,cls));mtx.makeScale(0,0,0);}else if(o._dm){world.remove(o._dm);o._dm=null;}C.im.setMatrixAt(i,mtx);C.im.instanceMatrix.needsUpdate=true;o._i=i;o._ly=y;if(LCLS[cls]!==undefined){LDIRTY=true;LT0=performance.now();}shTouch();
     if(/^Ramp_/.test(cls)||BRIDGE.test(cls))setRamp(o,C.geo,mtx);
     if(noCol)return;
     if(o._c)o._c.forEach(delCircle);o._c=[];curOwn=o._c;

@@ -43,7 +43,7 @@ O.h=function(x,z){const zz=z-O.Z0;return -SLOPE0*zz+SLOPE_V*SLOPE_P*Math.cos(zz/
 const _e=0.6;
 O.n=function(x,z,o){const hx=(O.h(x+_e,z)-O.h(x-_e,z))/(2*_e),hz=(O.h(x,z+_e)-O.h(x,z-_e))/(2*_e);return o.set(-hx,1,-hz).normalize();};
 /* plaques de roche : masque par bruit (se superpose a la roche des pentes raides) ; meme valeur pour l'aspect du sol et la physique */
-O.rock=function(x,z){const zz=z-O.Z0;if(zz<200)return 0;const dc=Math.abs(x-O.xc(z)),n=vn(x/70+51.3,z/90+17.7)*0.6+vn(x/23+3.3,z/29+8.1)*0.4;return sm(0.62,0.76,n)*(0.45+0.55*sm(8,60,dc));};
+O.rock=function(x,z){const zz=z-O.Z0;if(zz<200)return 0;const dc=Math.abs(x-O.xc(z)),n=vn(x/70+51.3,z/90+17.7)*0.6+vn(x/23+3.3,z/29+8.1)*0.4;return sm(0.62,0.76,n)*sm(22,70,dc);};
 /* ---------- qualite de neige : alternance previsible tous les 1500 m (graine sans effet) ---------- */
 const SNP=1500,SNT=60,SNZ=[[0,0,0],[0.18,0,0.45],[0.38,0,1],[0.55,0,0],[0.68,0,0.7],[0.78,0.85,0],[0.92,1,0],[0.97,0,0]];   /* [debut (fraction de la periode), glace, poudreuse] : normale, poudreuse legere, profonde, normale, moyenne, dure, glace, normale */
 O.snowZones=SNZ;O.snowPeriod=SNP;
@@ -145,13 +145,13 @@ function cellObjs(ci,cj){
     const s=Math.exp(Math.log(0.8)+R()*R()*Math.log(4.2)*(0.6+fld));out.push([pickW(ROCKS,R()),x,0,z,s,R()*6.283,0,0,0]);pts.push([x,z]);}
   /* pitons rocheux : rares, hors couloir, plutot dans les champs de blocs */
   { const x=x0+R()*CS,z=z0+R()*CS,u=R(),dc=Math.abs(x-O.xc(z)),fld=sm(0.5,0.7,vn(x/100+9.1,z/100+2.2));
-    if(u<(0.03+0.14*fld)*sm(26,90,dc)&&!near(x,z,9)){out.push([pickW(PITONS,R()),x,0,z,2.2+R()*2.6,R()*6.283,0,0,0]);pts.push([x,z]);} }
+    if(u<(0.03+0.14*fld)*sm(26,90,dc)&&!near(x,z,9)){{const pc=pickW(PITONS,R());out.push([pc,x,0,z,2.2+R()*2.6,R()*6.283,0,0,pc==='Rock_Wall_2'?3.0:1.5,0,1]);}pts.push([x,z]);} }
   return out;}
 let decQ=[];
 function decTick(px,pz,maxAdd,maxDel){if(!ED)return;const RR=O.RD,ci0=Math.floor((px-RR)/CS),ci1=Math.floor((px+RR)/CS),cj0=Math.floor((pz-RR)/CS),cj1=Math.floor((pz+RR)/CS),want=[];
   for(let cj=cj0;cj<=cj1;cj++)for(let ci=ci0;ci<=ci1;ci++){const d=Math.hypot((ci+0.5)*CS-px,(cj+0.5)*CS-pz);if(d<RR&&!DEC.has(ci+","+cj))want.push([d,ci,cj]);}
   want.sort((a,b)=>a[0]-b[0]);let n=0;for(const w of want){if(n>=maxAdd)break;const list=cellObjs(w[1],w[2]),objs=[];
-    for(const o of list){o._g=1;if(ED.add(o)){objs.push(o);if(o._log&&ED.circle){const L=o._log,sy=Math.sin(o[5]),cy=Math.cos(o[5]);o._pc=[];for(let d=0.3;d<L.len;d+=0.9)o._pc.push(ED.circle(o[1]+sy*d,o[3]+cy*d,L.r,o[0]));}}}DEC.set(w[1]+","+w[2],objs);n++;}
+    for(const o of list){o._g=1;o._mg=o[10]===1;if(ED.add(o)){objs.push(o);if(o._log&&ED.circle){const L=o._log,sy=Math.sin(o[5]),cy=Math.cos(o[5]);o._pc=[];for(let d=0.3;d<L.len;d+=0.9)o._pc.push(ED.circle(o[1]+sy*d,o[3]+cy*d,L.r,o[0]));}}}DEC.set(w[1]+","+w[2],objs);n++;}
   let m=0;for(const [k,objs] of DEC){if(m>=maxDel)break;const p=k.split(","),d=Math.hypot((+p[0]+0.5)*CS-px,(+p[1]+0.5)*CS-pz);if(d>RR+CS*2.5){for(const o of objs){if(o._pc){o._pc.forEach(ED.uncircle);o._pc=null;}ED.remove(o);}DEC.delete(k);m++;}}}
 function decClear(){if(ED)for(const objs of DEC.values())for(const o of objs){if(o._pc){o._pc.forEach(ED.uncircle);o._pc=null;}ED.remove(o);}DEC.clear();}
 O.RD=300;O.cell=cellObjs;
