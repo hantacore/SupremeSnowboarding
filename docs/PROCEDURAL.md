@@ -36,3 +36,6 @@ Exclusion centrale supprimee (`CF` : seul le depart, 110-170 m, est degage). `pe
 
 ## v256
 Liste d'objets : voir CHANGELOG v256. Helicoptere `HEL.follow` (heliSpawn/heliTick), oiseaux `nfl` = 3 si `L.proc`.
+
+## v257
+Zones `Zc`/`Zt`/`Zr` dans `relief()` ; troncs et barrieres poses a plat (`layFlat`) ; foule (`PROCON` dans le test `fsm`). Debug : `SB.proc.dbg()` liste les objets charges.

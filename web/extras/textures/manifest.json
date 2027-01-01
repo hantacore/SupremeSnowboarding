@@ -18,7 +18,7 @@
   },
   "skimap/rk_infopanel_d": {
    "f": "skimap__rk_infopanel_d.png",
-   "sha1": "36e318a35b4e02a8f0a5dbcd1a1efa4151f6fb00"
+   "sha1": "3a70790011a66c19b3c8f6b7aac3746554085f7e"
   },
   "billboard_curved/atlas": {
    "f": "billboard_curved__atlas.jpg",
@@ -32,9 +32,17 @@
    "f": "heli__Livery.jpg",
    "sha1": "9f61378e6df52d9fb3d12e91e4f1e77005e45156"
   },
-  "cam/Palette": {
-   "f": "cam__Palette.png",
-   "sha1": "7c7d61577036323214bfbc233de89859d12df095"
+  "cam/broadcast": {
+   "f": "cam__broadcast.png",
+   "sha1": "ff5658de79acd4c52767244c80134dd47c794744"
+  },
+  "cam/video": {
+   "f": "cam__video.png",
+   "sha1": "82dc8a686ac4d542d19169bd690f0721d6ca4e06"
+  },
+  "cam/drone": {
+   "f": "cam__drone.png",
+   "sha1": "738cba9b6562c698cd8f9bc5a57982ab811dd914"
   }
  }
 }

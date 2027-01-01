@@ -1544,14 +1544,48 @@ function ghStore(id,list){
   const L=list.slice();
   for(;;){try{localStorage.setItem(ghKey(id),JSON.stringify({v:1,list:L}));return L;}catch(e){if(L.length<=1){toast("Ghosts : stockage local plein",2500);return L;}L.shift();}}}   // quota depasse : les plus anciens sont supprimes
 function ghFmtDate(t){const d=new Date(t),p=n=>String(n).padStart(2,"0");return p(d.getDate())+"/"+p(d.getMonth()+1)+" "+p(d.getHours())+":"+p(d.getMinutes());}
+/* v257 : echantillonnage a instants exacts. Avant, un echantillon etait pris sur la premiere image apres chaque periode de 50 ms : instant reel decale de 0 a 1 image (jusqu'a 16 ms) et rejoue a pas fixe -> micro-saccades de position et de pose. On interpole maintenant l'etat entre les deux dernieres images au temps exact de l'echantillon. */
+function ghMix(a,b,s,hz){
+  if(s>=1)return b;if(s<=0)return a;
+  if(Math.hypot(b[0]-a[0],b[2]-a[2])>1500)return s<0.5?a:b;
+  const near=s<0.5?a:b,L=(u,v)=>u+(v-u)*s;
+  let q=[a[3],a[4],a[5],a[6]],w=[b[3],b[4],b[5],b[6]];if(q[0]*w[0]+q[1]*w[1]+q[2]*w[2]+q[3]*w[3]<0)w=w.map(v=>-v);
+  q=q.map((v,i)=>L(v,w[i]));const ql=Math.hypot(q[0],q[1],q[2],q[3])||1;
+  let di=b[8]-a[8];if(di>3141)di-=6283;else if(di<-3141)di+=6283;
+  const fr=[Math.round(L(a[0],b[0])),Math.round(L(a[1],b[1])),Math.round(L(a[2],b[2])),Math.round(q[0]/ql*1000),Math.round(q[1]/ql*1000),Math.round(q[2]/ql*1000),Math.round(q[3]/ql*1000),near[7],Math.round(a[8]+di*s),near[9]],nl=near[10],oth=near===a?b:a,onl=oth[10];
+  fr.push(nl);
+  for(let j=0;j<nl;j++){const o=11+j*4;let t=near[o+1],w2=near[o+2];
+    for(let m=0;m<onl;m++){const o2=11+m*4;if(oth[o2]===near[o]&&oth[o2+3]===near[o+3]){const ta=a===near?t:oth[o2+1],tb=a===near?oth[o2+1]:t,wa=a===near?w2:oth[o2+2],wb=a===near?oth[o2+2]:w2;
+      if(tb>=ta&&tb-ta<400)t=Math.round(L(ta,tb));w2=Math.round(L(wa,wb));break;}}
+    fr.push(near[o],t,w2,near[o+3]);}
+  return fr;}
+function ghFrame(){
+  const q=rider.quaternion,p=rider.position,fr=[Math.round(p.x*100),Math.round(p.y*100),Math.round(p.z*100),Math.round(q.x*1000),Math.round(q.y*1000),Math.round(q.z*1000),Math.round(q.w*1000),R.root.scale.z<0?-1:1,Math.round((R.inner?R.inner.rotation.y:0)*1000),S.fall>0?1:0],ls=(AN.last||[]).slice(0,7),r=GH.rec;
+  fr.push(ls.length);for(const l of ls){let ci=r.cn.indexOf(l.c);if(ci<0){ci=r.cn.length;r.cn.push(l.c);}fr.push(ci,Math.round(l.t*1000),Math.round(l.w*100),l.loop?1:0);}
+  return fr;}
+/* v257 lecture : calques d'animation entre deux echantillons. Un calque present dans un seul des deux s'estompe (au lieu de surgir/disparaitre d'un coup a mi-chemin) ; une boucle qui a rebouclé entre les deux echantillons avance a la vitesse observee juste avant (au lieu de rester figee sur le temps le plus proche) ; angles interpoles par le plus court chemin */
+function ghLayers(d,a,b,k,z,jump){
+  const ls=[],used=new Set(),cn=d.cn,ms=1000/(d.hz||20);
+  const get=(f,c,lp)=>{if(!f)return null;const n=f[10];for(let m=0;m<n;m++){const o=11+m*4;if(f[o]===c&&f[o+3]===lp)return o;}return null;};
+  for(let j=0;j<a[10];j++){const o=11+j*4,c=a[o],lp=a[o+3];let t=a[o+1],w=a[o+2];
+    if(!jump){const o2=get(b,c,lp);
+      if(o2!==null){used.add(o2);const tb=b[o2+1];
+        if(tb>=t&&tb-t<400)t=t+(tb-t)*k;
+        else if(lp===1&&tb<t){const oz=get(z,c,lp),sp=oz!==null&&t>=z[oz+1]&&t-z[oz+1]<400?t-z[oz+1]:ms;t=t+sp*k;}
+        w=w+(b[o2+2]-w)*k;}
+      else w=w*(1-k);}
+    ls.push({c:cn[c],t:t/1000,w:w/100,loop:lp===1});}
+  if(!jump)for(let j=0;j<b[10];j++){const o=11+j*4;if(used.has(o))continue;if(get(a,b[o],b[o+3])!==null)continue;
+    ls.push({c:cn[b[o]],t:b[o+1]/1000,w:b[o+2]*k/100,loop:b[o+3]===1});}
+  return ls;}
 function ghostRecord(dt){
   if(!R||!R.hasAnim||WK.st)return;
-  if(!(S.running&&!S.done&&!S.auto)){return;}
-  if(!GH.rec)GH.rec={char:SB.RIDERS[charIdx],board:BOARDS[boardIdx],cn:[],f:[],acc:1/GH.HZ};   // modele fige au depart
-  const r=GH.rec;r.acc+=dt;if(r.acc<1/GH.HZ)return;r.acc-=1/GH.HZ;if(r.acc>1/GH.HZ)r.acc=0;
-  const q=rider.quaternion,p=rider.position,fr=[Math.round(p.x*100),Math.round(p.y*100),Math.round(p.z*100),Math.round(q.x*1000),Math.round(q.y*1000),Math.round(q.z*1000),Math.round(q.w*1000),R.root.scale.z<0?-1:1,Math.round((R.inner?R.inner.rotation.y:0)*1000),S.fall>0?1:0],ls=(AN.last||[]).slice(0,7);
-  fr.push(ls.length);for(const l of ls){let ci=r.cn.indexOf(l.c);if(ci<0){ci=r.cn.length;r.cn.push(l.c);}fr.push(ci,Math.round(l.t*1000),Math.round(l.w*100),l.loop?1:0);}
-  r.f.push(fr);
+  if(!(S.running&&!S.done&&!S.auto)){if(GH.rec)GH.rec.prev=null;return;}
+  if(!GH.rec)GH.rec={char:SB.RIDERS[charIdx],board:BOARDS[boardIdx],cn:[],f:[],acc:1/GH.HZ,prev:null};   // modele fige au depart
+  const r=GH.rec,T=1/GH.HZ;r.acc+=dt;const cur=ghFrame();
+  if(r.acc>=T){const over=r.acc-T;r.acc=over;if(r.acc>T)r.acc=0;
+    const sfrac=r.prev&&dt>0?Math.max(0,Math.min(1,1-over/dt)):1;r.f.push(r.prev?ghMix(r.prev,cur,sfrac):cur);}
+  r.prev=cur;
 }
 function ghostSave(){
   const r=GH.rec;GH.rec=null;if(!r||r.f.length<40||S.t<5||S.auto||S.walked||!Lv)return;   /* une course avec marche (chrono en pause) n'est pas enregistree */
@@ -1583,7 +1617,7 @@ function ghostsTick(dt){
     npcTrail(p.tr,dt,p.g.position.x,p.g.position.z,!jump&&near[9]!==1&&Math.abs(p.g.position.y-height(p.g.position.x,p.g.position.z))<0.4&&Math.hypot(bx-ax,bz-az)*d.hz>1.5,true);
     if(Math.hypot(p.g.position.x-camera.position.x,p.g.position.z-camera.position.z)>260)continue;   // trop loin : pose non recalculee
     const RG=p.R;RG.root.scale.z=near[7]<0?-1:1;if(RG.inner)RG.inner.rotation.y=near[8]/1000;
-    const nl=near[10],ls=[];for(let j=0;j<nl;j++){const o=11+j*4;ls.push({c:d.cn[near[o]],t:near[o+1]/1000,w:near[o+2]/100,loop:near[o+3]===1});}
+    const ls=ghLayers(d,a,b,k,d.f[Math.max(0,i-1)],jump);
     if(ls.length)RG.anim(ls,{roll:1,dt});}
 }
 function ghostsUi(){
@@ -1706,7 +1740,7 @@ function audioInit(){
 }
 function audioUpdate(){
   if(!AU.ctx)return;
-  if(SB.snd&&SB.snd.crowd){const fsm=!SHOW&&Lv&&!Lv.lobby&&(S.mode==='free'||S.mode==='comp'||S.mode==='imp'||(SB.concours&&SB.concours.state().phase==='jeu'));SB.snd.crowd(!!(fsm&&AU.on),0.45);}   /* v238 : foule d'ambiance pendant les runs de freestyle */const t=AU.ctx.currentTime,sp=S.v.length();
+  if(SB.snd&&SB.snd.crowd){const fsm=!SHOW&&Lv&&!Lv.lobby&&(PROCON||S.mode==='free'||S.mode==='comp'||S.mode==='imp'||(SB.concours&&SB.concours.state().phase==='jeu'));SB.snd.crowd(!!(fsm&&AU.on),0.45);}   /* v238 : foule d'ambiance pendant les runs de freestyle */const t=AU.ctx.currentTime,sp=S.v.length();
   if(SB.snd&&SB.snd.ready&&SB.snd.loops){AU.wg.gain.value=0;AU.cg.gain.value=0;SB.snd.on=AU.on;SB.snd.update(0.016,{cam:(()=>{camera.getWorldDirection(_cd);return {x:camera.position.x,y:camera.position.y,z:camera.position.z,fx:_cd.x,fy:_cd.y,fz:_cd.z};})(),sp:sp,grounded:S.grounded,fall:S.fall,skid:S.skid||0,steer:S.steer||0,mw:S.mw,walking:WK.st===2||WK.st===1,wph:WK.ph,wamp:WK.amp});return;}   /* v157 : sons d'origine (extras/lib/sbsnd.js) ; la synthese ci-dessous ne sert que tant que les sons ne sont pas charges */
   const wg=AU.on?Math.pow(clamp(sp/45,0,1),1.3)*0.35:0,cg=AU.on&&S.grounded&&S.fall<=0?clamp(sp/25,0,1)*(0.03+0.12*S.skid):0;
   AU.wg.gain.setTargetAtTime(wg,t,0.08);AU.wf.frequency.setTargetAtTime(250+sp*45,t,0.1);AU.cg.gain.setTargetAtTime(cg,t,0.05);AU.cf.frequency.setTargetAtTime(900+sp*40,t,0.1);
@@ -2167,7 +2201,7 @@ const ETER={dirty:false,
     if(lo<m.hmin||hi>m.hmax){m.hmin=Math.min(m.hmin,lo-1);m.hmax=Math.max(m.hmax,hi+1);}
     const hs=(m.hmax-m.hmin)/65535;for(let i=0;i<L.hm.length;i++)L.hq[i]=Math.max(0,Math.min(65535,Math.round((L.hm[i]-m.hmin)/hs)));}
 };
-const TKO=[];window.__sb={ringsApply,get fx(){let k=0;for(let i=0;i<NP;i++)if(pLife[i]>0)k++;return k;},updateRivals,modeUi:id=>{modeUi(id);buildModeButtons();},endRun,crash,jdgPipeType,gatesApply,liftsRebuild,liftsTick,heliSpawn,heliTick,HEL,AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
+const TKO=[];window.__sb={ghMix,ghLayers,ringsApply,get fx(){let k=0;for(let i=0;i<NP;i++)if(pLife[i]>0)k++;return k;},updateRivals,modeUi:id=>{modeUi(id);buildModeButtons();},endRun,crash,jdgPipeType,gatesApply,liftsRebuild,liftsTick,heliSpawn,heliTick,HEL,AN,updateRider,raceLogic,fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},get grid(){return grid;},setTKH(v){TKH=v;},step,frAt,INP,setRG(v){RG=!!v;},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},WK,wkToggle,get R(){return R;},ghostSave,GH,BRD,LFT,liftPlan,popEnv,TKO,RAMPS,get S(){return S;},get ed(){return {fencesRebuild(){if(FENCE_REBUILD)FENCE_REBUILD();},shapesRebuild(){buildShapeWalls(Lv);},shapeVis(v){shapeEd=!!v;shapeVisApply();},liftsRebuild,liftPlan,ter:ETER,mat:EDMAT,THREE,scene,camera,renderer,canvas:renderer.domElement,get L(){return Lv;},get obj(){return EDOBJ;},height,normal,place,toast,get world(){return world;},reset,loadLevel,addLevel(id,name,L){SB.levels[id]=L;if(!LIST.some(l=>l[0]===id)){LIST.push([id,name]);const o=document.createElement("option");o.value=id;o.textContent=name;$("lvl").appendChild(o);}},sunGet,sunSet,shTouch,SHD,get groundU(){return groundU;},get XMAX(){return XMAX;},get ZMAX(){return ZMAX;},get camYawSet(){return v=>{camYaw=v;};}};},grid,showCol(on,cx,cz,rad){if(window.__colG){world.remove(window.__colG);window.__colG=null;}if(!on)return;const g=new THREE.Group();const mat=new THREE.MeshBasicMaterial({color:0xff2020,transparent:true,opacity:.4,depthWrite:false,depthTest:false,side:THREE.DoubleSide});
   grid.forEach(l=>l.forEach(o=>{if(cx!==undefined&&Math.hypot(o.x-cx,o.z-cz)>rad)return;const m=new THREE.Mesh(new THREE.CircleGeometry(o.r,24).rotateX(-Math.PI/2),mat);m.position.set(o.x,height(o.x,o.z)+1.6,o.z);g.add(m);}));world.add(g);window.__colG=g;},PU,get mood(){return mood;},set TKM(v){TKM=v;},get TKM(){return TKM;},pPos,pLife,pVel,get RINGS(){return RINGS;},get LS(){return LS;},trickName,get PIPE(){return PIPE;},set PIPE(v){PIPE=v;},grid,renderer,scene,height,normal,camera,rider,S,AN,updateRider,updateCamera,get R(){return R;},matAt,TR,trailAdd,trailBuild,nextBoard(){boardIdx=(boardIdx+1)%BOARDS.length;setRider();},keys,step,LOG,loadLevel,pad,INP,get Lv(){return Lv;},rivals:()=>rivals,reset,raceLogic,updateRivals,readInput,pollPad};
 let last=performance.now(),acc=0;
 function frame(now){
@@ -2225,13 +2259,8 @@ function vitGhost(dt){   /* meme lecture que ghostsTick, appliquee au surfeur pr
   rider.position.set(px,py,pz);S.p.set(px,py,pz);
   _vq1.set(a[3]/1000,a[4]/1000,a[5]/1000,a[6]/1000);_vq2.set(b[3]/1000,b[4]/1000,b[5]/1000,b[6]/1000);if(_vq1.dot(_vq2)<0){_vq2.x*=-1;_vq2.y*=-1;_vq2.z*=-1;_vq2.w*=-1;}_vq1.slerp(_vq2,k);rider.quaternion.copy(_vq1);
   if(dt>0&&!jump&&VIT.gp){S.v.set((px-VIT.gp[0])/dt,(py-VIT.gp[1])/dt,(pz-VIT.gp[2])/dt);if(Math.hypot(S.v.x,S.v.z)>1)S.yaw=Math.atan2(S.v.x,S.v.z);}if(!jump)vitFx(dt,near);VIT.gp=[px,py,pz];
-  if(R&&R.hasAnim){const same=(a[7]<0)===(b[7]<0);R.root.scale.z=near[7]<0?-1:1;if(R.inner)R.inner.rotation.y=(same&&!jump?a[8]+(b[8]-a[8])*k:near[8])/1000;
-    const nl=near[10],ls=[],oth=near===a?b:a,onl=oth[10];
-    for(let j=0;j<nl;j++){const o=11+j*4;let t=near[o+1],w=near[o+2];
-      if(!jump)for(let m=0;m<onl;m++){const q=11+m*4;if(oth[q]===near[o]&&oth[q+3]===near[o+3]){   /* meme clip dans l'autre echantillon : temps et poids interpoles */
-        const kk=near===a?k:1-k,ta=near===a?t:oth[q+1],tb=near===a?oth[q+1]:t,wa=near===a?w:oth[q+2],wb=near===a?oth[q+2]:w;
-        if(tb>=ta&&tb-ta<400){t=ta+(tb-ta)*k;w=wa+(wb-wa)*k;}else if(near[o+3]!==1){w=wa+(wb-wa)*k;}break;}}
-      ls.push({c:d.cn[near[o]],t:t/1000,w:w/100,loop:near[o+3]===1});}
+  if(R&&R.hasAnim){const same=(a[7]<0)===(b[7]<0);R.root.scale.z=near[7]<0?-1:1;if(R.inner){let di=b[8]-a[8];if(di>3141)di-=6283;else if(di<-3141)di+=6283;R.inner.rotation.y=(same&&!jump?a[8]+di*k:near[8])/1000;}
+    const ls=ghLayers(d,a,b,k,d.f[Math.max(0,i-1)],jump);
     if(ls.length)R.anim(ls,{roll:1,dt});}
 }
 function vitTick(now,dt){
