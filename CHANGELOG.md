@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v258 (2027-01-01)
+- Boutique : textures generiques remplacables. `web/extras/textures/boutique__trim.png` (RGBA, carrelage, sols, vert, pancarte) et `boutique__wall.png` (murs, soubassement) sont maintenant exportees et declarees dans `manifest.json` (comme les autres textures) ; meme depliage que le gabarit `docs/uv_templates/boutique_*_uv.png`. La pancarte ronde affiche un texte generique « LOOKS » au lieu de l'ancien logo de la boutique d'origine. Attention : relancer `tools/build_shop.py` ecraserait ces textures avec celles du FBX.
+
 ## v257 (2027-01-01)
 - Textures par UV : camera (tripodes broadcast et video), drone et boutique. Camera et drone n'avaient qu'une palette de couleurs (UV ecrasees) : ils sont maintenant vraiment deplies (ilots plans, un atlas 1024x1024 par objet) avec les couleurs actuelles cuites dedans (aucun changement visible). Textures remplacables : `web/extras/textures/cam__broadcast.png`, `cam__video.png`, `cam__drone.png`. Gabarits d'UV (lignes blanches sur fond gris, ilots colores) dans `docs/uv_templates/` : camera_broadcast_uv, camera_video_uv, drone_uv, boutique_trim_uv, boutique_wall_uv, boutique_verre_uv. Outil : `tools/build_uv_templates.py` (a lancer une seule fois).
 - Plan des pistes (`Ski_Map`) : nouvelle texture `skimap__rk_infopanel_d.png` integree (meme depliage que l'ancienne), y compris dans `models/skimap.js` pour l'ouverture en double-clic.
