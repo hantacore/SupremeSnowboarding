@@ -30,3 +30,6 @@ Pente de base revenue a 0.78. Rochers : echelle max x2, pitons 0.8-1.7 / 1.1-2.1
 
 ## v254
 Relief : deuxieme harmonique de pente (lambda 380 m), rouleaux 13/5/0.9 m, tremplins (`jmp`, constante `JA`). Neige : `snowSet(3)` a l'entree, reglage L retabli a la sortie (sans ecraser localStorage).
+
+## v255
+Exclusion centrale supprimee (`CF` : seul le depart, 110-170 m, est degage). `peaks()` dans `relief` (maille `PG`=170 m). Objets `O.RD`=440 m, brouillard 0.2R-0.8R. Pitons et Boulder retires.

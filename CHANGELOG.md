@@ -2,6 +2,12 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v255 (2027-01-01)
+- Mode procedural : zone d'exclusion des objets supprimee au centre (elle suivait l'ancienne ligne de piste) ; seuls les 150 premiers metres du depart restent degages. Arbres, rochers, troncs et demi-arches peuvent maintenant etre sur la trajectoire.
+- Mode procedural : sommets (buttes rocheuses de 28 a 73 m de haut, 65 a 130 m de rayon, jusqu'a 2 par maille de 170 m) poses sur la pente, a contourner ou a survoler.
+- Mode procedural : plus de pitons rocheux ni de gros blocs (Boulder_1) ; rochers plafonnes a x1,5.
+- Mode procedural : distance de generation des objets 300 -> 440 m, brouillard plus proche (debut 0,2 R, fin 0,8 R) : les objets apparaissent dans la brume au lieu de surgir, 2 cellules ajoutees par image.
+
 ## v254 (2027-01-01)
 - Mode procedural : piste moins monotone. Pente qui varie davantage (de ~23 a ~58 deg selon les tronçons, deux echelles de variation : paliers plus plats puis ressauts), rouleaux plus marques (amplitude 13/5 m), et tremplins naturels : levres a montee douce et chute nette (~2,6 m), sur des lignes qui traversent la pente, par zones apres 150 m.
 - Mode procedural : la chute de neige passe en "forte" (6000 flocons) pour la sensation de vitesse ; le reglage de l'utilisateur (touche L) est conserve et retabli en quittant le niveau.
