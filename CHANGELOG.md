@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v253 (2027-01-01)
+- Mode procedural : pente de la v251 retablie (SLOPE0 0,78, mediane ~48 deg), en gardant vallee, parois et crevasses de la v252.
+- Mode procedural : plus de rochers enormes. Pitons rocheux ramenes a 10-22 m de haut (echelle 0,8-1,7 pour Rock_Wall_2, 1,1-2,1 pour Rock_Wall_1, au lieu de 2,2-4,8), rochers et blocs plafonnes a x2 (au lieu de x4).
+- Mode procedural : demi-arches (Arch_Rock_2 / Arch_Snow enfoncees de 40 a 50 % dans les parois, echelle 0,45-1), en plus des arches posees sur la piste.
+
 ## v252 (2026-01-01)
 - Mode procedural : ressenti des pistes Alpine (mesures sur alpine_easy/medium/hard : pente mediane 13 deg sur la trajectoire, p95 25-31 deg, ~620 m de denivele sur 2,8 km, vallees larges aux parois raides). Vallee sinueuse de pente moderee (mediane ~24 deg, de 8 a 40 deg), parois montagneuses de part et d'autre (50-60 deg), rouleaux lisses, et des crevasses (tranchees douces de ~10 m de large, 1,5-4 m de profondeur) a traverser ou a sauter, par zones et apres 120 m de depart.
 - Reglages en tete de sbproc.js : `SLOPE0` (pente de base), `MAMP`/`VW0`/`VW1` (parois, largeur de la vallee), `CW`/`CD` (largeur/profondeur des crevasses).
