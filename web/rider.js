@@ -552,7 +552,7 @@ function propMat(THREE,m,opt){
   for(let i=0;i<nm;i++){const k=m.tx&&m.tx[i],u=k&&(SB.ptex[k]||(k==="ground_textures/snow00"&&SB.tex&&SB.tex.ground_snow));   // les arches utilisent la texture de neige du sol (ground_snow)
     if(!u&&m.glass&&m.glass.indexOf(i)>=0){   /* vitres : teinte sombre + reflet additif de la carte d'environnement du jeu (testdata/ENVI.TGA, mapping spherique) */
       let et=SB._pt&&SB._pt.__envi;if(!et&&SB.envi){et=SB._pt.__envi=new THREE.TextureLoader().load(SB.envi);et.mapping=THREE.SphericalReflectionMapping;}
-      out.push(new THREE.MeshBasicMaterial({color:0x1c2a38,envMap:et||null,combine:THREE.AddOperation,reflectivity:0.9,transparent:true,opacity:0.8,side:THREE.DoubleSide,depthWrite:false}));continue;}
+      out.push(new THREE.MeshBasicMaterial({color:0x1c2a38,envMap:et||null,combine:THREE.AddOperation,reflectivity:0.9,transparent:true,opacity:m.glassOp||0.8,side:THREE.DoubleSide,depthWrite:false}));continue;}   /* v262 : m.glassOp = opacite de la teinte des vitres (defaut 0,8 ; boutique 0,4) */
     if(!u){out.push(flat());continue;}
     let t=SB._pt[k];if(!t){t=SB._pt[k]=new THREE.TextureLoader().load(u);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;}
     const al=u.startsWith("data:image/png")||/\.png(\?|$)/i.test(u);

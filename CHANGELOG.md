@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v262 (2027-01-01)
+- Lobby : nouvelle disposition intégrée (`n_lobby6` fournie : 4 plans des pistes, 4 projecteurs, haut-parleurs, lampes, véhicules, décor de ville ; nouveau point de départ). Remplace `web/extras/levels_n/n_lobby/`.
+- Boutique : nouvelles textures `boutique/trim` et `boutique/wall` fournies (« ALPINE GEAR »), intégrées au modèle (double-clic) et aux fichiers remplaçables (`extras/textures/`).
+- Boutique : vitrine 50 % plus transparente (opacité de la teinte du verre 0,8 → 0,4, nouveau champ `glassOp` du modèle ; les autres vitres gardent 0,8).
+
 ## v261 (2027-01-01)
 - Musique / haut-parleurs : volume nettement plus fort. Morceaux normalisés (le morceau fourni était à environ -16 dBFS, soit très discret), courbe du curseur plus généreuse (maximum 1,1 → 1,8), limiteur doux pour éviter la saturation, atténuation avec la distance moins raide (distance de référence 7 → 14 m, 0,9 → 0,6 ; projecteur-haut-parleur : 25 m). Le haut-parleur d'un Projecteur est maintenant au bloc de lampes.
 - Plans des pistes (Ski_Map) : chaque objet posé est désormais actif (choix des pistes, modes, écran de replays du haut). Avant, seul le premier était géré. Le plan actif est le plus proche du surfeur ; un plan ajouté ou déplacé dans l'éditeur est pris en compte en moins d'une seconde.
