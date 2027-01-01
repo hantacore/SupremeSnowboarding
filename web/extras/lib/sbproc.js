@@ -26,7 +26,7 @@ function nd(x,z){const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,u=fx*fx
   ND[0]=(va+u*(vb-va)+v*(vc-va)+u*v*k4)*1.4;
   ND[1]=(ax+u*(bx-ax)+v*(cx-ax)+u*v*(ax-bx-cx+dx)+du*(vb-va+v*k4))*1.4;
   ND[2]=(ay+u*(by-ay)+v*(cy-ay)+u*v*(ay-by-cy+dy)+dv*(vc-va+u*k4))*1.4;}
-const ND=[0,0,0],MWL=300,MAMP=170,MG=0.42,MOCT=5,MK=0.9,GFLOOR=0,VW0=20,VW1=300,CW=6,CD=3.2,ROLL1=95,ROLL2=48,ROLL3=24,R1A=7,R2A=3,R3A=0.8;
+const ND=[0,0,0],MWL=300,MAMP=170,MG=0.42,MOCT=5,MK=0.9,GFLOOR=0,VW0=20,VW1=300,CW=6,CD=3.2,ROLL1=110,ROLL2=50,ROLL3=24,R1A=13,R2A=5,R3A=0.9,JA=2.6;
 /* montagnes erodees : fbm a cretes (1-|2n-1|) dont chaque octave est amortie par le gradient cumule (les pentes fortes restent lisses, les creux se ramifient en vallees) */
 function mtn(x,z){let px=x/MWL+3.7,pz=z/(MWL*1.7)+9.2,t=0,b=1,dx=0,dz=0;
   for(let i=0;i<MOCT;i++){nd(px,pz);const s=Math.max(-1,Math.min(1,ND[0])),r0=1-Math.abs(s),r=r0*(1.2-0.2*r0);dx+=ND[1]*b;dz+=ND[2]*b;t+=b*r/(1+MK*(dx*dx+dz*dz));b*=MG;
@@ -44,8 +44,12 @@ function relief(x,z){
   nd(x/260+11.1,z/200+4.4);const cv=ND[0],cg=ND[1]/260,cz=ND[2]/200,cgm=Math.hypot(cg,cz)+1e-6,dist=Math.abs(cv)/cgm;
   nd(x/500+31.7,z/380+2.9);const pres=sm(0.05,0.35,ND[0]),w=CW*(0.7+0.6*vn(x/90+3,z/90+9)),q=dist/w;
   const crev=-CD*pres*(q<3?Math.exp(-q*q):0)*sm(120,500,zz);
-  return (M+r1+r2+r3+crev)*start;}
-O.h=function(x,z){const zz=z-O.Z0;return -SLOPE0*zz+SLOPE_V*SLOPE_P*Math.cos(zz/SLOPE_P)+relief(x,z);};
+  /* v254 : tremplins naturels = levres (montee douce, chute nette sur ~4 m) le long de lignes qui traversent la pente, par zones */
+  nd(x/230+21.3,z/170+14.1);const jv=ND[0],jgx=ND[1]/230,jgz=ND[2]/170,jgm=Math.hypot(jgx,jgz)+1e-6,sd=jv/jgm*(jgz>0?1:-1);
+  nd(x/420+3.3,z/330+19.7);const jp=sm(0.0,0.3,ND[0])*sm(0.35,0.8,Math.abs(jgz)/jgm)*sm(150,420,zz);
+  const jmp=JA*jp*(sd<0?Math.exp(-(sd/16)*(sd/16)):Math.exp(-(sd/3.5)*(sd/3.5)));
+  return (M+r1+r2+r3+crev+jmp)*start;}
+O.h=function(x,z){const zz=z-O.Z0;return -SLOPE0*zz+SLOPE_V*SLOPE_P*Math.cos(zz/SLOPE_P)+0.17*380*Math.cos(zz/380+1.3)+relief(x,z);};
 const _e=0.6;
 O.n=function(x,z,o){const hx=(O.h(x+_e,z)-O.h(x-_e,z))/(2*_e),hz=(O.h(x,z+_e)-O.h(x,z-_e))/(2*_e);return o.set(-hx,1,-hz).normalize();};
 /* plaques de roche : masque par bruit (se superpose a la roche des pentes raides) ; meme valeur pour l'aspect du sol et la physique */
@@ -176,6 +180,7 @@ function patchMat(mat){if(!mat||mat._proc)return;mat._proc=1;const orig=mat.onBe
   mat.customProgramCacheKey=()=>(key?key.call(mat):"")+"S";}
 O.onLevel=function(L,world,mat,terr,scene,camera,THREE,edobj){
   O.on=!!(L&&L.proc);mkHud();
+  try{if(typeof snowSet==="function"){if(O.on){if(O._sn==null)O._sn=snowLvl;const k=localStorage.getItem("sb_snow");snowSet(3);if(k!=null)localStorage.setItem("sb_snow",k);}else if(O._sn!=null){snowSet(O._sn);O._sn=null;}}}catch(e){}
   const row=document.getElementById("dist")&&document.getElementById("dist").parentNode,mini=document.getElementById("mini");
   if(!O.on){clear();decClear();ED=null;ctx=null;if(hud)hud.style.display="none";if(row)row.style.display="";if(mini)mini.style.display="";return;}
   SEED=(L.seed|0)||1;ctx={world,mat,scene,camera,THREE};CK=new Map();DEC.clear();ED=edobj||null;patchMat(mat);

@@ -27,3 +27,6 @@ Pente de base `SLOPE0=0.27` (+/- `SLOPE_V`), vallee centrée sur `O.xc` (parois 
 
 ## v253
 Pente de base revenue a 0.78. Rochers : echelle max x2, pitons 0.8-1.7 / 1.1-2.1. Demi-arches : `cellObjs`, 2 tirages par cellule de 32 m, probabilite 0.07, dc 26-170 m, pente > 0.55, y = -(0.38..0.5)*7.8*echelle.
+
+## v254
+Relief : deuxieme harmonique de pente (lambda 380 m), rouleaux 13/5/0.9 m, tremplins (`jmp`, constante `JA`). Neige : `snowSet(3)` a l'entree, reglage L retabli a la sortie (sans ecraser localStorage).

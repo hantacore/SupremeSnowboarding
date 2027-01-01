@@ -2,6 +2,10 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v254 (2027-01-01)
+- Mode procedural : piste moins monotone. Pente qui varie davantage (de ~23 a ~58 deg selon les tronçons, deux echelles de variation : paliers plus plats puis ressauts), rouleaux plus marques (amplitude 13/5 m), et tremplins naturels : levres a montee douce et chute nette (~2,6 m), sur des lignes qui traversent la pente, par zones apres 150 m.
+- Mode procedural : la chute de neige passe en "forte" (6000 flocons) pour la sensation de vitesse ; le reglage de l'utilisateur (touche L) est conserve et retabli en quittant le niveau.
+
 ## v253 (2027-01-01)
 - Mode procedural : pente de la v251 retablie (SLOPE0 0,78, mediane ~48 deg), en gardant vallee, parois et crevasses de la v252.
 - Mode procedural : plus de rochers enormes. Pitons rocheux ramenes a 10-22 m de haut (echelle 0,8-1,7 pour Rock_Wall_2, 1,1-2,1 pour Rock_Wall_1, au lieu de 2,2-4,8), rochers et blocs plafonnes a x2 (au lieu de x4).
