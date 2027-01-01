@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v259 (2027-01-01)
+- Plan des pistes : la nouvelle texture n'apparaissait pas, car `models/tex_hd.js` (charge apres `skimap.js`) ecrasait la texture par l'ancienne version HD. Corrige dans `tex_hd.js` ; attention : `tools/build_tex_hd.py` regenerera l'ancienne si relance.
+
 ## v258 (2027-01-01)
 - Boutique : textures generiques remplacables. `web/extras/textures/boutique__trim.png` (RGBA, carrelage, sols, vert, pancarte) et `boutique__wall.png` (murs, soubassement) sont maintenant exportees et declarees dans `manifest.json` (comme les autres textures) ; meme depliage que le gabarit `docs/uv_templates/boutique_*_uv.png`. La pancarte ronde affiche un texte generique « LOOKS » au lieu de l'ancien logo de la boutique d'origine. Attention : relancer `tools/build_shop.py` ecraserait ces textures avec celles du FBX.
 
