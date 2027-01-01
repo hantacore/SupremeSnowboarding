@@ -47,7 +47,9 @@ function tick(){
   if(cur&&want&&!cur.src&&performance.now()-cur.t0>12000){stop();return;}   /* v230 : surveillance : radio sans morceau en cours depuis 12 s (chargement echoue, niveau recharge...) -> redemarrage au tick suivant */
   if(want&&!cur)start();else if(!want&&cur)stop();
   if(cur&&bus&&c){route(c);const on=SB.snd.on!==false;bus.gain.setTargetAtTime(on?Math.pow(st.vol,1.6)*1.1:0,c.currentTime,0.2);if(c.state==="suspended")c.resume&&c.resume();}}
-setInterval(tick,600);
+function diag(){const c=ctx();return (c?"audio "+c.state:"audio non demarre")+" · "+speakers().length+" HP · "+(!M.lobby&&!hasSpk()?"niveau sans radio":cur?(cur.src?"piste en lecture":"chargement de la piste"):"arret")+(st.on?"":" · musique coupee")+(SB.snd&&SB.snd.on===false?" · son coupe (M)":"");}
+function diagUp(){if(ui&&ui._d&&ui.style.display!=="none")ui._d.textContent=diag();}
+setInterval(()=>{tick();diagUp();},600);
 M.onLevel=Lv=>{M.lobby=!!(Lv&&Lv.lobby);M.lv=Lv||null;tick();};   /* v242 : un niveau avec haut-parleurs (importe d'un zip, cree dans l'editeur : pas de drapeau lobby) diffuse aussi la radio */
 M.next=()=>{if(!cur)return;const s=cur.src;if(s){s.onended=null;try{s.stop();}catch(e){}cur.src=null;}playNext();};
 M.set=(k,v)=>{st[k]=v;save();if(k==="station"&&cur){const s=cur.src;if(s){s.onended=null;try{s.stop();}catch(e){}cur.src=null;}wantSt="";playNext();}tick();render();};
@@ -75,6 +77,7 @@ function render(){
   se.onchange=()=>M.set("station",se.value);rr.append(T("Radio"),se);ui.append(rr);
   const np=el("div","display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px"),tt=el("span","flex:1;opacity:.85",title?T("En lecture :")+" "+title:"");tt.setAttribute("data-notr","");
   const nx=el("button","padding:4px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;cursor:pointer","\u23ED");nx.title=T("Morceau suivant");nx.onclick=()=>M.next();np.append(tt,nx);ui.append(np);
+  ui._d=el("div","margin-top:8px;font-size:11px;opacity:.7",diag());ui._d.setAttribute("data-notr","");ui.append(ui._d);   /* v260 : diagnostic (audio, haut-parleurs, piste) */
   ui.append(el("div","margin-top:8px;font-size:11px;opacity:.55",T("Musique du lobby (haut-parleurs du decor ; sans haut-parleur : musique d'ambiance)")));
 }
 M.ui=()=>{build();render();};

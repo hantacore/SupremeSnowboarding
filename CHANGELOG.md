@@ -2,6 +2,9 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v260 (2027-01-01)
+- Menu ♪ : ligne de diagnostic (état de l'audio, nombre de haut-parleurs détectés, état de la piste, musique ou son coupé) pour cerner le silence signalé sur les haut-parleurs. Constat : le lobby d'origine ne contient aucun objet haut-parleur (la radio y est donc non spatialisée) ; avec un haut-parleur posé, le signal arrive bien à la sortie en test automatique.
+
 ## v259 (2027-01-01)
 - Plan des pistes : la nouvelle texture n'apparaissait pas, car `models/tex_hd.js` (charge apres `skimap.js`) ecrasait la texture par l'ancienne version HD. Corrige dans `tex_hd.js` ; attention : `tools/build_tex_hd.py` regenerera l'ancienne si relance.
 
