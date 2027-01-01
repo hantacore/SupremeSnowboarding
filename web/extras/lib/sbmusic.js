@@ -14,39 +14,40 @@ const M=SB.music={st,lobby:false};M._dbg=()=>({cur:!!cur,bus:!!bus,nodes:nodes.l
 if(SB.i18n)SB.i18n.add("en",{"Musique":"Music","Volume":"Volume","Radio":"Radio","Morceau suivant":"Next track","En lecture :":"Now playing:","Musique du lobby (haut-parleurs du decor ; sans haut-parleur : musique d'ambiance)":"Lobby music (speakers in the scenery; without speakers: ambient music)","Aucune musique installee":"No music installed","Musique : ":"Music: "});
 const list=()=>SB.musicList||[];
 const station=()=>list().find(s=>s.id===st.station)||list()[0]||null;
-let cur=null,bus=null,nodes=[],sig="",buf={},loading={},order=[],pos=0,title="",ui=null,wantSt="";
+let cur=null,bus=null,lim=null,gn={},nodes=[],sig="",buf={},loading={},order=[],pos=0,title="",ui=null,wantSt="";
 const ctx=()=>SB.snd&&SB.snd.ready&&SB.snd.ctx||null;
+function norm(b){try{const x=b.getChannelData(0);let ss=0,pk=0,n=0;for(let i=0;i<x.length;i+=3){const v=x[i];ss+=v*v;n++;if(v>pk)pk=v;else if(-v>pk)pk=-v;}const r=Math.sqrt(ss/Math.max(1,n));return Math.max(0.5,Math.min(4,0.26/Math.max(r,1e-4),0.98/Math.max(pk,1e-4)));}catch(e){return 1;}}   /* v261 : niveau moyen des morceaux ramene a ~ -12 dBFS (le morceau fourni etait ~ -16 dBFS : trop discret, surtout avec la distance aux haut-parleurs) */
 function load(tr,cb){
   if(buf[tr.key]){cb(buf[tr.key]);return;}if(buf[tr.key]===false)return;
   const dec=()=>{const d=SB.musicData&&SB.musicData[tr.key],c=ctx();if(!d||!c){buf[tr.key]=false;return;}
     const bin=atob(d.slice(d.indexOf(",")+1)),u=new Uint8Array(bin.length);for(let i=0;i<u.length;i++)u[i]=bin.charCodeAt(i);
-    c.decodeAudioData(u.buffer,b=>{buf[tr.key]=b;cb(b);},()=>{buf[tr.key]=false;});};
+    c.decodeAudioData(u.buffer,b=>{buf[tr.key]=b;gn[tr.key]=norm(b);cb(b);},()=>{buf[tr.key]=false;});};
   if(SB.musicData&&SB.musicData[tr.key]){dec();return;}if(loading[tr.key])return;loading[tr.key]=1;
   const s=document.createElement("script");s.src=tr.file;s.onload=()=>{loading[tr.key]=0;dec();};s.onerror=()=>{loading[tr.key]=0;buf[tr.key]=false;};document.head.appendChild(s);}
 function speakers(){try{const l=SB.snd&&SB.snd.speakersFn&&SB.snd.speakersFn();return l?l.filter(q=>q&&isFinite(q.x)&&isFinite(q.y)&&isFinite(q.z)).slice(0,24):[];}catch(e){return [];}}   /* v230 : positions non finies (haut-parleur pose dans l'editeur) ecartees : un panneur 3D lance une exception sinon */
-function route(c){try{route0(c);}catch(e){try{bus.disconnect();}catch(_){}for(const n of nodes){try{n.disconnect();}catch(_){}}nodes=[];sig="";try{bus.connect(SB.snd.out);}catch(_){}}}   /* v230 : jamais d'exception ici (la radio resterait figee) : repli sur la sortie globale */
+function route(c){try{route0(c);}catch(e){try{lim.disconnect();}catch(_){}for(const n of nodes){try{n.disconnect();}catch(_){}}nodes=[];sig="";try{lim.connect(SB.snd.out);}catch(_){}}}   /* v230 : jamais d'exception ici (la radio resterait figee) : repli sur la sortie globale */
 function route0(c){   /* bus -> haut-parleurs (panneurs 3D) ou sortie globale */
   const sp=speakers(),s=JSON.stringify(sp.map(q=>[Math.round(q.x),Math.round(q.y),Math.round(q.z)]));
   if(s===sig&&nodes.length)return;sig=s;
-  try{bus.disconnect();}catch(e){}for(const n of nodes){try{n.disconnect();}catch(e){}}nodes=[];
-  if(!sp.length){bus.connect(SB.snd.out);return;}
+  try{lim.disconnect();}catch(e){}for(const n of nodes){try{n.disconnect();}catch(e){}}nodes=[];
+  if(!sp.length){lim.connect(SB.snd.out);return;}
   const k=1/Math.sqrt(sp.length);
-  for(const q of sp){const p=c.createPanner(),g=c.createGain();g.gain.value=k;p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=7;p.rolloffFactor=0.9;p.maxDistance=1e5;
-    p.positionX.value=q.x;p.positionY.value=q.y;p.positionZ.value=q.z;bus.connect(g);g.connect(p);p.connect(SB.snd.out3d||SB.snd.out);nodes.push(g,p);}}
+  for(const q of sp){const p=c.createPanner(),g=c.createGain();g.gain.value=k;p.panningModel="equalpower";p.distanceModel="inverse";p.refDistance=q.ref||14;p.rolloffFactor=0.6;p.maxDistance=1e5;
+    p.positionX.value=q.x;p.positionY.value=q.y;p.positionZ.value=q.z;lim.connect(g);g.connect(p);p.connect(SB.snd.out3d||SB.snd.out);nodes.push(g,p);}}
 function playNext(){
   const c=ctx(),S=station();if(!c||!S||!S.tracks.length||!cur)return;
   if(!order.length||wantSt!==S.id){wantSt=S.id;order=S.tracks.map((t,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}pos=0;}
   const tr=S.tracks[order[pos%order.length]];pos++;const me=cur;me.t0=performance.now();
-  load(tr,b=>{if(cur!==me||!cur)return;const s=c.createBufferSource();s.buffer=b;s.connect(bus);me.src=s;me.t0=performance.now();title=tr.title;s.onended=()=>{if(cur===me&&me.src===s){me.src=null;playNext();}};s.start();render();});}
-function start(){const c=ctx();if(!c||cur)return;bus=c.createGain();bus.gain.value=0;sig="";cur={src:null,t0:performance.now()};route(c);playNext();}
+  load(tr,b=>{if(cur!==me||!cur)return;const s=c.createBufferSource();s.buffer=b;const sg=c.createGain();sg.gain.value=gn[tr.key]||1;s.connect(sg);sg.connect(bus);me.src=s;me.t0=performance.now();title=tr.title;s.onended=()=>{if(cur===me&&me.src===s){me.src=null;playNext();}};s.start();render();});}
+function start(){const c=ctx();if(!c||cur)return;bus=c.createGain();bus.gain.value=0;lim=c.createDynamicsCompressor();lim.threshold.value=-8;lim.knee.value=8;lim.ratio.value=10;lim.attack.value=0.003;lim.release.value=0.25;bus.connect(lim);sig="";cur={src:null,t0:performance.now()};route(c);playNext();}
 function stop(){if(!cur)return;const c=ctx(),me=cur;cur=null;try{bus.gain.setTargetAtTime(0,c.currentTime,0.25);const s=me.src;me.src=null;if(s){s.onended=null;s.stop(c.currentTime+1.2);}}catch(e){}
-  const b=bus;setTimeout(()=>{try{b.disconnect();}catch(e){}},1500);bus=null;nodes=[];sig="";title="";render();}
+  const b=bus,l2=lim;setTimeout(()=>{try{b.disconnect();}catch(e){}try{l2.disconnect();}catch(e){}},1500);bus=null;lim=null;nodes=[];sig="";title="";render();}
 function hasSpk(){const L=M.lv;if(!L||!L.objects)return false;for(const o of L.objects)if(o[0]==="Speaker_Mid"||(o[0]==="Projecteur"&&o[9]&&o[9][3]===1))return true;return false;}
 function tick(){
   const c=ctx(),want=(M.lobby||hasSpk())&&st.on&&!!c&&!!station();
   if(cur&&want&&!cur.src&&performance.now()-cur.t0>12000){stop();return;}   /* v230 : surveillance : radio sans morceau en cours depuis 12 s (chargement echoue, niveau recharge...) -> redemarrage au tick suivant */
   if(want&&!cur)start();else if(!want&&cur)stop();
-  if(cur&&bus&&c){route(c);const on=SB.snd.on!==false;bus.gain.setTargetAtTime(on?Math.pow(st.vol,1.6)*1.1:0,c.currentTime,0.2);if(c.state==="suspended")c.resume&&c.resume();}}
+  if(cur&&bus&&c){route(c);const on=SB.snd.on!==false;bus.gain.setTargetAtTime(on?Math.pow(st.vol,1.3)*1.8:0,c.currentTime,0.2);if(c.state==="suspended")c.resume&&c.resume();}}
 function diag(){const c=ctx();return (c?"audio "+c.state:"audio non demarre")+" · "+speakers().length+" HP · "+(!M.lobby&&!hasSpk()?"niveau sans radio":cur?(cur.src?"piste en lecture":"chargement de la piste"):"arret")+(st.on?"":" · musique coupee")+(SB.snd&&SB.snd.on===false?" · son coupe (M)":"");}
 function diagUp(){if(ui&&ui._d&&ui.style.display!=="none")ui._d.textContent=diag();}
 setInterval(()=>{tick();diagUp();},600);

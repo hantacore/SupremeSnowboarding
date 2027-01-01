@@ -9,10 +9,13 @@ const KINDS=[["easy","Facile"],["medium","Moyen"],["hard","Difficile"],["pipe","
 const CW=1280,CH=864;let screen=null;
 let C=null,grp=null,face=null,cv=null,cx=null,tex=null,faceL=null,cvL=null,cxL=null,texL=null,hint=null,pos=null,yaw=0;
 const LW=640,ROWS=7,LP={c:[-1.353,1.681,-0.001],w:0.996,h:1.351};   /* ecran vertical isole a gauche du panneau : niveaux extra (v171) */
+let PL=[],CUR=null,LVL=null,WORLD=null,SIG="",sigT=0;   /* v261 : un panneau par objet Ski_Map (chacun avec son ecran de replays), le plus proche du surfeur est le panneau actif */
+function usePanel(P){CUR=P;grp=P.grp;face=P.face;faceL=P.faceL;cx=P.cx;cv=P.cv;tex=P.tex;cxL=P.cxL;cvL=P.cvL;texL=P.texL;screen=P.screen;pos=P.pos;yaw=P.yaw;O.dist=P.dist;O.span=P.span;}
+const sigOf=L=>((L&&L.objects)||[]).filter(v=>v[0]==="Ski_Map").map(v=>[v[1],v[3],v[4],v[5],v[6]].join(",")).join(";");
 let SHOPS=[];   /* v242 : boutiques de look (objets Boutique_Look du niveau) : [{x,z,yaw,hw,zf}] */
 let WD=null;   /* v175 : cible de focus "grand ecran" (Billboard_Wide) : {p,yaw,w,h,dist} */
 const O={wide:false,tw:0,off:0,active:false,t:0,sel:[0,0],near:false,pj:false,rep:0,lastFy:0,lastSt:0,going:0,stage:0,msel:0,avail:[]};   /* stage 0 : choix de la piste ; stage 1 : choix du mode de jeu (v168) */
-O.get=()=>O;
+O.get=()=>O;O.count=()=>PL.length;
 SB.lobby=O;
 
 function bestOf(id){try{return +localStorage.getItem("sb_best_"+id)||0;}catch(e){return 0;}}
@@ -123,7 +126,7 @@ function build(world,m,mo,s0){
     screen=new THREE.Mesh(new THREE.PlaneGeometry(PN.top.w*k,PN.top.h*k),new THREE.MeshBasicMaterial({map:tex2,toneMapped:false}));screen.position.set(PN.top.c[0]*k,PN.top.c[1]*k,PN.top.z*k+0.03);grp.add(screen);SB.vit.use("lobby",true,VLV);}
   grp.position.set(m[0],C.height(m[0],m[1])+(m[3]||0),m[1]);grp.rotation.y=m[2];
   world.add(grp);grp.updateMatrixWorld(true);pos=face.getWorldPosition(new THREE.Vector3());yaw=m[2];O.dist=Math.max(3,fh*0.5/Math.tan(20*Math.PI/180)*1.35);O.span=faceL?[faceL.position.x-LQ.w*k/2,face.position.x+fw/2]:null;
-  draw();
+  draw();PL.push({grp,face,faceL,cx,cv,tex,cxL,cvL,texL,screen,pos,yaw,dist:O.dist,span:O.span});CUR=PL[PL.length-1];
 }
 const VLV=["alpine","forest","village"].flatMap(w=>["easy","medium","hard"].map(k=>w+"_"+k));
 O.init=function(ctx){
@@ -147,7 +150,7 @@ function shopTick(jp){
       return true;}}
   return false;}
 O.onLevel=function(L,world){
-  SB.vit.use("lobby",false);screen=null;if(grp&&grp.parent)grp.parent.remove(grp);grp=face=faceL=cxL=texL=null;O.active=false;document.body.classList.remove("lobmap");O.t=0;O.near=false;O.going=0;
+  SB.vit.use("lobby",false);screen=null;for(const P of PL)if(P.grp&&P.grp.parent)P.grp.parent.remove(P.grp);if(grp&&grp.parent)grp.parent.remove(grp);PL=[];CUR=null;grp=face=faceL=cxL=texL=null;LVL=L||null;WORLD=world;SIG=sigOf(L);O.active=false;document.body.classList.remove("lobmap");O.t=0;O.near=false;O.going=0;
   document.body.classList.toggle("lobby",!!(L&&L.lobby));if(hint)hint.style.display="none";
   WD=null;O.wide=false;O.tw=0;SHOPS=[];O.shop=false;
   if(!(L&&L.lobby))return;
@@ -157,8 +160,8 @@ O.onLevel=function(L,world){
      const lx=sc.c[0]*k,lz=sc.c[2]*k,cs=Math.cos(yw),sn=Math.sin(yw);
      const w=sc.w*k,h=sc.h*k,t20=Math.tan(20*Math.PI/180);
      WD={p:new V.Vector3(bo[1]+lx*cs+lz*sn,y0+sc.c[1]*k,bo[3]-lx*sn+lz*cs),yaw:yw,w,h,dist:Math.max(h*1.15/(2*t20),4)};}}
-  const o=(L.objects||[]).find(v=>v[0]==="Ski_Map"),mo=SB.models&&SB.models.Ski_Map;
-  if(o&&mo)build(world,[o[1],o[3],o[5]||0,o[6]||0],mo,o[4]||1);
+  const sms=(L.objects||[]).filter(v=>v[0]==="Ski_Map"),mo=SB.models&&SB.models.Ski_Map;
+  if(sms.length&&mo){for(const o of sms)build(world,[o[1],o[3],o[5]||0,o[6]||0],mo,o[4]||1);usePanel(PL[0]);}
   else{const m=L.lobby.map;build(world,[m[0],m[1],m[2],0],mo,2.2);}   /* sans objet place : panneau virtuel a la position L.lobby.map */
 };
 O.open=function(){if(O.active||!grp)return;O.stage=0;O.active=true;O.pj=true;O.rep=0;draw();if(C.rider)C.rider.visible=false;};
@@ -179,6 +182,9 @@ O.update=function(dt){
   const S=C.S,INP=C.INP;
   const jp=INP.jump&&!O.pj;O.pj=INP.jump;
   if(shopTick(jp))return;
+  if(LVL&&LVL.lobby&&!O.active&&!O.going&&!O.wide){   /* v261 : plans ajoutes / deplaces dans l'editeur : reconstruction ; panneau actif = le plus proche */
+    sigT-=dt;if(sigT<=0){sigT=0.5;if(sigOf(LVL)!==SIG){O.onLevel(LVL,WORLD);return;}}
+    if(PL.length>1){let b=null,bd=1e18;for(const P of PL){const d=(S.p.x-P.pos.x)**2+(S.p.z-P.pos.z)**2;if(d<bd){bd=d;b=P;}}if(b&&b!==CUR){usePanel(b);draw();}}}
   if(!grp&&!WD){if(hint)hint.style.display="none";return;}
   /* grand ecran de replays : meme principe que la carte (saut devant l'ecran = vue de face, saut / frein / Echap = retour) */
   O.tw+=((O.wide?1:0)-O.tw)*Math.min(1,dt*5);if(!O.wide&&O.tw<0.003)O.tw=0;

@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v261 (2027-01-01)
+- Musique / haut-parleurs : volume nettement plus fort. Morceaux normalisés (le morceau fourni était à environ -16 dBFS, soit très discret), courbe du curseur plus généreuse (maximum 1,1 → 1,8), limiteur doux pour éviter la saturation, atténuation avec la distance moins raide (distance de référence 7 → 14 m, 0,9 → 0,6 ; projecteur-haut-parleur : 25 m). Le haut-parleur d'un Projecteur est maintenant au bloc de lampes.
+- Plans des pistes (Ski_Map) : chaque objet posé est désormais actif (choix des pistes, modes, écran de replays du haut). Avant, seul le premier était géré. Le plan actif est le plus proche du surfeur ; un plan ajouté ou déplacé dans l'éditeur est pris en compte en moins d'une seconde.
+- Projecteur (objet complet) : la lumière et son halo partaient de l'axe du mât, derrière le bloc de lampes ; ils sont maintenant 3,4 m (x échelle) devant le bloc, selon l'orientation de l'objet.
+
 ## v260 (2027-01-01)
 - Menu ♪ : ligne de diagnostic (état de l'audio, nombre de haut-parleurs détectés, état de la piste, musique ou son coupé) pour cerner le silence signalé sur les haut-parleurs. Constat : le lobby d'origine ne contient aucun objet haut-parleur (la radio y est donc non spatialisée) ; avec un haut-parleur posé, le signal arrive bien à la sortie en test automatique.
 
