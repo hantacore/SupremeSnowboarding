@@ -127,7 +127,7 @@ function ensure(px,pz,max){const CH=O.CH,R=O.R,ci0=Math.floor((px-R)/CH),ci1=Mat
 /* ---------- decor : arbres, rochers, pitons, arches (generes par cellule de 32 m, a partir de la graine) ---------- */
 const CS=32,DEC=new Map();let ED=null,decCls=null;
 const TREES=[["Tree_Fir_1",.3],["Tree_Fir_2",.3],["Tree",.14],["Tree_Alpine02",.1],["Tree_Snow_P1",.05],["Tree_Snow_P2",.05]],
-  ROCKS=[["Rock_1",1],["Rock_3",.9],["Rock_4",.5],["Rock_2",.5]],PITONS=[["Rock_Wall_2",1],["Rock_Wall_1",.7]],ARCHES=[["Arch_Rock_2",1],["Arch_Rock_2",1],["Arch_Snow",.5],["Arch_Rock",.5]];
+  ROCKS=[["Rock_1",1],["Rock_3",.9],["Rock_2",.8]],PITONS=[["Rock_Wall_2",1],["Rock_Wall_1",.7]],ARCHES=[["Arch_Rock",1],["Arch_Snow",.8],["Arch_Rock",.6]];
 function rngOf(ci,cj,salt){let st=(Math.imul(ci,73856093)^Math.imul(cj,19349663)^Math.imul(SEED,83492791)^Math.imul(salt,2654435761))|0;
   return()=>{st=(st+0x6D2B79F5)|0;let t=Math.imul(st^(st>>>15),1|st);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};}
 function pickW(L,r){let t=0;for(const a of L)t+=a[1];let q=r*t;for(const a of L){q-=a[1];if(q<=0)return a[0];}return L[0][0];}
@@ -147,7 +147,7 @@ function cellObjs(ci,cj){
     if(A.z>=z0&&A.z<z0+CS&&A.x>=x0&&A.x<x0+CS){out.push([A.k,A.x,0,A.z,A.s,A.yaw,0,0,0]);pts.push([A.x,A.z]);}}
   /* demi-arches : arches enfoncees a moitie dans les parois (2 a 4 par bande de 420 m, cote vallee) */
   for(let k=0;k<2;k++){const x=x0+R()*CS,z=z0+R()*CS,u=R(),dc=Math.abs(x-O.xc(z));
-    if(u<0.07&&dc>10&&dc<260&&slopeAt(x,z)>0.55&&!near(x,z,14)){const sc=0.45+R()*0.55;out.push([R()<0.7?"Arch_Rock_2":"Arch_Snow",x,-(0.38+R()*0.12)*(7.8)*sc,z,sc*(R()<0.7?1:0.7),R()*6.283,0,0,0]);pts.push([x,z]);}}
+    if(u<0.07&&dc>10&&dc<260&&slopeAt(x,z)>0.55&&!near(x,z,14)){const sc=0.3+R()*0.4;out.push([R()<0.6?"Arch_Rock":"Arch_Snow",x,-(0.38+R()*0.12)*(12)*sc,z,sc*(R()<0.7?1:0.7),R()*6.283,0,0,0]);pts.push([x,z]);}}
   /* arbres : bosquets denses, clairieres, grands vides et arbres isoles (trois echelles de bruit) */
   for(let k=0;k<12;k++){const x=x0+R()*CS,z=z0+R()*CS,u=R(),dc=Math.abs(x-O.xc(z));
     const f1=vn(x/55+31.7,z/55+4.4),f2=vn(x/180+5.9,z/180+13.3),f3=vn(x/560+1.1,z/560+60.2),
@@ -158,20 +158,31 @@ function cellObjs(ci,cj){
   for(let k=0;k<5;k++){const x=x0+R()*CS,z=z0+R()*CS,u=R(),dc=Math.abs(x-O.xc(z)),storm=sm(0.58,0.7,vn(x/120+77,z/120+5.5));
     if(u>storm*0.65*CF(dc,z,8,28)||near(x,z,3.4)||slopeAt(x,z)>1.5)continue;const q=R();
     if(q<0.42){out.push(["Tree_Old",x,0,z,1.0+R()*0.9,R()*6.283,0,0,0]);}
-    else if(q<0.6){out.push([R()<0.5?"Tree_Stump_1":"Tree_Stump_2",x,0,z,0.8+R()*0.7,R()*6.283,0,0,0]);}
-    else{const fir=R()<0.3,sc=fir?0.9+R()*0.4:1.1+R()*0.9,yaw=Math.PI/2*(R()<0.5?1:-1)+(R()-0.5)*1.2;
-      const o=[fir?"Tree_Fir_1":"Tree_Old",x,0,z,sc,yaw,0,0,0,[Math.PI/2+(R()-0.5)*0.12,(R()-0.5)*0.15,0]];o._log={len:(fir?5.0:6.3)*sc,r:fir?0.55:0.42};out.push(o);}
+    else if(q<0.6){out.push(["Tree_Stump_1",x,0,z,0.8+R()*0.7,R()*6.283,0,0,0]);}
+    else{const kp=R()<0.3,sc=kp?0.8+R()*0.5:1.0+R()*1.2,yaw=R()*6.283;
+      const o=[kp?"Kaatunut_Puu":"Log",x,0,z,sc,yaw,0,0,0];if(!kp)o._log={len:4.6*sc,r:0.32*sc};out.push(o);}
     pts.push([x,z]);}
   /* rochers : champs de blocs separes par de grands vides */
   for(let k=0;k<5;k++){const x=x0+R()*CS,z=z0+R()*CS,u=R(),dc=Math.abs(x-O.xc(z)),fld=sm(0.56,0.7,vn(x/100+9.1,z/100+2.2));
     const dens=CF(dc,z,7,30)*(0.04+0.8*fld);if(u>dens||near(x,z,3.6))continue;
     const s=Math.exp(Math.log(0.8)+R()*R()*Math.log(1.5)*(0.6+fld));out.push([pickW(ROCKS,R()),x,0,z,s,R()*6.283,0,0,0]);pts.push([x,z]);}
+  /* pitons rocheux : rares, plutot dans les champs de blocs */
+  { const x=x0+R()*CS,z=z0+R()*CS,u=R(),dc=Math.abs(x-O.xc(z)),fld=sm(0.5,0.7,vn(x/100+9.1,z/100+2.2));
+    if(u<(0.02+0.09*fld)*CF(dc,z,26,90)&&!near(x,z,9)){const pc=pickW(PITONS,R());out.push([pc,x,0,z,(pc==='Rock_Wall_2'?0.7+R()*0.6:0.9+R()*0.7),R()*6.283,0,0,pc==='Rock_Wall_2'?1.5:0.9,0,1]);pts.push([x,z]);} }
+  /* barrieres a avalanche (rangees en travers de la pente) et panneaux d'avertissement */
+  { const x=x0+R()*CS,z=z0+R()*CS,u=R(),sl=slopeAt(x,z);
+    if(u<0.025*CF(Math.abs(x-O.xc(z)),z,20,60)&&sl>0.55&&sl<1.3&&!near(x,z,12)){const n=2+Math.floor(R()*3),yw=(R()-0.5)*0.35;
+      for(let i=0;i<n;i++){const bx=x+(i-(n-1)/2)*9.2,bz=z+(R()-0.5)*1.5;out.push(["Avalanche_Barrier",bx,0,bz,1.0,yw,0,0,0]);}
+      out.push(["Sign_Avalanche",x-(n/2)*9.2-2.5,0,z-4,1.0,(R()-0.5)*0.8,0,0,0]);pts.push([x,z]);} }
+  /* station de recherche : tres rare, sur replat */
+  { const x=x0+R()*CS,z=z0+R()*CS,u=R();
+    if(u<0.004&&z-O.Z0>300&&slopeAt(x,z)<0.5&&!near(x,z,20))out.push(["Research_Station",x,0,z,1.0,R()*6.283,0,0,0]); }
   return out;}
 let decQ=[];
 function decTick(px,pz,maxAdd,maxDel){if(!ED)return;const RR=O.RD,ci0=Math.floor((px-RR)/CS),ci1=Math.floor((px+RR)/CS),cj0=Math.floor((pz-RR)/CS),cj1=Math.floor((pz+RR)/CS),want=[];
   for(let cj=cj0;cj<=cj1;cj++)for(let ci=ci0;ci<=ci1;ci++){const d=Math.hypot((ci+0.5)*CS-px,(cj+0.5)*CS-pz);if(d<RR&&!DEC.has(ci+","+cj))want.push([d,ci,cj]);}
   want.sort((a,b)=>a[0]-b[0]);let n=0;for(const w of want){if(n>=maxAdd)break;const list=cellObjs(w[1],w[2]),objs=[];
-    for(const o of list){o._g=1;o._mg=o[10]===1;if(ED.add(o)){objs.push(o);if(o._log&&ED.circle){const L=o._log,sy=Math.sin(o[5]),cy=Math.cos(o[5]);o._pc=[];for(let d=0.3;d<L.len;d+=0.9)o._pc.push(ED.circle(o[1]+sy*d,o[3]+cy*d,L.r,o[0]));}}}DEC.set(w[1]+","+w[2],objs);n++;}
+    for(const o of list){o._g=1;o._mg=o[10]===1;if(ED.add(o)){objs.push(o);if(o._log&&ED.circle){const L=o._log,sy=Math.sin(o[5]),cy=Math.cos(o[5]);o._pc=[];for(let d=0.3;d<L.len;d+=0.9){const e=d-L.len/2;o._pc.push(ED.circle(o[1]+sy*e,o[3]+cy*e,L.r,o[0]));}}}}DEC.set(w[1]+","+w[2],objs);n++;}
   let m=0;for(const [k,objs] of DEC){if(m>=maxDel)break;const p=k.split(","),d=Math.hypot((+p[0]+0.5)*CS-px,(+p[1]+0.5)*CS-pz);if(d>RR+CS*2.5){for(const o of objs){if(o._pc){o._pc.forEach(ED.uncircle);o._pc=null;}ED.remove(o);}DEC.delete(k);m++;}}}
 function decClear(){if(ED)for(const objs of DEC.values())for(const o of objs){if(o._pc){o._pc.forEach(ED.uncircle);o._pc=null;}ED.remove(o);}DEC.clear();}
 O.RD=440;O.cell=cellObjs;

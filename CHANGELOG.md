@@ -2,6 +2,11 @@
 
 Le numéro de version est dans `web/lib/version.js` (affiché dans le titre de l'onglet et dans le bandeau du jeu). Il est incrémenté à chaque livraison ; chaque version est taguée dans git (v15, v16, …) et l'archive zip porte le même numéro.
 
+## v256 (2027-01-01)
+- Mode procedural : liste d'objets revue. Utilises : Arch_Rock, Arch_Snow (aussi en demi-arches), Avalanche_Barrier (rangees de 2 a 4 en travers de la pente, avec un panneau Sign_Avalanche), Kaatunut_Puu et Log (troncs couches, Log avec collisions), Research_Station (tres rare, sur replat), Rock_1/2/3, Rock_Wall_1/2 (pitons, rares, echelle reduite 0,7-1,6, avec melt), Tree_Stump_1. Retires : Arch_Rock_2, Boulder_1, Rock_4, Tree_Stump_2.
+- Helicoptere : en mode procedural, il arrive de l'aval (70 % des passages) et escorte le surfeur 30 a 60 s (suivi de la position et de la vitesse), puis repart. Crochet `HEL.follow` dans index.html, inerte hors procedural.
+- Oiseaux : 3 groupes en mode procedural (au lieu de 2).
+
 ## v255 (2027-01-01)
 - Mode procedural : zone d'exclusion des objets supprimee au centre (elle suivait l'ancienne ligne de piste) ; seuls les 150 premiers metres du depart restent degages. Arbres, rochers, troncs et demi-arches peuvent maintenant etre sur la trajectoire.
 - Mode procedural : sommets (buttes rocheuses de 28 a 73 m de haut, 65 a 130 m de rayon, jusqu'a 2 par maille de 170 m) poses sur la pente, a contourner ou a survoler.

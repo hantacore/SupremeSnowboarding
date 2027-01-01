@@ -33,3 +33,6 @@ Relief : deuxieme harmonique de pente (lambda 380 m), rouleaux 13/5/0.9 m, tremp
 
 ## v255
 Exclusion centrale supprimee (`CF` : seul le depart, 110-170 m, est degage). `peaks()` dans `relief` (maille `PG`=170 m). Objets `O.RD`=440 m, brouillard 0.2R-0.8R. Pitons et Boulder retires.
+
+## v256
+Liste d'objets : voir CHANGELOG v256. Helicoptere `HEL.follow` (heliSpawn/heliTick), oiseaux `nfl` = 3 si `L.proc`.

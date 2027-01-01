@@ -1985,11 +1985,13 @@ function heliInit(L){
   const g=new THREE.Group(),body=mk("body"),rot=mk("rotor"),tl=mk("tail");rot.position.set(H.meta.rotor[0],H.meta.rotor[1],H.meta.rotor[2]);tl.position.set(H.meta.tail[0],H.meta.tail[1],H.meta.tail[2]);
   g.add(body);g.add(rot);g.add(tl);g.scale.setScalar(1.5);g.visible=false;scene.add(g);HEL.grp=g;HEL.rot=rot;HEL.tail=tl;HEL.st="wait";HEL.t=0;HEL.wait=8+Math.random()*20;HEL.last=performance.now();}
 function heliSpawn(){
+  HEL.follow=false;
   const P=S&&S.p?S.p:{x:XMAX/2,z:ZMAX/2},a=Math.random()*6.283,hov=Math.random()<0.45;HEL.mode=hov?"hover":"cross";
   const d=hov?380:520;HEL.x=clamp(P.x+Math.sin(a)*d,15,XMAX-15);HEL.z=clamp(P.z+Math.cos(a)*d,15,ZMAX-15);
   if(hov){const b=Math.random()*6.283,r=60+Math.random()*90;HEL.tx=clamp(P.x+Math.sin(b)*r,30,XMAX-30);HEL.tz=clamp(P.z+Math.cos(b)*r,30,ZMAX-30);}
   else{const o=(Math.random()-.5)*160;HEL.tx=clamp(P.x-Math.sin(a)*500+Math.cos(a)*o,15,XMAX-15);HEL.tz=clamp(P.z-Math.cos(a)*500-Math.sin(a)*o,15,ZMAX-15);}
-  HEL.psi=Math.atan2(HEL.tx-HEL.x,HEL.tz-HEL.z);HEL.vx=Math.sin(HEL.psi)*28;HEL.vz=Math.cos(HEL.psi)*28;HEL.y=height(HEL.x,HEL.z)+70;HEL.roll=0;HEL.pit=0;HEL.st="fly";HEL.t=0;HEL.hold=0;HEL.grp.visible=true;}
+  HEL.psi=Math.atan2(HEL.tx-HEL.x,HEL.tz-HEL.z);HEL.vx=Math.sin(HEL.psi)*28;HEL.vz=Math.cos(HEL.psi)*28;HEL.y=height(HEL.x,HEL.z)+70;HEL.roll=0;HEL.pit=0;HEL.st="fly";HEL.t=0;HEL.hold=0;HEL.grp.visible=true;
+  if(PROCON&&Math.random()<0.7){/* v256 mode procedural : l'helicoptere arrive de l'aval et escorte le surfeur 30 a 60 s */HEL.follow=true;HEL.fol=30+Math.random()*30;HEL.mode="hover";HEL.x=P.x+(Math.random()-.5)*150;HEL.z=P.z+350+Math.random()*100;HEL.y=height(HEL.x,HEL.z)+70;HEL.vx=0;HEL.vz=-30;HEL.psi=Math.PI;}}
 function heliSnd(p,vis){if(!SB.snd||typeof SB.snd.emit!=="function")return;try{heliSnd0(p,vis);}catch(e){}}
 function heliSnd0(p,vis){if(vis&&!HEL.em){HEL.em=SB.snd.emit("helico",{r:35,ro:0.7});}if(!HEL.em)return;
   if(vis){HEL.em.pos(p.x,p.y,p.z);HEL.em.vol(0.9);}else{HEL.em.kill();HEL.em=null;}}
@@ -1997,9 +1999,10 @@ function heliTick(now){
   if(!HEL.grp)return;const dt=Math.min(0.1,Math.max(0,(now-HEL.last)/1000));HEL.last=now;if(dt<=0)return;
   if(HEL.st==="wait"){if(HEL.em){HEL.em.kill();HEL.em=null;}HEL.t+=dt;if(HEL.t>HEL.wait)heliSpawn();return;}
   HEL.t+=dt;HEL.spin+=dt;const P=S&&S.p?S.p:{x:XMAX/2,z:ZMAX/2};
+  if(HEL.follow){if(HEL.t>HEL.fol){HEL.follow=false;HEL.mode="cross";HEL.st="fly";const b=Math.atan2(HEL.vx,HEL.vz);HEL.tx=HEL.x+Math.sin(b)*700;HEL.tz=HEL.z+Math.cos(b)*700;HEL.t=0;}else{const q=HEL.t*0.35,sv=S.v||{x:0,z:0};HEL.tx=P.x+sv.x*2.5+Math.cos(q)*45;HEL.tz=P.z+sv.z*2.5+28+Math.sin(q)*20;HEL.st="fly";HEL.mode="hover";}}
   let want=0,tvx,tvz;const dx=HEL.tx-HEL.x,dz=HEL.tz-HEL.z,dist=Math.hypot(dx,dz);
-  if(HEL.st==="fly"){const sp=HEL.mode==="hover"?clamp(dist*0.22,0,34):34;tvx=dx/(dist||1)*sp;tvz=dz/(dist||1)*sp;
-    if(HEL.mode==="hover"&&dist<10){HEL.st="hold";HEL.hold=14+Math.random()*16;HEL.t=0;}
+  if(HEL.st==="fly"){const sp=HEL.mode==="hover"?clamp(dist*0.22,0,HEL.follow?55:34):34;tvx=dx/(dist||1)*sp;tvz=dz/(dist||1)*sp;
+    if(HEL.mode==="hover"&&dist<10&&!HEL.follow){HEL.st="hold";HEL.hold=14+Math.random()*16;HEL.t=0;}
     else if(HEL.mode==="cross"&&(dist<25||HEL.t>40)){HEL.st="gone";}}
   else if(HEL.st==="hold"){tvx=Math.sin(HEL.t*0.4)*1.2;tvz=Math.cos(HEL.t*0.33)*1.2;HEL.hold-=dt;if(HEL.hold<=0){const b=Math.random()*6.283;HEL.tx=clamp(HEL.x+Math.sin(b)*600,15,XMAX-15);HEL.tz=clamp(HEL.z+Math.cos(b)*600,15,ZMAX-15);HEL.mode="cross";HEL.st="fly";HEL.t=0;}}
   else{tvx=Math.sin(HEL.psi)*34;tvz=Math.cos(HEL.psi)*34;}   /* "gone" : poursuit son cap jusqu'a etre loin */
@@ -2026,7 +2029,7 @@ function birdsInit(L){
     BRD.data={F:f32,ix,col,n:D.n,nf:D.nf,dur:D.dur};}
   const dd=BRD.data;BRD.mat=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,fog:true});BRD.mat.color.setScalar(BRD.tint);
   BRD.grp=new THREE.Group();scene.add(BRD.grp);
-  const rnd=rng32(hashStr(L.id)^0xb1d5),nfl=Math.round((skyWorld()==="alpine"?1.5:4)*BIRDK);
+  const rnd=rng32(hashStr(L.id)^0xb1d5),nfl=Math.round((L.proc?3:skyWorld()==="alpine"?1.5:4)*BIRDK);
   for(let k=0;k<nfl;k++){
     const nb=3+Math.floor(rnd()*4),fl={x:0,z:0,y:0,psi:rnd()*6.283,v:24+rnd()*10,pit:0,loop:null,loopT:8+rnd()*20,om:0,omT:0,omC:0,h:45+rnd()*60,gl:0,glT:0,ph:rnd(),birds:[],sc:2+rnd()*0.8};
     for(let i=0;i<nb;i++){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(new Float32Array(dd.n*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute("color",new THREE.BufferAttribute(dd.col,3));g.setIndex(new THREE.BufferAttribute(dd.ix,1));
